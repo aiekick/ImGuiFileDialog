@@ -178,10 +178,10 @@ std::string toStr(const char* aFmt, ...) {
     va_list args;
     va_start(args, aFmt);
     char TempBuffer[3072 + 1];  // 3072 = 1024 * 3
-    const int w = vsnprintf(TempBuffer, 3072, aFmt, args);
+    const int written = vsnprintf(TempBuffer, 3072, aFmt, args);
     va_end(args);
-    if (w) {
-        return std::string(TempBuffer, (size_t)w);
+    if (written) {
+        return std::string(TempBuffer, (size_t)written);
     }
     return std::string();
 }
@@ -221,8 +221,8 @@ bool CustomDrawReadOnlyCheckBoxFileDialog::m_drawFooter() {
     // Input file fields
     float width = ImGui::GetContentRegionAvail().x;
     if (!fdFile.dialogDirectoryMode) {
-        ImGuiContext& g = *GImGui;
-        width -= 150.0f + g.Style.ItemSpacing.x;
+        ImGuiContext& context = *GImGui;
+        width -= 150.0f + context.Style.ItemSpacing.x;
     }
 
     ImGui::PushItemWidth(width);
@@ -815,8 +815,8 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                     if (m_fileDialogEmbedded3.getUserDatas()) userDatas = std::string((const char*)m_fileDialogEmbedded3.getUserDatas());
                     auto sel = m_fileDialogEmbedded3.getSelection(resultMode);  // multiselection
                     selection.clear();
-                    for (const auto& s : sel) {
-                        selection.emplace_back(s.first, s.second);
+                    for (const auto& selectionEntry : sel) {
+                        selection.emplace_back(selectionEntry.first, selectionEntry.second);
                     }
                     // action
                 }
@@ -842,14 +842,14 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                     ImGuiListClipper clipper;
                     clipper.Begin((int)selection.size(), ImGui::GetTextLineHeightWithSpacing());
                     while (clipper.Step()) {
-                        for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; i++) {
-                            const auto& sel = selection[i];
+                        for (int idx = clipper.DisplayStart; idx < clipper.DisplayEnd; idx++) {
+                            const auto& sel = selection[idx];
                             ImGui::TableNextRow();
                             if (ImGui::TableSetColumnIndex(0))  // first column
                             {
                                 ImGuiSelectableFlags selectableFlags = ImGuiSelectableFlags_AllowDoubleClick;
                                 selectableFlags |= ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap;
-                                if (ImGui::Selectable(sel.first.c_str(), i == selected, selectableFlags)) selected = i;
+                                if (ImGui::Selectable(sel.first.c_str(), idx == selected, selectableFlags)) selected = idx;
                             }
                             if (ImGui::TableSetColumnIndex(1))  // second column
                             {
@@ -891,8 +891,8 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 if (ImGuiFileDialog::Instance()->getUserDatas()) userDatas = std::string((const char*)ImGuiFileDialog::Instance()->getUserDatas());
                 auto sel = ImGuiFileDialog::Instance()->getSelection(resultMode);  // multiselection
                 selection.clear();
-                for (const auto& s : sel) {
-                    selection.emplace_back(s.first, s.second);
+                for (const auto& selectionEntry : sel) {
+                    selection.emplace_back(selectionEntry.first, selectionEntry.second);
                 }
                 // action
             }
@@ -908,8 +908,8 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 if (m_fileDialog2.getUserDatas()) userDatas = std::string((const char*)m_fileDialog2.getUserDatas());
                 auto sel = m_fileDialog2.getSelection(resultMode);  // multiselection
                 selection.clear();
-                for (const auto& s : sel) {
-                    selection.emplace_back(s.first, s.second);
+                for (const auto& selectionEntry : sel) {
+                    selection.emplace_back(selectionEntry.first, selectionEntry.second);
                 }
                 // action
             }
@@ -941,9 +941,9 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 IGFD_Selection csel = IGFD_GetSelection(m_cFileDialogPtr, IGFD_ResultMode_KeepInputFile);  // multiselection
 
                 selection.clear();
-                for (size_t i = 0; i < csel.count; i++) {
-                    std::string _fileName     = csel.table[i].fileName;
-                    std::string _filePathName = csel.table[i].filePathName;
+                for (size_t idx = 0; idx < csel.count; idx++) {
+                    std::string _fileName     = csel.table[idx].fileName;
+                    std::string _filePathName = csel.table[idx].filePathName;
                     selection.emplace_back(_fileName, _filePathName);
                 }
 
@@ -987,9 +987,9 @@ void DemoDialog::unit() {
     // save place dialog c interface
     std::ofstream configFileWriter_c("places_c.conf", std::ios::out);
     if (!configFileWriter_c.bad()) {
-        char* s = IGFD_SerializePlaces(m_cFileDialogPtr, true);
-        if (s) {
-            configFileWriter_c << std::string(s);
+        char* serializedPlaces = IGFD_SerializePlaces(m_cFileDialogPtr, true);
+        if (serializedPlaces) {
+            configFileWriter_c << std::string(serializedPlaces);
             configFileWriter_c.close();
         }
     }

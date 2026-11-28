@@ -165,8 +165,8 @@ bool Test_IGFD_FileStyle_ByExtention_5() {
 
 #pragma region Entry Point
 
-#define IfTestExist(v) \
-    if (aTest == std::string(#v)) return v()
+#define IfTestExist(testName) \
+    if (aTest == std::string(#testName)) return testName()
 
 bool Test_FileStyle(const std::string& aTest) {
     IfTestExist(Test_IGFD_FileStyle_ByExtention_0);

@@ -1087,8 +1087,8 @@ bool Test_IGFD_FilterManager_IsCoveredByFilters_1() {
 #pragma region Entry Point
 
 
-#define IfTestExist(v) \
-    if (aTest == std::string(#v)) return v()
+#define IfTestExist(testName) \
+    if (aTest == std::string(#testName)) return testName()
 
 bool Test_FilterManager(const std::string& aTest) {
     IfTestExist(Test_IGFD_FilterManager_ParseFilters_Filters_Simple_0);

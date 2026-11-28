@@ -307,8 +307,8 @@ bool Test_IGFD_FileManager_GetResultingFilePathName_issue_184() {
 
 #pragma region Entry Point
 
-#define IfTestExist(v) \
-    if (aTest == std::string(#v)) return v()
+#define IfTestExist(testName) \
+    if (aTest == std::string(#testName)) return testName()
 
 bool Test_FileManager(const std::string& aTest) {
     IfTestExist(Test_IGFD_FileManager_Filtering_asterisk_0);

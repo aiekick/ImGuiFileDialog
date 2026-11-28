@@ -88,7 +88,7 @@ public:
 #ifdef _IGFD_WIN_
         const DWORD mydrives = 2048;
         char lpBuffer[2048];
-#define mini(a, b) (((a) < (b)) ? (a) : (b))
+#define mini(lhs, rhs) (((lhs) < (rhs)) ? (lhs) : (rhs))
         const DWORD countChars = mini(GetLogicalDriveStringsA(mydrives, lpBuffer), 2047);
 #undef mini
         if (countChars > 0U && countChars < 2049U) {
@@ -97,10 +97,10 @@ public:
             auto arr = IGFD::Utils::SplitStringToVector(var, '\0', false);
             wchar_t szVolumeName[2048];
             IGFD::PathDisplayedName path_name;
-            for (auto& a : arr) {
-                path_name.first = a;
+            for (auto& entry : arr) {
+                path_name.first = entry;
                 path_name.second.clear();
-                std::wstring wpath = IGFD::Utils::UTF8Decode(a);
+                std::wstring wpath = IGFD::Utils::UTF8Decode(entry);
                 if (GetVolumeInformationW(wpath.c_str(), szVolumeName, 2048, NULL, NULL, NULL, NULL, 0)) {
                     path_name.second = IGFD::Utils::UTF8Encode(szVolumeName);
                 }

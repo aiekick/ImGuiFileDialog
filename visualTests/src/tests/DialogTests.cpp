@@ -30,12 +30,12 @@ private:
     }
 };
 
-void registerIGFDDialogTests(ImGuiTestEngine* e) {
+void registerIGFDDialogTests(ImGuiTestEngine* apEngine) {
 
-    ImGuiTest* t = nullptr;
+    ImGuiTest* test = nullptr;
 
-    t = IM_REGISTER_TEST(e, "dialog_tests", "open dialog and resize");
-    t->GuiFunc = [](ImGuiTestContext* apCtx) {
+    test = IM_REGISTER_TEST(apEngine, "dialog_tests", "open dialog and resize");
+    test->GuiFunc = [](ImGuiTestContext* apCtx) {
         auto& vars = apCtx->GenericVars;
         if (apCtx->IsFirstGuiFrame()) {
             IGFDTester::Reinit();
@@ -51,15 +51,15 @@ void registerIGFDDialogTests(ImGuiTestEngine* e) {
             IGFDTester::Ref().close();
         }
     };
-    t->TestFunc = [](ImGuiTestContext* apCtx) {
+    test->TestFunc = [](ImGuiTestContext* apCtx) {
         auto& vars = apCtx->GenericVars;
         apCtx->SetRef("Test Window");
         apCtx->ItemClick("Open Dialog");
         apCtx->WindowResize("//Choose a File##test", ImVec2(500, 300));
     };
 
-    t = IM_REGISTER_TEST(e, "dialog_tests", "open dialog, resize, select a path and a file");
-    t->GuiFunc = [](ImGuiTestContext* apCtx) {
+    test = IM_REGISTER_TEST(apEngine, "dialog_tests", "open dialog, resize, select a path and a file");
+    test->GuiFunc = [](ImGuiTestContext* apCtx) {
         auto& vars = apCtx->GenericVars;
         if (apCtx->IsFirstGuiFrame()) {
             IGFDTester::Reinit();
@@ -75,7 +75,7 @@ void registerIGFDDialogTests(ImGuiTestEngine* e) {
             IGFDTester::Ref().close();
         }
     };
-    t->TestFunc = [](ImGuiTestContext* apCtx) {
+    test->TestFunc = [](ImGuiTestContext* apCtx) {
         auto& vars = apCtx->GenericVars;
         apCtx->SetRef("Test Window");
         apCtx->ItemClick("Open Dialog");

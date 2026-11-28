@@ -184,69 +184,69 @@ public:
 
     // invalids numbers
 bool Test_IGFD_Utils_ExtractNumFromStringAtPos_0() {
-    double n = 0.0;
-    size_t p = 0;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("++2.5", p = 0, n)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("--2.5", p = 0, n)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("..2.5", p = 0, n)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("+-+2.5", p = 0, n)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("-+2.5", p = 0, n)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("bleed", p = 0, n)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("bled", p = 0, n)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("e1e", p = 0, n)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("+", p = 0, n)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("-", p = 0, n)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("e", p = 0, n)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos(".", p = 0, n)) return false;
+    double number = 0.0;
+    size_t pos = 0;
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos("++2.5", pos = 0, number)) return false;
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos("--2.5", pos = 0, number)) return false;
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos("..2.5", pos = 0, number)) return false;
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos("+-+2.5", pos = 0, number)) return false;
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos("-+2.5", pos = 0, number)) return false;
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos("bleed", pos = 0, number)) return false;
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos("bled", pos = 0, number)) return false;
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos("e1e", pos = 0, number)) return false;
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos("+", pos = 0, number)) return false;
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos("-", pos = 0, number)) return false;
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos("e", pos = 0, number)) return false;
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos(".", pos = 0, number)) return false;
 
     // supported by strtod but will slow down more andwhy sorting by that
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("INF", p = 0, n)) return false; 
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("NAN", p = 0, n)) return false;
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos("INF", pos = 0, number)) return false; 
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos("NAN", pos = 0, number)) return false;
     return true;
 }
 
 // valid numbers
 bool Test_IGFD_Utils_ExtractNumFromStringAtPos_1() {
-    double n = 0.0;
-    size_t p = 0;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("+2.5", p = 0, n)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("-2.5", p = 0, n)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos(".2.5", p = 0, n)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("-2.5", p = 0, n)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("+2.5", p = 0, n)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("1e-5", p = 0, n)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("1e", p = 0, n)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("1e-", p = 0, n)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("1p", p = 0, n)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("1p-", p = 0, n)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("0x", p = 0, n)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("0xABCDEF", p = 0, n)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("0xabcdef", p = 0, n)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("1E32.5", p = 0, n)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("0x14", p = 0, n)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("0X14", p = 0, n)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("2p2.5", p = 0, n)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("2.5P-2.9", p = 0, n)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("4588E4588", p = 0, n)) return false;
+    double number = 0.0;
+    size_t pos = 0;
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("+2.5", pos = 0, number)) return false;
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("-2.5", pos = 0, number)) return false;
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos(".2.5", pos = 0, number)) return false;
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("-2.5", pos = 0, number)) return false;
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("+2.5", pos = 0, number)) return false;
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("1e-5", pos = 0, number)) return false;
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos("1e", pos = 0, number)) return false;
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos("1e-", pos = 0, number)) return false;
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos("1p", pos = 0, number)) return false;
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos("1p-", pos = 0, number)) return false;
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos("0x", pos = 0, number)) return false;
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos("0xABCDEF", pos = 0, number)) return false;
+    if (IGFD::TestUtils::ExtractNumFromStringAtPos("0xabcdef", pos = 0, number)) return false;
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("1E32.5", pos = 0, number)) return false;
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("0x14", pos = 0, number)) return false;
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("0X14", pos = 0, number)) return false;
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("2p2.5", pos = 0, number)) return false;
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("2.5P-2.9", pos = 0, number)) return false;
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("4588E4588", pos = 0, number)) return false;
     return true;
 }
 
 // valids cases, verify number and new pos
 bool Test_IGFD_Utils_ExtractNumFromStringAtPos_2() {
-    double n = 0.0;
-    size_t p = 0;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("abc-2.8abc", p = 3, n)) return false;
-    if (n != -2.8) return false;
-    if (p != 7U) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("abc+8.9abc", p = 3, n)) return false;
-    if (n != 8.9) return false;
-    if (p != 7U) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("abc10.6546abc", p = 3, n)) return false;
-    if (n != 10.6546) return false;
-    if (p != 10U) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("4588E4588", p = 3, n)) return false;
-    if (!std::isinf(n)) return false;
-    if (p != 9U) return false;
+    double number = 0.0;
+    size_t pos = 0;
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("abc-2.8abc", pos = 3, number)) return false;
+    if (number != -2.8) return false;
+    if (pos != 7U) return false;
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("abc+8.9abc", pos = 3, number)) return false;
+    if (number != 8.9) return false;
+    if (pos != 7U) return false;
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("abc10.6546abc", pos = 3, number)) return false;
+    if (number != 10.6546) return false;
+    if (pos != 10U) return false;
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("4588E4588", pos = 3, number)) return false;
+    if (!std::isinf(number)) return false;
+    if (pos != 9U) return false;
     return true;
 }
 
@@ -274,8 +274,8 @@ bool Test_IGFD_Utils_NaturalCompare_0() {
         };
 
     std::sort(bad_sort.begin(), bad_sort.end(),                         //
-              [](const std::string& a, const std::string& b) -> bool {  //
-                  return IGFD::Utils::NaturalCompare(a, b, true, false);
+              [](const std::string& lhs, const std::string& rhs) -> bool {  //
+                  return IGFD::Utils::NaturalCompare(lhs, rhs, true, false);
               });
 
     std::array<std::string, s_count_items> good_sort =  //
@@ -330,8 +330,8 @@ bool Test_IGFD_Utils_NaturalCompare_1() {
         };
 
     std::sort(bad_sort.begin(), bad_sort.end(),                         //
-              [](const std::string& a, const std::string& b) -> bool {  //
-                  return IGFD::Utils::NaturalCompare(a, b, true, true);
+              [](const std::string& lhs, const std::string& rhs) -> bool {  //
+                  return IGFD::Utils::NaturalCompare(lhs, rhs, true, true);
               });
 
     std::array<std::string, s_count_items> good_sort =  //
@@ -386,8 +386,8 @@ bool Test_IGFD_Utils_NaturalCompare_2() {
         };
 
     std::sort(bad_sort.begin(), bad_sort.end(),                         //
-              [](const std::string& a, const std::string& b) -> bool {  //
-                  return IGFD::Utils::NaturalCompare(a, b, false, false);
+              [](const std::string& lhs, const std::string& rhs) -> bool {  //
+                  return IGFD::Utils::NaturalCompare(lhs, rhs, false, false);
               });
 
     std::array<std::string, s_count_items> good_sort =  //
@@ -442,8 +442,8 @@ bool Test_IGFD_Utils_NaturalCompare_3() {
         };
 
     std::sort(bad_sort.begin(), bad_sort.end(),                         //
-              [](const std::string& a, const std::string& b) -> bool {  //
-                  return IGFD::Utils::NaturalCompare(a, b, false, true);
+              [](const std::string& lhs, const std::string& rhs) -> bool {  //
+                  return IGFD::Utils::NaturalCompare(lhs, rhs, false, true);
               });
 
     std::array<std::string, s_count_items> good_sort =  //
@@ -487,8 +487,8 @@ bool Test_IGFD_Utils_NaturalCompare_4() {
         };
 
     std::sort(bad_sort.begin(), bad_sort.end(),                         //
-              [](const std::string& a, const std::string& b) -> bool {  //
-                  return IGFD::Utils::NaturalCompare(a, b, true, false);
+              [](const std::string& lhs, const std::string& rhs) -> bool {  //
+                  return IGFD::Utils::NaturalCompare(lhs, rhs, true, false);
               });
 
     std::array<std::string, s_count_items> good_sort =  //
@@ -520,8 +520,8 @@ bool Test_IGFD_Utils_NaturalCompare_5() {
 
     // ASCENDING
     std::sort(bad_sort.begin(), bad_sort.end(),                         //
-              [](const std::string& a, const std::string& b) -> bool {  //
-                  return IGFD::Utils::NaturalCompare(a, b, true, false);
+              [](const std::string& lhs, const std::string& rhs) -> bool {  //
+                  return IGFD::Utils::NaturalCompare(lhs, rhs, true, false);
               });
 
     std::array<std::string, s_count_items> good_sort_asc =  //
@@ -539,8 +539,8 @@ bool Test_IGFD_Utils_NaturalCompare_5() {
 
     // DESCENDING
     std::sort(bad_sort.begin(), bad_sort.end(),                         //
-              [](const std::string& a, const std::string& b) -> bool {  //
-                  return IGFD::Utils::NaturalCompare(a, b, true, true);
+              [](const std::string& lhs, const std::string& rhs) -> bool {  //
+                  return IGFD::Utils::NaturalCompare(lhs, rhs, true, true);
               });
 
     std::array<std::string, s_count_items> good_sort_desc =  //
@@ -562,8 +562,8 @@ bool Test_IGFD_Utils_NaturalCompare_5() {
 //// ENTRY POINT ///////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////
 
-#define IfTestExist(v) \
-    if (aTest == std::string(#v)) return v()
+#define IfTestExist(testName) \
+    if (aTest == std::string(#testName)) return testName()
 
 bool Test_Utils(const std::string& aTest) {
     IfTestExist(Test_IGFD_Utils_ReplaceString_0);
