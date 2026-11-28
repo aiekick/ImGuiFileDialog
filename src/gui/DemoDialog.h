@@ -26,7 +26,7 @@ private:
     CustomDrawReadOnlyCheckBoxFileDialog m_customFileDialog;
 
 public:
-    ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
+    ImVec4 clearColor = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
 
 public:
     void init(const float& aFontSize);

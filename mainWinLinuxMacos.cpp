@@ -173,7 +173,7 @@ int main(int, char**) {
         demoDialog.manageGPU();
 
         glViewport(0, 0, display_w, display_h);
-        glClearColor(demoDialog.clear_color.x, demoDialog.clear_color.y, demoDialog.clear_color.z, demoDialog.clear_color.w);
+        glClearColor(demoDialog.clearColor.x, demoDialog.clearColor.y, demoDialog.clearColor.z, demoDialog.clearColor.w);
         glClear(GL_COLOR_BUFFER_BIT);
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 

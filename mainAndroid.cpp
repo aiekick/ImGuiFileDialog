@@ -242,7 +242,7 @@ void mainLoopStep()
 	g_DemoDialog.manageGPU();
 		
     glViewport(0, 0, (int)io.DisplaySize.x, (int)io.DisplaySize.y);
-    glClearColor(g_DemoDialog.clear_color.x, g_DemoDialog.clear_color.y, g_DemoDialog.clear_color.z, g_DemoDialog.clear_color.w);
+    glClearColor(g_DemoDialog.clearColor.x, g_DemoDialog.clearColor.y, g_DemoDialog.clearColor.z, g_DemoDialog.clearColor.w);
     glClear(GL_COLOR_BUFFER_BIT);
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
     eglSwapBuffers(g_EglDisplay, g_EglSurface);

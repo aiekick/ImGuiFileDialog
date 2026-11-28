@@ -212,7 +212,7 @@ bool CustomDrawReadOnlyCheckBoxFileDialog::m_drawFooter() {
 
     float posY = ImGui::GetCursorPos().y;  // height of last bar calc
     ImGui::AlignTextToFramePadding();
-    if (!fdFile.dLGDirectoryMode)
+    if (!fdFile.dialogDirectoryMode)
         ImGui::Text("File Name :");
     else  // directory chooser
         ImGui::Text("Directory Path :");
@@ -220,7 +220,7 @@ bool CustomDrawReadOnlyCheckBoxFileDialog::m_drawFooter() {
 
     // Input file fields
     float width = ImGui::GetContentRegionAvail().x;
-    if (!fdFile.dLGDirectoryMode) {
+    if (!fdFile.dialogDirectoryMode) {
         ImGuiContext& g = *GImGui;
         width -= 150.0f + g.Style.ItemSpacing.x;
     }
@@ -503,7 +503,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
 
         ImGui::Separator();
 
-        ImGui::ColorEdit3("clear color", (float*)&clear_color);  // Edit 3 floats representing a color
+        ImGui::ColorEdit3("clear color", (float*)&clearColor);  // Edit 3 floats representing a color
         ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / ImGui::GetIO().Framerate, ImGui::GetIO().Framerate);
         ImGui::Checkbox("Demo Window", &m_showDemoWindow);  // Edit bools storing our window open/close state
         if (ImGui::CollapsingHeader("Settings")) {
