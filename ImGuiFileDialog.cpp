@@ -575,7 +575,8 @@ public:
                 res.name = "";
                 res.path = pathToString(fsPath);
                 res.isOk = true;
-            } else if (fs::is_regular_file(fsPath)) {
+            } else {
+                // an existing file, or one not created yet (a file to save) : the path string is enough
                 res.name = pathToString(fsPath.filename());
                 res.path = pathToString(fsPath.parent_path());
                 res.isOk = true;
