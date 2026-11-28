@@ -302,50 +302,46 @@ SOFTWARE.
 // THUMBNAILS
 ///////////////////////////////
 
+#ifndef displayModeExtraLargeIconsString
+#define displayModeExtraLargeIconsString "Extra large icons"
+#endif  // displayModeExtraLargeIconsString
+#ifndef displayModeLargeIconsString
+#define displayModeLargeIconsString "Large icons"
+#endif  // displayModeLargeIconsString
+#ifndef displayModeMediumIconsString
+#define displayModeMediumIconsString "Medium icons"
+#endif  // displayModeMediumIconsString
+#ifndef displayModeSmallIconsString
+#define displayModeSmallIconsString "Small icons"
+#endif  // displayModeSmallIconsString
+#ifndef displayModeListString
+#define displayModeListString "List"
+#endif  // displayModeListString
+#ifndef displayModeTilesString
+#define displayModeTilesString "Tiles"
+#endif  // displayModeTilesString
+#ifndef displayModeContentString
+#define displayModeContentString "Content"
+#endif  // displayModeContentString
+#ifndef displayModeThumbnailsString
+#define displayModeThumbnailsString "Thumbnails"
+#endif  // displayModeThumbnailsString
+#ifndef displayModeDetailsString
+#define displayModeDetailsString "Details"
+#endif  // displayModeDetailsString
+#ifndef displayModeZoomHelpString
+#define displayModeZoomHelpString "Icon size (ctrl + mouse wheel walks every view)"
+#endif  // displayModeZoomHelpString
+#ifndef displayModeFolderTypeString
+#define displayModeFolderTypeString "Folder"
+#endif  // displayModeFolderTypeString
 #ifdef USE_THUMBNAILS
 #ifndef tableHeaderFileThumbnailsString
 #define tableHeaderFileThumbnailsString "Thumbnails"
 #endif  // tableHeaderFileThumbnailsString
-#ifndef DisplayMode_FilesList_ButtonString
-#define DisplayMode_FilesList_ButtonString "FL"
-#endif  // DisplayMode_FilesList_ButtonString
-#ifndef DisplayMode_FilesList_ButtonHelp
-#define DisplayMode_FilesList_ButtonHelp "File List"
-#endif  // DisplayMode_FilesList_ButtonHelp
-#ifndef DisplayMode_ThumbailsList_ButtonString
-#define DisplayMode_ThumbailsList_ButtonString "TL"
-#endif  // DisplayMode_ThumbailsList_ButtonString
-#ifndef DisplayMode_ThumbailsList_ButtonHelp
-#define DisplayMode_ThumbailsList_ButtonHelp "Thumbnails List"
-#endif  // DisplayMode_ThumbailsList_ButtonHelp
-#ifndef DisplayMode_ThumbailsGrid_ButtonString
-#define DisplayMode_ThumbailsGrid_ButtonString "TG"
-#endif  // DisplayMode_ThumbailsGrid_ButtonString
-#ifndef DisplayMode_ThumbailsGrid_ButtonHelp
-#define DisplayMode_ThumbailsGrid_ButtonHelp "Thumbnails Grid"
-#endif  // DisplayMode_ThumbailsGrid_ButtonHelp
 #ifndef DisplayMode_ThumbailsList_ImageHeight
 #define DisplayMode_ThumbailsList_ImageHeight 32.0f
 #endif  // DisplayMode_ThumbailsList_ImageHeight
-#ifndef IMGUI_RADIO_BUTTON
-inline bool inRadioButton(const char* aLabel, bool aToggled) {
-    bool pressed = false;
-    if (aToggled) {
-        ImVec4 bua = ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive);
-        ImVec4 te  = ImGui::GetStyleColorVec4(ImGuiCol_Text);
-        ImGui::PushStyleColor(ImGuiCol_Button, te);
-        ImGui::PushStyleColor(ImGuiCol_ButtonActive, te);
-        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, te);
-        ImGui::PushStyleColor(ImGuiCol_Text, bua);
-    }
-    pressed = IMGUI_BUTTON(aLabel);
-    if (aToggled) {
-        ImGui::PopStyleColor(4);  //-V112
-    }
-    return pressed;
-}
-#define IMGUI_RADIO_BUTTON inRadioButton
-#endif  // IMGUI_RADIO_BUTTON
 #endif  // USE_THUMBNAILS
 
 ///////////////////////////////
@@ -2930,7 +2926,97 @@ void IGFD::FileDialogInternal::configureDialog(const std::string& aKey, const st
     fileManager.setCurrentPath(fileManager.dialogPath);
     fileManager.dialogDirectoryMode     = (aFilters == nullptr);
     fileManager.clearAll();
+    setDisplayMode(m_dialogConfig.displayMode, DisplayModeLadder::DefaultZoom());
     showDialog = true;
+}
+
+bool IGFD::DisplayModeLadder::IsTableMode(IGFD_DisplayMode aMode) {
+    return (aMode == IGFD_DisplayMode_Details) || (aMode == IGFD_DisplayMode_Thumbnails);
+}
+
+bool IGFD::DisplayModeLadder::HasZoom(IGFD_DisplayMode aMode) {
+    return ((aMode >= IGFD_DisplayMode_ExtraLargeIcons) && (aMode <= IGFD_DisplayMode_SmallIcons)) || (aMode == IGFD_DisplayMode_Thumbnails);
+}
+
+uint32_t IGFD::DisplayModeLadder::ZoomCount(IGFD_DisplayMode aMode) {
+    return HasZoom(aMode) ? 3U : 1U;
+}
+
+uint32_t IGFD::DisplayModeLadder::DefaultZoom() {
+    return 1U;
+}
+
+int32_t IGFD::DisplayModeLadder::IconSize(IGFD_DisplayMode aMode, uint32_t aZoom) {
+    // each zoom ladder goes from small to big, the four icon ladders chain without overlap
+    static const int32_t s_extraLargeIcons[3] = {160, 208, 256};
+    static const int32_t s_largeIcons[3]      = {80, 96, 112};
+    static const int32_t s_mediumIcons[3]     = {32, 48, 64};
+    static const int32_t s_smallIcons[3]      = {16, 20, 24};
+    static const int32_t s_thumbnails[3]      = {32, 48, 64};
+    const auto zoom = (aZoom < ZoomCount(aMode)) ? aZoom : DefaultZoom();
+    switch (aMode) {
+        case IGFD_DisplayMode_ExtraLargeIcons: return s_extraLargeIcons[zoom];
+        case IGFD_DisplayMode_LargeIcons: return s_largeIcons[zoom];
+        case IGFD_DisplayMode_MediumIcons: return s_mediumIcons[zoom];
+        case IGFD_DisplayMode_SmallIcons: return s_smallIcons[zoom];
+        case IGFD_DisplayMode_Thumbnails: return s_thumbnails[zoom];
+        case IGFD_DisplayMode_Tiles:
+        case IGFD_DisplayMode_Content: return 48;
+        default: return 16;  // list and details
+    }
+}
+
+int32_t IGFD::DisplayModeLadder::StepCount() {
+    int32_t count = 0;
+    for (int32_t mode = 0; mode < IGFD_DisplayMode_Count; ++mode) {
+        count += static_cast<int32_t>(ZoomCount(mode));
+    }
+    return count;
+}
+
+int32_t IGFD::DisplayModeLadder::StepOf(IGFD_DisplayMode aMode, uint32_t aZoom) {
+    const auto mode = ((aMode >= 0) && (aMode < IGFD_DisplayMode_Count)) ? aMode : static_cast<IGFD_DisplayMode>(IGFD_DisplayMode_Details);
+    int32_t step    = 0;
+    for (int32_t modeIdx = 0; modeIdx < mode; ++modeIdx) {
+        step += static_cast<int32_t>(ZoomCount(modeIdx));
+    }
+    if (HasZoom(mode)) {
+        const auto zoom = (aZoom < ZoomCount(mode)) ? aZoom : DefaultZoom();
+        step += static_cast<int32_t>(ZoomCount(mode) - 1U - zoom);  // the biggest zoom comes first
+    }
+    return step;
+}
+
+void IGFD::DisplayModeLadder::FromStep(int32_t aStep, IGFD_DisplayMode& aoMode, uint32_t& aoZoom) {
+    auto remaining = ImClamp(aStep, 0, StepCount() - 1);
+    for (int32_t modeIdx = 0; modeIdx < IGFD_DisplayMode_Count; ++modeIdx) {
+        const auto steps = static_cast<int32_t>(ZoomCount(modeIdx));
+        if (remaining < steps) {
+            aoMode = modeIdx;
+            if (HasZoom(modeIdx)) {
+                aoZoom = ZoomCount(modeIdx) - 1U - static_cast<uint32_t>(remaining);
+            }
+            return;  // a mode without zoom keeps the zoom it had, it rules nothing there
+        }
+        remaining -= steps;
+    }
+    aoMode = IGFD_DisplayMode_Details;
+}
+
+void IGFD::FileDialogInternal::setDisplayMode(IGFD_DisplayMode aMode, uint32_t aZoom) {
+    displayMode = ((aMode >= 0) && (aMode < IGFD_DisplayMode_Count)) ? aMode : static_cast<IGFD_DisplayMode>(IGFD_DisplayMode_Details);
+    if (DisplayModeLadder::HasZoom(displayMode)) {
+        displayZoom = (aZoom < DisplayModeLadder::ZoomCount(displayMode)) ? aZoom : DisplayModeLadder::DefaultZoom();
+    } else {
+        displayZoom = aZoom;  // kept for the next mode with a zoom
+    }
+}
+
+void IGFD::FileDialogInternal::stepDisplayMode(int32_t aStepDelta) {
+    auto mode = displayMode;
+    auto zoom = displayZoom;
+    DisplayModeLadder::FromStep(DisplayModeLadder::StepOf(displayMode, displayZoom) + aStepDelta, mode, zoom);
+    setDisplayMode(mode, zoom);
 }
 
 const IGFD::FileDialogConfig& IGFD::FileDialogInternal::getDialogConfig() const {
@@ -2941,11 +3027,7 @@ IGFD::FileDialogConfig& IGFD::FileDialogInternal::getDialogConfigRef() {
     return m_dialogConfig;
 }
 
-IGFD::ThumbnailFeature::ThumbnailFeature() {
-#ifdef USE_THUMBNAILS
-    m_displayMode = DisplayModeEnum::FILE_LIST;
-#endif
-}
+IGFD::ThumbnailFeature::ThumbnailFeature() = default;
 
 IGFD::ThumbnailFeature::~ThumbnailFeature() = default;
 
@@ -3115,23 +3197,6 @@ void IGFD::ThumbnailFeature::m_addThumbnailToDestroy(const IGFD_Thumbnail_Info& 
     m_thumbnailToDestroyMutex.lock();
     m_thumbnailToDestroy.push_back(aIGFDThumbnailInfo);
     m_thumbnailToDestroyMutex.unlock();
-}
-
-void IGFD::ThumbnailFeature::m_drawDisplayModeToolBar() {
-    if (IMGUI_RADIO_BUTTON(DisplayMode_FilesList_ButtonString, m_displayMode == DisplayModeEnum::FILE_LIST)) m_displayMode = DisplayModeEnum::FILE_LIST;
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip(DisplayMode_FilesList_ButtonHelp);
-    ImGui::SameLine();
-    if (IMGUI_RADIO_BUTTON(DisplayMode_ThumbailsList_ButtonString, m_displayMode == DisplayModeEnum::THUMBNAILS_LIST)) m_displayMode = DisplayModeEnum::THUMBNAILS_LIST;
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip(DisplayMode_ThumbailsList_ButtonHelp);
-    ImGui::SameLine();
-    /* todo
-    if (IMGUI_RADIO_BUTTON(DisplayMode_ThumbailsGrid_ButtonString,
-        m_displayMode == DisplayModeEnum::THUMBNAILS_GRID))
-        m_displayMode = DisplayModeEnum::THUMBNAILS_GRID;
-    if (ImGui::IsItemHovered())	ImGui::SetTooltip(DisplayMode_ThumbailsGrid_ButtonHelp);
-    ImGui::SameLine();
-    */
-    m_drawThumbnailGenerationProgress();
 }
 
 void IGFD::ThumbnailFeature::m_clearThumbnails(FileDialogInternal& aoFileDialogInternal) {
@@ -4004,14 +4069,12 @@ void IGFD::FileDialog::m_drawHeader() {
     }
     m_fileDialogInternal.fileManager.drawPathComposer(m_fileDialogInternal);
 
-#ifdef USE_THUMBNAILS
     if (!(m_fileDialogInternal.getDialogConfig().flags & ImGuiFileDialogFlags_DisableThumbnailMode)) {
         m_drawDisplayModeToolBar();
         ImGui::SameLine();
         ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
         ImGui::SameLine();
     }
-#endif  // USE_THUMBNAILS
 
     m_fileDialogInternal.searchManager.drawSearchBar(m_fileDialogInternal);
 }
@@ -4041,19 +4104,31 @@ void IGFD::FileDialog::m_drawContent() {
         ImGui::PopID();
     }
 
-#ifdef USE_THUMBNAILS
-    if (m_fileDialogInternal.getDialogConfig().flags & ImGuiFileDialogFlags_DisableThumbnailMode) {
+    const bool displayModesEnabled = !(m_fileDialogInternal.getDialogConfig().flags & ImGuiFileDialogFlags_DisableThumbnailMode);
+    const ImVec2 viewMin           = ImGui::GetCursorScreenPos();
+    if (!displayModesEnabled || (m_fileDialogInternal.displayMode == IGFD_DisplayMode_Details)) {
         m_drawFileListView(size);
+    } else if (m_fileDialogInternal.displayMode == IGFD_DisplayMode_Thumbnails) {
+#ifdef USE_THUMBNAILS
+        m_drawThumbnailsListView(size);
+#else   // USE_THUMBNAILS
+        m_drawFileListView(size);  // the taller rows without images
+#endif  // USE_THUMBNAILS
     } else {
-        switch (m_displayMode) {
-            case DisplayModeEnum::FILE_LIST: m_drawFileListView(size); break;
-            case DisplayModeEnum::THUMBNAILS_LIST: m_drawThumbnailsListView(size); break;
-            case DisplayModeEnum::THUMBNAILS_GRID: m_drawThumbnailsGridView(size);
+        m_drawCellsView(size);
+    }
+
+    // ctrl + mouse wheel over the files walks the display modes ladder ; the wheel is owned
+    // while ctrl is held so the list does not scroll at the same time
+    if (displayModesEnabled && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) && ImGui::IsMouseHoveringRect(viewMin, viewMin + size)) {
+        const auto& io = ImGui::GetIO();
+        if (io.KeyCtrl) {
+            ImGui::SetKeyOwner(ImGuiKey_MouseWheelY, ImGui::GetID("##DisplayModeWheel"));
+            if (io.MouseWheel != 0.0f) {
+                m_fileDialogInternal.stepDisplayMode((io.MouseWheel > 0.0f) ? -1 : 1);  // wheel up = bigger icons = towards the first step
+            }
         }
     }
-#else   // USE_THUMBNAILS
-    m_drawFileListView(size);
-#endif  // USE_THUMBNAILS
 
     if (m_fileDialogInternal.getDialogConfig().sidePane) {
         m_drawSidePane(size.y);
@@ -4241,35 +4316,38 @@ void IGFD::FileDialog::m_selectableItem(int aRowIdx, std::shared_ptr<FileInfos> 
     va_end(args);
 
     float height = 0.0f;
-#ifdef USE_THUMBNAILS
-    if (m_displayMode == DisplayModeEnum::THUMBNAILS_LIST && !(m_fileDialogInternal.getDialogConfig().flags & ImGuiFileDialogFlags_DisableThumbnailMode)) {
-        height = DisplayMode_ThumbailsList_ImageHeight;
+    if ((m_fileDialogInternal.displayMode == IGFD_DisplayMode_Thumbnails) && !(m_fileDialogInternal.getDialogConfig().flags & ImGuiFileDialogFlags_DisableThumbnailMode)) {
+        height = static_cast<float>(DisplayModeLadder::IconSize(m_fileDialogInternal.displayMode, m_fileDialogInternal.displayZoom));
     }
-#endif  // USE_THUMBNAILS
     if (m_selectable(aRowIdx, fdi.variadicBuffer, aSelected, selectableFlags, ImVec2(-1.0f, height))) {
-        if (apInfos->fileType.isDir()) {
-            // nav system, selectable cause open directory or select directory
-            if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_NavEnableKeyboard) {
-                // little fix for get back the mouse behavior in nav system
-                if (ImGui::IsMouseDoubleClicked(0)) {  // 0 -> left mouse button double click
-                    fdi.pathClicked = fdi.selectDirectory(apInfos);
-                } else if (fdi.dialogDirectoryMode) {  // directory chooser
-                    fdi.selectOrDeselectFileName(m_fileDialogInternal, apInfos);
-                } else {
-                    fdi.pathClicked = fdi.selectDirectory(apInfos);
-                }
-            } else {                                   // no nav system => classic behavior
-                if (ImGui::IsMouseDoubleClicked(0)) {  // 0 -> left mouse button double click
-                    fdi.pathClicked = fdi.selectDirectory(apInfos);
-                } else if (fdi.dialogDirectoryMode) {  // directory chooser
-                    fdi.selectOrDeselectFileName(m_fileDialogInternal, apInfos);
-                }
+        m_handleItemClick(apInfos);
+    }
+}
+
+void IGFD::FileDialog::m_handleItemClick(const std::shared_ptr<FileInfos>& apInfos) {
+    auto& fdi = m_fileDialogInternal.fileManager;
+    if (apInfos->fileType.isDir()) {
+        // nav system, selectable cause open directory or select directory
+        if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_NavEnableKeyboard) {
+            // little fix for get back the mouse behavior in nav system
+            if (ImGui::IsMouseDoubleClicked(0)) {  // 0 -> left mouse button double click
+                fdi.pathClicked = fdi.selectDirectory(apInfos);
+            } else if (fdi.dialogDirectoryMode) {  // directory chooser
+                fdi.selectOrDeselectFileName(m_fileDialogInternal, apInfos);
+            } else {
+                fdi.pathClicked = fdi.selectDirectory(apInfos);
             }
-        } else {
-            fdi.selectOrDeselectFileName(m_fileDialogInternal, apInfos);
-            if (ImGui::IsMouseDoubleClicked(0)) {
-                m_fileDialogInternal.isOk = true;
+        } else {                                   // no nav system => classic behavior
+            if (ImGui::IsMouseDoubleClicked(0)) {  // 0 -> left mouse button double click
+                fdi.pathClicked = fdi.selectDirectory(apInfos);
+            } else if (fdi.dialogDirectoryMode) {  // directory chooser
+                fdi.selectOrDeselectFileName(m_fileDialogInternal, apInfos);
             }
+        }
+    } else {
+        fdi.selectOrDeselectFileName(m_fileDialogInternal, apInfos);
+        if (ImGui::IsMouseDoubleClicked(0)) {
+            m_fileDialogInternal.isOk = true;
         }
     }
 }
@@ -4294,17 +4372,7 @@ void IGFD::FileDialog::m_beginFileColorIconStyle(std::shared_ptr<FileInfos> apFi
         *aoFont     = apFileInfos->fileStyle->font;
     }
 
-    if (aoShowColor && !apFileInfos->fileStyle->icon.empty()) {
-        aoStr = apFileInfos->fileStyle->icon;
-    } else if (apFileInfos->fileType.isDir()) {
-        aoStr = dirEntryString;
-    } else if (apFileInfos->fileType.isLinkToUnknown()) {
-        aoStr = linkEntryString;
-    } else if (apFileInfos->fileType.isFile()) {
-        aoStr = fileEntryString;
-    }
-
-    aoStr += " " + apFileInfos->fileNameExt;
+    aoStr = m_getEntryIconText(apFileInfos) + " " + apFileInfos->fileNameExt;
 
     if (aoShowColor) {
         ImGui::PushStyleColor(ImGuiCol_Text, apFileInfos->fileStyle->color);
@@ -4316,6 +4384,19 @@ void IGFD::FileDialog::m_beginFileColorIconStyle(std::shared_ptr<FileInfos> apFi
         ImGui::PushFont(*aoFont, 0.0f);
 #endif
     }
+}
+
+std::string IGFD::FileDialog::m_getEntryIconText(const std::shared_ptr<FileInfos>& apInfos) const {
+    if ((apInfos->fileStyle != nullptr) && !apInfos->fileStyle->icon.empty()) {
+        return apInfos->fileStyle->icon;
+    } else if (apInfos->fileType.isDir()) {
+        return dirEntryString;
+    } else if (apInfos->fileType.isLinkToUnknown()) {
+        return linkEntryString;
+    } else if (apInfos->fileType.isFile()) {
+        return fileEntryString;
+    }
+    return std::string();
 }
 
 void IGFD::FileDialog::m_endFileColorIconStyle(const bool aShowColor, ImFont* apFont) {
@@ -4643,7 +4724,8 @@ void IGFD::FileDialog::m_drawThumbnailsListView(ImVec2 aSize) {
             bool _showColor = false;
 
             ImGuiContext& context        = *GImGui;
-            const float itemHeight = ImMax(context.FontSize, DisplayMode_ThumbailsList_ImageHeight) + context.Style.ItemSpacing.y;
+            const float imageHeight = static_cast<float>(DisplayModeLadder::IconSize(m_fileDialogInternal.displayMode, m_fileDialogInternal.displayZoom));
+            const float itemHeight  = ImMax(context.FontSize, imageHeight) + context.Style.ItemSpacing.y;
 
             int column_id = 0;
             m_fileListClipper.Begin((int)fdi.getFilteredListSize(), itemHeight);
@@ -4696,8 +4778,10 @@ void IGFD::FileDialog::m_drawThumbnailsListView(ImVec2 aSize) {
                         if (!th->isLoadingOrLoaded) {
                             m_addThumbnailToLoad(pInfos);
                         }
-                        if (th->isReadyToDisplay && th->textureID) {
-                            ImGui::Image((ImTextureID)th->textureID, ImVec2((float)th->textureWidth, (float)th->textureHeight));
+                        if (th->isReadyToDisplay && th->textureID && (th->textureHeight > 0)) {
+                            // the decoded size is fixed, the zoom scales it keeping its ratio
+                            const float imageWidth = imageHeight * (float)th->textureWidth / (float)th->textureHeight;
+                            ImGui::Image((ImTextureID)th->textureID, ImVec2(imageWidth, imageHeight));
                         }
                         m_displayFileInfosTooltip(idx, column_id, pInfos);
                     }
@@ -4726,15 +4810,200 @@ void IGFD::FileDialog::m_drawThumbnailsListView(ImVec2 aSize) {
     ImGui::PopID();
 }
 
-void IGFD::FileDialog::m_drawThumbnailsGridView(ImVec2 aSize) {
-    if (ImGui::BeginChild("##thumbnailsGridsFiles", aSize)) {
-        // todo
-    }
+#endif
 
-    ImGui::EndChild();
+// cuts aText with "..." so it fits in aMaxWidth with the current font
+static std::string ellipsizeToWidth(const std::string& aText, float aMaxWidth) {
+    if (ImGui::CalcTextSize(aText.c_str()).x <= aMaxWidth) {
+        return aText;
+    }
+    static const char* s_ellipsis = "...";
+    const float ellipsisWidth     = ImGui::CalcTextSize(s_ellipsis).x;
+    std::string res               = aText;
+    while (!res.empty() && ((ImGui::CalcTextSize(res.c_str()).x + ellipsisWidth) > aMaxWidth)) {
+        res.pop_back();
+    }
+    return res + s_ellipsis;
 }
 
-#endif
+void IGFD::FileDialog::m_drawCellsView(ImVec2 aSize) {
+    auto& fdi = m_fileDialogInternal.fileManager;
+
+    ImGui::PushID(this);
+    if (ImGui::BeginChild("##FileCells", aSize)) {
+        const auto& style      = ImGui::GetStyle();
+        const auto mode        = m_fileDialogInternal.displayMode;
+        const float iconSize   = static_cast<float>(DisplayModeLadder::IconSize(mode, m_fileDialogInternal.displayZoom));
+        const float lineHeight = ImGui::GetTextLineHeight();
+        const float availWidth = ImGui::GetContentRegionAvail().x;
+
+        // the cell anatomy of the mode : icon above the name (icon grids), or icon left of the text lines
+        bool iconAbove     = false;
+        uint32_t textLines = 1U;
+        float cellWidth    = 0.0f;
+        switch (mode) {
+            case IGFD_DisplayMode_List:
+                cellWidth = iconSize + style.ItemInnerSpacing.x + lineHeight * 12.0f;
+                textLines = 1U;
+                break;
+            case IGFD_DisplayMode_Tiles:
+                cellWidth = iconSize + style.ItemInnerSpacing.x + lineHeight * 14.0f;
+                textLines = 3U;
+                break;
+            case IGFD_DisplayMode_Content:
+                cellWidth = availWidth;
+                textLines = 2U;
+                break;
+            default:  // the four icon grids
+                iconAbove = true;
+                cellWidth = ImMax(iconSize, lineHeight * 4.0f) + style.FramePadding.x * 2.0f;
+                textLines = 2U;
+                break;
+        }
+        cellWidth              = ImMin(cellWidth, ImMax(availWidth, 1.0f));
+        const float textHeight = lineHeight * static_cast<float>(textLines);
+        const float cellHeight = (iconAbove ? (iconSize + style.ItemInnerSpacing.y + textHeight) : ImMax(iconSize, textHeight)) + style.FramePadding.y * 2.0f;
+        const int32_t columns  = ImMax(1, static_cast<int32_t>((availWidth + style.ItemSpacing.x) / (cellWidth + style.ItemSpacing.x)));
+        const int32_t count    = static_cast<int32_t>(fdi.getFilteredListSize());
+        const int32_t rows     = (count + columns - 1) / columns;
+
+        const ImU32 dimmedColor = ImGui::GetColorU32(ImGuiCol_TextDisabled);
+        const ImU32 frameColor  = ImGui::GetColorU32(ImGuiCol_Border);
+        std::string styleText;
+        ImFont* styleFont = nullptr;
+        bool showColor    = false;
+
+        m_fileListClipper.Begin(rows, cellHeight + style.ItemSpacing.y);
+        while (m_fileListClipper.Step()) {
+            for (int32_t row = m_fileListClipper.DisplayStart; row < m_fileListClipper.DisplayEnd; ++row) {
+                for (int32_t column = 0; column < columns; ++column) {
+                    const int32_t idx = row * columns + column;
+                    if (idx >= count) {
+                        break;
+                    }
+                    auto pInfos = fdi.getFilteredFileAt(static_cast<size_t>(idx));
+                    if (pInfos == nullptr) {
+                        continue;
+                    }
+                    if (column > 0) {
+                        ImGui::SameLine();
+                    }
+                    ImGui::PushID(idx);
+                    styleFont = nullptr;
+                    m_beginFileColorIconStyle(pInfos, showColor, styleText, &styleFont);
+
+                    const ImVec2 cellMin = ImGui::GetCursorScreenPos();
+                    const bool selected  = fdi.isFileNameSelected(pInfos->fileNameExt);
+                    if (ImGui::Selectable("##FileCell", selected, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(cellWidth, cellHeight))) {
+                        m_handleItemClick(pInfos);
+                    }
+                    if (ImGui::IsItemHovered()) {
+                        ImGui::SetTooltip("%s", pInfos->tooltipMessage.empty() ? pInfos->fileNameExt.c_str() : pInfos->tooltipMessage.c_str());
+                    }
+
+                    // the image area : a frame holding the entry text image, until the images come
+                    auto* drawList     = ImGui::GetWindowDrawList();
+                    const ImVec2 inner = cellMin + style.FramePadding;
+                    ImVec2 iconMin     = inner;
+                    if (iconAbove) {
+                        iconMin.x = cellMin.x + (cellWidth - iconSize) * 0.5f;
+                    } else {
+                        iconMin.y = cellMin.y + (cellHeight - iconSize) * 0.5f;
+                    }
+                    const ImVec2 iconMax = iconMin + ImVec2(iconSize, iconSize);
+                    if (iconSize >= lineHeight) {
+                        drawList->AddRect(iconMin, iconMax, frameColor, style.FrameRounding);
+                    }
+                    const std::string iconText = m_getEntryIconText(pInfos);
+                    const ImVec2 iconTextSize  = ImGui::CalcTextSize(iconText.c_str());
+                    if (iconTextSize.x <= iconSize) {
+                        drawList->AddText(iconMin + (ImVec2(iconSize, iconSize) - iconTextSize) * 0.5f, ImGui::GetColorU32(ImGuiCol_Text), iconText.c_str());
+                    }
+
+                    // the text lines : the name, then the metadata in dimmed ink
+                    std::string typeText = pInfos->fileType.isDir() ? std::string(displayModeFolderTypeString) : pInfos->fileExtLevels[0];
+                    std::string sizeText;
+                    if (!pInfos->fileType.isDir()) {
+                        sizeText = pInfos->formatedFileSize.first + " " + pInfos->formatedFileSize.second;
+                    }
+                    if (iconAbove) {
+                        const float textWidth  = cellWidth - style.FramePadding.x * 2.0f;
+                        const std::string name = ellipsizeToWidth(pInfos->fileNameExt, textWidth);
+                        const float nameWidth  = ImGui::CalcTextSize(name.c_str()).x;
+                        drawList->AddText(ImVec2(cellMin.x + (cellWidth - nameWidth) * 0.5f, iconMax.y + style.ItemInnerSpacing.y), ImGui::GetColorU32(ImGuiCol_Text), name.c_str());
+                    } else {
+                        const float textX     = iconMax.x + style.ItemInnerSpacing.x;
+                        const float textWidth = cellMin.x + cellWidth - style.FramePadding.x - textX;
+                        float textY           = cellMin.y + (cellHeight - textHeight) * 0.5f;
+                        drawList->AddText(ImVec2(textX, textY), ImGui::GetColorU32(ImGuiCol_Text), ellipsizeToWidth(pInfos->fileNameExt, textWidth).c_str());
+                        if (mode == IGFD_DisplayMode_Tiles) {
+                            textY += lineHeight;
+                            drawList->AddText(ImVec2(textX, textY), dimmedColor, ellipsizeToWidth(typeText, textWidth).c_str());
+                            textY += lineHeight;
+                            drawList->AddText(ImVec2(textX, textY), dimmedColor, ellipsizeToWidth(sizeText, textWidth).c_str());
+                        } else if (mode == IGFD_DisplayMode_Content) {
+                            textY += lineHeight;
+                            const std::string metadata = typeText + "    " + sizeText + "    " + pInfos->fileModifDate;
+                            drawList->AddText(ImVec2(textX, textY), dimmedColor, ellipsizeToWidth(metadata, textWidth).c_str());
+                        }
+                    }
+
+                    m_endFileColorIconStyle(showColor, styleFont);
+                    ImGui::PopID();
+                }
+            }
+        }
+        m_fileListClipper.End();
+    }
+    ImGui::EndChild();
+    ImGui::PopID();
+}
+
+void IGFD::FileDialog::m_drawDisplayModeToolBar() {
+    static const char* s_modeLabels[IGFD_DisplayMode_Count] = {
+        displayModeExtraLargeIconsString,  //
+        displayModeLargeIconsString,       //
+        displayModeMediumIconsString,      //
+        displayModeSmallIconsString,       //
+        displayModeListString,             //
+        displayModeTilesString,            //
+        displayModeContentString,          //
+        displayModeThumbnailsString,       //
+        displayModeDetailsString,          //
+    };
+    const auto mode = m_fileDialogInternal.displayMode;
+    float comboWidth = 0.0f;
+    for (const char* label : s_modeLabels) {
+        comboWidth = ImMax(comboWidth, ImGui::CalcTextSize(label).x);
+    }
+    ImGui::SetNextItemWidth(comboWidth + ImGui::GetFrameHeight() + ImGui::GetStyle().FramePadding.x * 2.0f);
+    if (IMGUI_BEGIN_COMBO("##DisplayMode", s_modeLabels[mode], ImGuiComboFlags_None)) {
+        for (int32_t modeIdx = 0; modeIdx < IGFD_DisplayMode_Count; ++modeIdx) {
+            if (ImGui::Selectable(s_modeLabels[modeIdx], modeIdx == mode)) {
+                m_fileDialogInternal.setDisplayMode(modeIdx, m_fileDialogInternal.displayZoom);
+            }
+        }
+        ImGui::EndCombo();
+    }
+    if (DisplayModeLadder::HasZoom(mode)) {
+        // the slider walks the zoom steps of the mode, its label tells the size in px
+        ImGui::SameLine();
+        int zoom = static_cast<int>(m_fileDialogInternal.displayZoom);
+        char sizeLabel[32];
+        ImFormatString(sizeLabel, IM_ARRAYSIZE(sizeLabel), "%d px", DisplayModeLadder::IconSize(mode, m_fileDialogInternal.displayZoom));
+        ImGui::SetNextItemWidth(ImGui::CalcTextSize("0000 px").x + ImGui::GetStyle().FramePadding.x * 4.0f);
+        if (ImGui::SliderInt("##DisplayZoom", &zoom, 0, static_cast<int>(DisplayModeLadder::ZoomCount(mode)) - 1, sizeLabel)) {
+            m_fileDialogInternal.setDisplayMode(mode, static_cast<uint32_t>(zoom));
+        }
+        if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip("%s", displayModeZoomHelpString);
+        }
+    }
+#ifdef USE_THUMBNAILS
+    ImGui::SameLine();
+    m_drawThumbnailGenerationProgress();
+#endif  // USE_THUMBNAILS
+}
 
 void IGFD::FileDialog::m_drawSidePane(float aHeight) {
     ImGui::SameLine();
@@ -4768,6 +5037,18 @@ bool IGFD::FileDialog::wasOpenedThisFrame() const {
 
 bool IGFD::FileDialog::isOpened(const std::string& aKey) const {
     return (m_fileDialogInternal.showDialog && m_fileDialogInternal.dialogKey == aKey);
+}
+
+void IGFD::FileDialog::setDisplayMode(IGFD_DisplayMode aMode, uint32_t aZoom) {
+    m_fileDialogInternal.setDisplayMode(aMode, aZoom);
+}
+
+IGFD_DisplayMode IGFD::FileDialog::getDisplayMode() const {
+    return m_fileDialogInternal.displayMode;
+}
+
+uint32_t IGFD::FileDialog::getDisplayZoom() const {
+    return m_fileDialogInternal.displayZoom;
 }
 
 bool IGFD::FileDialog::isOpened() const {
@@ -4918,6 +5199,7 @@ IGFD_C_API IGFD_FileDialog_Config IGFD_FileDialog_Config_Get() {
     res.filePathName           = "";
     res.countSelectionMax      = 1;
     res.defaultFilterIdx       = -1;
+    res.displayMode            = IGFD_DisplayMode_Details;
     res.userDatas              = nullptr;
     res.sidePane               = nullptr;
     res.sidePaneWidth          = 250.0f;
@@ -4985,6 +5267,7 @@ IGFD_C_API void IGFD_OpenDialog(             // open a standard dialog
         config.filePathName      = aConfig.filePathName;
         config.countSelectionMax = aConfig.countSelectionMax;
         config.defaultFilterIdx  = aConfig.defaultFilterIdx;
+        config.displayMode       = aConfig.displayMode;
         config.userDatas         = aConfig.userDatas;
         config.flags             = aConfig.flags;
         config.sidePane          = aConfig.sidePane;

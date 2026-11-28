@@ -619,6 +619,40 @@ std::string getCurrentFilter();                    // The file extension
 
 </blockquote></details>
 
+<details open><summary><h2>Display Modes :</h2></summary><blockquote>
+
+The file list has the display modes of the file explorers, chosen in the combo of the header :
+
+| Mode | Look | Zoom steps |
+|---|---|---|
+| `IGFD_DisplayMode_ExtraLargeIcons` | grid of cells, icon above the name | 3 |
+| `IGFD_DisplayMode_LargeIcons` | same grid, smaller | 3 |
+| `IGFD_DisplayMode_MediumIcons` | same grid, smaller | 3 |
+| `IGFD_DisplayMode_SmallIcons` | same grid, the smallest | 3 |
+| `IGFD_DisplayMode_List` | small icon + name, in columns | - |
+| `IGFD_DisplayMode_Tiles` | icon left, name / type / size stacked right | - |
+| `IGFD_DisplayMode_Content` | full width rows, icon left, name and metadata right | - |
+| `IGFD_DisplayMode_Thumbnails` | the columns table with taller rows and the image left of the name | 3 |
+| `IGFD_DisplayMode_Details` | the columns table (default) | - |
+
+- the slider next to the combo walks the zoom steps of the mode (its label tells the icon size in px)
+- ctrl + mouse wheel over the files walks every (mode, zoom) step, biggest icons first, without scrolling the list
+- `config.displayMode` gives the mode at opening, `setDisplayMode(mode, zoom)` / `getDisplayMode()` / `getDisplayZoom()` change or read it at any time
+- `IGFD::DisplayModeLadder` gives the icon size of a step and walks the ladder
+- the flag `ImGuiFileDialogFlags_DisableThumbnailMode` hides the combo and keeps the details view
+- the combo labels can be localized with the defines `displayModeExtraLargeIconsString` ... `displayModeDetailsString` (see ImGuiFileDialogConfig.h)
+
+```cpp
+IGFD::FileDialogConfig config;
+config.path = ".";
+config.displayMode = IGFD_DisplayMode_LargeIcons;
+ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", "Choose a File", ".png,.jpg", config);
+```
+
+In the C API, `IGFD_FileDialog_Config.displayMode` does the same (`IGFD_FileDialog_Config_Get()` sets it to `IGFD_DisplayMode_Details`).
+
+</blockquote></details>
+
 <details open><summary><h2>Thumbnails Display :</h2></summary><blockquote>
 
 You can now, display thumbnails of pictures. 

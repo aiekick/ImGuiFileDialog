@@ -168,6 +168,23 @@ enum IGFD_ResultMode_ {
     IGFD_ResultMode_KeepInputFile = 2
 };
 
+// the file list display mode : the file explorers set, in their ctrl+wheel order
+// (wheel up walks towards the biggest icons). the four icon modes share one layout
+// and differ by their size ; details is the last one and the default
+typedef int IGFD_DisplayMode;  // -> enum IGFD_DisplayMode_
+enum IGFD_DisplayMode_ {
+    IGFD_DisplayMode_ExtraLargeIcons = 0,  // a grid of cells : big icon above, name below
+    IGFD_DisplayMode_LargeIcons,           // same grid, smaller
+    IGFD_DisplayMode_MediumIcons,          // same grid, smaller
+    IGFD_DisplayMode_SmallIcons,           // same grid, the smallest
+    IGFD_DisplayMode_List,                 // small icon + name, in columns
+    IGFD_DisplayMode_Tiles,                // icon left, name / type / size stacked right
+    IGFD_DisplayMode_Content,              // full width rows : icon left, name and metadata right
+    IGFD_DisplayMode_Thumbnails,           // the columns table with taller rows and an image left of the name
+    IGFD_DisplayMode_Details,              // the columns table (default)
+    IGFD_DisplayMode_Count
+};
+
 ///////////////////////////////////////////////////////////
 /////////////// STRUCTS ///////////////////////////////////
 ///////////////////////////////////////////////////////////
@@ -667,12 +684,28 @@ typedef void* UserDatas;
 typedef std::function<void(const char*, UserDatas, bool*)> PaneFun;        // side pane function binding
 typedef std::function<bool(FileInfos*, UserDatas)> UserFileAttributesFun;  // custom file Attributes call back, reject file if false
 
+// the zoom ladder of the display modes : the icon modes and the thumbnails table own
+// a few zoom steps, the other modes one fixed size. all the (mode, zoom) pairs chain
+// into one walk, biggest icons first, walked by ctrl+wheel
+class IGFD_API DisplayModeLadder {
+public:
+    static bool IsTableMode(IGFD_DisplayMode aMode);                               // details and thumbnails draw the columns table
+    static bool HasZoom(IGFD_DisplayMode aMode);                                   // the mode owns a zoom ladder
+    static uint32_t ZoomCount(IGFD_DisplayMode aMode);                             // its zoom steps, 1 for a fixed mode
+    static uint32_t DefaultZoom();                                                 // the middle step
+    static int32_t IconSize(IGFD_DisplayMode aMode, uint32_t aZoom);               // the icon size in px at a zoom step
+    static int32_t StepCount();                                                    // the steps of the whole walk
+    static int32_t StepOf(IGFD_DisplayMode aMode, uint32_t aZoom);                 // the step of a (mode, zoom) pair
+    static void FromStep(int32_t aStep, IGFD_DisplayMode& aoMode, uint32_t& aoZoom);  // the (mode, zoom) pair of a step, clamped
+};
+
 struct IGFD_API FileDialogConfig {
     std::string path;                                        // path
     std::string fileName;                                    // defaut file name
     std::string filePathName;                                // if not empty, the filename and the path will be obtained from filePathName
     int32_t countSelectionMax  = 1;                          // count selection max, 0 for infinite
     int32_t defaultFilterIdx   = -1;                         // index of the filter combo item to preselect, -1 for none (wins over filePathName)
+    IGFD_DisplayMode displayMode = IGFD_DisplayMode_Details;  // the display mode at opening
     UserDatas userDatas        = nullptr;                    // user datas (can be retrieved in pane)
     ImGuiFileDialogFlags flags = ImGuiFileDialogFlags_None;  // ImGuiFileDialogFlags
     PaneFun sidePane;                                        // side pane callback
@@ -704,6 +737,8 @@ public:
     int localeCategory     = LC_ALL;           // locale category to use
     std::string localeBegin;                   // the locale who will be applied at start of the display dialog
     std::string localeEnd;                     // the locale who will be applaied at end of the display dialog
+    IGFD_DisplayMode displayMode = IGFD_DisplayMode_Details;  // the current display mode
+    uint32_t displayZoom         = 1U;                        // the current zoom step of the display mode
 
 private:
     FileDialogConfig m_dialogConfig;
@@ -720,6 +755,8 @@ public:
         const FileDialogConfig& aConfig);  // FileDialogConfig
     const FileDialogConfig& getDialogConfig() const;
     FileDialogConfig& getDialogConfigRef();
+    void setDisplayMode(IGFD_DisplayMode aMode, uint32_t aZoom);  // a mode or a zoom out of range is clamped
+    void stepDisplayMode(int32_t aStepDelta);                     // walks the zoom ladder, stops at both ends (ctrl+wheel)
 };
 
 class IGFD_API ThumbnailFeature {
@@ -736,9 +773,6 @@ public:
     typedef std::function<void(IGFD_Thumbnail_Info*)> CreateThumbnailFun;   // texture 2d creation function binding
     typedef std::function<void(IGFD_Thumbnail_Info*)> DestroyThumbnailFun;  // texture 2d destroy function binding
 
-protected:
-    enum class DisplayModeEnum { FILE_LIST = 0, THUMBNAILS_LIST, THUMBNAILS_GRID };
-
 private:
     uint32_t m_countFiles                                    = 0U;
     bool m_isWorking                                         = false;
@@ -754,9 +788,6 @@ private:
     CreateThumbnailFun m_createThumbnailFun   = nullptr;
     DestroyThumbnailFun m_destroyThumbnailFun = nullptr;
 
-protected:
-    DisplayModeEnum m_displayMode = DisplayModeEnum::FILE_LIST;
-
 private:
     void m_variadicProgressBar(float aFraction, const ImVec2& aSizeArg, const char* aFmt, ...);
 
@@ -769,7 +800,6 @@ protected:
     void m_addThumbnailToLoad(const std::shared_ptr<FileInfos>& apFileInfos);  // add texture to load in the thread
     void m_addThumbnailToCreate(const std::shared_ptr<FileInfos>& apFileInfos);
     void m_addThumbnailToDestroy(const IGFD_Thumbnail_Info& aIGFDThumbnailInfo);
-    void m_drawDisplayModeToolBar();  // draw display mode toolbar (file list, thumbnails list, small thumbnails grid, big thumbnails grid)
     void m_clearThumbnails(FileDialogInternal& aoFileDialogInternal);
 
 public:
@@ -949,6 +979,9 @@ public:
     bool wasOpenedThisFrame() const;                         // say if the dialog was already opened this frame
     bool isOpened(const std::string& aKey) const;            // say if the key is opened
     bool isOpened() const;                                   // say if the dialog is opened somewhere
+    void setDisplayMode(IGFD_DisplayMode aMode, uint32_t aZoom);  // change the display mode and its zoom step (clamped)
+    IGFD_DisplayMode getDisplayMode() const;                      // the current display mode
+    uint32_t getDisplayZoom() const;                              // the current zoom step
     std::string getOpenedKey() const;                        // return the dialog key who is opened, return nothing if not opened
 
     // get result
@@ -1015,8 +1048,11 @@ protected:
 
 #ifdef USE_THUMBNAILS
     virtual void m_drawThumbnailsListView(ImVec2 aSize);  // draw file list view with small thumbnails on the same line
-    virtual void m_drawThumbnailsGridView(ImVec2 aSize);  // draw a grid of small thumbnails
 #endif
+    virtual void m_drawCellsView(ImVec2 aSize);   // draw the cell modes : icons grids, list, tiles, content
+    virtual void m_drawDisplayModeToolBar();      // draw the display mode combo and its zoom slider
+    void m_handleItemClick(const std::shared_ptr<FileInfos>& apInfos);              // selection / navigation of a clicked entry
+    std::string m_getEntryIconText(const std::shared_ptr<FileInfos>& apInfos) const;  // the text standing for the entry image
 
     // to be called only by these function and theirs overrides
     // - m_DrawFileListView
@@ -1057,6 +1093,7 @@ struct IGFD_FileDialog_Config {
     const char* filePathName;    // if not empty, the filename and the path will be obtained from filePathName
     int32_t countSelectionMax;   // count selection max
     int32_t defaultFilterIdx;    // index of the filter combo item to preselect, -1 for none
+    IGFD_DisplayMode displayMode;  // the display mode at opening
     void* userDatas;             // user datas (can be retrieved in pane)
     IGFD_PaneFun sidePane;       // side pane callback
     float sidePaneWidth;         // side pane width};

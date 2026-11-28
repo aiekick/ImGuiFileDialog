@@ -41,16 +41,20 @@
 // so uncomment these line for prevent the creation of implementation of these libs again
 // #define DONT_DEFINE_AGAIN__STB_IMAGE_IMPLEMENTATION
 // #define DONT_DEFINE_AGAIN__STB_IMAGE_RESIZE_IMPLEMENTATION
-// #define IMGUI_RADIO_BUTTON RadioButton
 // #define DisplayMode_ThumbailsList_ImageHeight 32.0f
 // #define tableHeaderFileThumbnailsString "Thumbnails"
-// #define DisplayMode_FilesList_ButtonString "FL"
-// #define DisplayMode_FilesList_ButtonHelp "File List"
-// #define DisplayMode_ThumbailsList_ButtonString "TL"
-// #define DisplayMode_ThumbailsList_ButtonHelp "Thumbnails List"
-// todo
-// #define DisplayMode_ThumbailsGrid_ButtonString "TG"
-// #define DisplayMode_ThumbailsGrid_ButtonHelp "Thumbnails Grid"
+// the display modes combo labels
+// #define displayModeExtraLargeIconsString "Extra large icons"
+// #define displayModeLargeIconsString "Large icons"
+// #define displayModeMediumIconsString "Medium icons"
+// #define displayModeSmallIconsString "Small icons"
+// #define displayModeListString "List"
+// #define displayModeTilesString "Tiles"
+// #define displayModeContentString "Content"
+// #define displayModeThumbnailsString "Thumbnails"
+// #define displayModeDetailsString "Details"
+// #define displayModeZoomHelpString "Icon size (ctrl + mouse wheel walks every view)"
+// #define displayModeFolderTypeString "Folder"
 
 /////////////////////////////////
 //// EXPLORATION BY KEYS ////////
