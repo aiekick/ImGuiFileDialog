@@ -24,7 +24,7 @@ private:
     std::set<std::string> m_fileNames;
 
 private:
-    void m_compute_name_array() {
+    void m_computeNameArray() {
         for (const auto& file_ptr : m_fileDialogInternal.fileManager.m_fileList) {
             if (file_ptr) {
                 m_fileNames.emplace(file_ptr->fileNameExt);
@@ -34,12 +34,12 @@ private:
 
 public:
     void addFilter(const std::string& aFilter) {
-        m_fileDialogInternal.filterManager.ParseFilters(aFilter.c_str());
-        m_fileDialogInternal.filterManager.SetSelectedFilterWithExt(aFilter);
+        m_fileDialogInternal.filterManager.parseFilters(aFilter.c_str());
+        m_fileDialogInternal.filterManager.setSelectedFilterWithExt(aFilter);
     }
 
     void addFile(const std::string& aFile) {
-        m_fileDialogInternal.fileManager.m_AddFile(m_fileDialogInternal, ".", aFile, FileType(FileType::ContentType::File, false));
+        m_fileDialogInternal.fileManager.m_addFile(m_fileDialogInternal, ".", aFile, FileType(FileType::ContentType::File, false));
     };
 
     void addFiles(const std::vector<std::string>& aFiles) {
@@ -49,7 +49,7 @@ public:
     };
 
     void createDirectoryOnDisk(const std::string& aDirectory) {
-        m_fileDialogInternal.fileManager.mp_fileSystem->CreateDirectoryIfNotExist(aDirectory);
+        m_fileDialogInternal.fileManager.mp_fileSystem->createDirectoryIfNotExist(aDirectory);
     }
     
     void createFileOnDisk(const std::string& aFile) {
@@ -62,7 +62,7 @@ public:
     
     bool isFileExist(const std::string& aFile) {
         if (m_fileNames.empty()) {
-            m_compute_name_array();
+            m_computeNameArray();
         }
         return (m_fileNames.find(aFile) != m_fileNames.end());
     }
@@ -72,7 +72,7 @@ public:
     }
     
     FilterInfos getSelectedFilter() const {
-        return m_fileDialogInternal.filterManager.GetSelectedFilter();
+        return m_fileDialogInternal.filterManager.getSelectedFilter();
     }
 
     FileDialogInternal& getFileDialogInternal() {
@@ -251,37 +251,37 @@ bool Test_IGFD_FileManager_Filtering_insensitive_case_1() {
 
 #pragma endregion
 
-#pragma region FileInfos SearchForExts
+#pragma region FileInfos searchForExts
 
 bool Test_IGFD_FileManager_FileInfos_SearchForExts_0() {
-    auto infos_ptr = IGFD::FileInfos::create();
-    infos_ptr->fileType.SetContent(IGFD::FileType::ContentType::File);
+    auto infos_ptr = IGFD::FileInfos::Create();
+    infos_ptr->fileType.setContent(IGFD::FileType::ContentType::File);
     const std::string& filters = ".png,.gif,.jpg";
     infos_ptr->fileNameExt = "toto_0.png";
-    if (!infos_ptr->FinalizeFileTypeParsing(1)) return false;
-    if (!infos_ptr->SearchForExts(filters, false)) return false;
+    if (!infos_ptr->finalizeFileTypeParsing(1)) return false;
+    if (!infos_ptr->searchForExts(filters, false)) return false;
     infos_ptr->fileNameExt = "toto_0.0.png";
-    if (!infos_ptr->FinalizeFileTypeParsing(1)) return false;
-    if (!infos_ptr->SearchForExts(filters, false)) return false;
+    if (!infos_ptr->finalizeFileTypeParsing(1)) return false;
+    if (!infos_ptr->searchForExts(filters, false)) return false;
 
     return true;
 }
 
 #pragma endregion
 
-#pragma region GetResultingFilePathName
+#pragma region getResultingFilePathName
 
 // ensure #144
 bool Test_IGFD_FileManager_GetResultingFilePathName_issue_144() {
     IGFD::TestFileManager mgr;
     auto& fd = mgr.getFileDialogInternal();
     mgr.setInput("toto.cpp");
-    if (fd.fileManager.GetResultingFileName(fd, IGFD_ResultMode_AddIfNoFileExt) != "toto.cpp") return false;
+    if (fd.fileManager.getResultingFileName(fd, IGFD_ResultMode_AddIfNoFileExt) != "toto.cpp") return false;
     mgr.createDirectoryOnDisk("TITI");
     const std::string& existing_path_file = "TITI" + IGFD::Utils::GetPathSeparator() + "toto.cpp ";
     mgr.createFileOnDisk(existing_path_file);
     mgr.setInput(existing_path_file);
-    if (fd.fileManager.GetResultingFilePathName(fd, IGFD_ResultMode_AddIfNoFileExt) != existing_path_file) return false;
+    if (fd.fileManager.getResultingFilePathName(fd, IGFD_ResultMode_AddIfNoFileExt) != existing_path_file) return false;
     return true;
 }
 
@@ -290,7 +290,7 @@ bool Test_IGFD_FileManager_GetResultingFilePathName_issue_184() {
     IGFD::TestFileManager mgr;
     auto& fd = mgr.getFileDialogInternal();
     mgr.setInput("toto.cpp");
-    if (fd.fileManager.GetResultingFileName(fd, IGFD_ResultMode_AddIfNoFileExt) != "toto.cpp") return false;
+    if (fd.fileManager.getResultingFileName(fd, IGFD_ResultMode_AddIfNoFileExt) != "toto.cpp") return false;
     mgr.createFileOnDisk("toto.cpp");  // we create a local file toto.cpp
     mgr.createDirectoryOnDisk("TITI");
     const std::string& exisitng_path      = mgr.getCurrentDir() + IGFD::Utils::GetPathSeparator() + "TITI";
@@ -299,7 +299,7 @@ bool Test_IGFD_FileManager_GetResultingFilePathName_issue_184() {
     mgr.setInput("toto.cpp");                  // we select the file toto.cpp
     mgr.setCurrentPath(exisitng_path);         // in the dir TITI
     // but we must ensure than the returned file path is TITI/toto.cpp and not the toto.cpp from the current dir
-    if (fd.fileManager.GetResultingFilePathName(fd, IGFD_ResultMode_AddIfNoFileExt) != existing_path_file) return false;
+    if (fd.fileManager.getResultingFilePathName(fd, IGFD_ResultMode_AddIfNoFileExt) != existing_path_file) return false;
     return true;
 }
 

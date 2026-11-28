@@ -16,7 +16,7 @@ namespace fs = boost::filesystem;
 class FileSystemBoost : public IGFD::IFileSystem {
 public:
 public:
-    bool IsDirectoryCanBeOpened(const std::string& aName) override {
+    bool isDirectoryCanBeOpened(const std::string& aName) override {
         bool bExists = false;
         if (!aName.empty()) {
 #ifdef _IGFD_WIN_
@@ -40,7 +40,7 @@ public:
         }
         return bExists;  // this is not a directory!
     }
-    bool IsDirectoryExist(const std::string& aName) override {
+    bool isDirectoryExist(const std::string& aName) override {
         if (!aName.empty()) {
 #ifdef _IGFD_WIN_
             std::wstring wname = IGFD::Utils::UTF8Decode(aName.c_str());
@@ -52,13 +52,13 @@ public:
         }
         return false;  // this is not a directory!
     }
-    bool IsFileExist(const std::string& aName) override {
+    bool isFileExist(const std::string& aName) override {
         return fs::is_regular_file(aName);
     }
-    bool CreateDirectoryIfNotExist(const std::string& aName) override {
+    bool createDirectoryIfNotExist(const std::string& aName) override {
         bool res = false;
         if (!aName.empty()) {
-            if (!IsDirectoryExist(aName)) {
+            if (!isDirectoryExist(aName)) {
 #ifdef _IGFD_WIN_
                 std::wstring wname = IGFD::Utils::UTF8Decode(aName.c_str());
                 fs::path pathName  = fs::path(wname);
@@ -83,7 +83,7 @@ public:
         return res;
     }
 
-    std::vector<IGFD::PathDisplayedName> GetDevicesList() override {
+    std::vector<IGFD::PathDisplayedName> getDevicesList() override {
         std::vector<IGFD::PathDisplayedName> res;
 #ifdef _IGFD_WIN_
         const DWORD mydrives = 2048;
@@ -111,7 +111,7 @@ public:
         return res;
     }
 
-    IGFD::Utils::PathStruct ParsePathFileName(const std::string& aPathFileName) override {
+    IGFD::Utils::PathStruct parsePathFileName(const std::string& aPathFileName) override {
         IGFD::Utils::PathStruct res;
         if (aPathFileName.empty()) return res;
         auto fsPath = fs::path(aPathFileName);
@@ -127,7 +127,7 @@ public:
         return res;
     }
 
-    std::vector<IGFD::FileInfos> ScanDirectory(const std::string& aPath) override {
+    std::vector<IGFD::FileInfos> scanDirectory(const std::string& aPath) override {
         std::vector<IGFD::FileInfos> res;
         try {
             const fs::path fspath(aPath);
@@ -143,14 +143,14 @@ public:
             for (const auto& file : dir_iter) {
                 IGFD::FileType fileType;
                 if (file.is_symlink()) {
-                    fileType.SetSymLink(file.is_symlink());
-                    fileType.SetContent(IGFD::FileType::ContentType::LinkToUnknown);
+                    fileType.setSymLink(file.is_symlink());
+                    fileType.setContent(IGFD::FileType::ContentType::LinkToUnknown);
                 }
                 if (file.is_directory()) {
-                    fileType.SetContent(IGFD::FileType::ContentType::Directory);
+                    fileType.setContent(IGFD::FileType::ContentType::Directory);
                 }  // directory or symlink to directory
                 else if (file.is_regular_file()) {
-                    fileType.SetContent(IGFD::FileType::ContentType::File);
+                    fileType.setContent(IGFD::FileType::ContentType::File);
                 }
                 if (fileType.isValid()) {
                     auto fileNameExt = file.path().filename().string();
@@ -168,10 +168,10 @@ public:
         }
         return res;
     }
-    bool IsDirectory(const std::string& aFilePathName) override {
+    bool isDirectory(const std::string& aFilePathName) override {
         return fs::is_directory(aFilePathName);
     }
-    void GetFileDateAndSize(const std::string& aFilePathName, const IGFD::FileType& aFileType, std::string& aoDate, size_t& aoSize) override {
+    void getFileDateAndSize(const std::string& aFilePathName, const IGFD::FileType& aFileType, std::string& aoDate, size_t& aoSize) override {
         namespace fs = boost::filesystem;
 		fs::path fpath(aFilePathName);
 		// date

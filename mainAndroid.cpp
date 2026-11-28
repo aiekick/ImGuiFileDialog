@@ -30,12 +30,12 @@ static DemoDialog           g_DemoDialog;
 static ImVec4               g_viewportRect = {};
 
 // Forward declarations of helper functions
-static void Init(struct android_app* apApp);
-static void Shutdown();
-static void MainLoopStep();
-static int ShowSoftKeyboardInput();
-static int PollUnicodeChars();
-static int GetAssetData(const char* aFilename, void** aoData);
+static void init(struct android_app* apApp);
+static void shutdown();
+static void mainLoopStep();
+static int showSoftKeyboardInput();
+static int pollUnicodeChars();
+static int getAssetData(const char* aFilename, void** aoData);
 
 // Main code
 static void handleAppCmd(struct android_app* apApp, int32_t aAppCmd)
@@ -45,10 +45,10 @@ static void handleAppCmd(struct android_app* apApp, int32_t aAppCmd)
     case APP_CMD_SAVE_STATE:
         break;
     case APP_CMD_INIT_WINDOW:
-        Init(apApp);
+        init(apApp);
         break;
     case APP_CMD_TERM_WINDOW:
-        Shutdown();
+        shutdown();
         break;
     case APP_CMD_GAINED_FOCUS:
     case APP_CMD_LOST_FOCUS:
@@ -84,18 +84,18 @@ void android_main(struct android_app* apApp)
                 // shutdown() should have been called already while processing the
                 // app command APP_CMD_TERM_WINDOW. But we play save here
                 if (!g_Initialized)
-                    Shutdown();
+                    shutdown();
 
                 return;
             }
         }
 
         // Initiate a new frame
-        MainLoopStep();
+        mainLoopStep();
     }
 }
 
-void Init(struct android_app* apApp)
+void init(struct android_app* apApp)
 {
     if (g_Initialized)
         return;
@@ -160,7 +160,7 @@ void Init(struct android_app* apApp)
     // - The fonts will be rasterized at a given size (w/ oversampling) and stored into a texture when calling ImFontAtlas::Build()/GetTexDataAsXXXX(), which ImGui_ImplXXXX_NewFrame below will call.
     // - Read 'docs/FONTS.md' for more instructions and details.
     // - Remember that in C/C++ if you want to include a backslash \ in a string literal you need to write a double backslash \\ !
-    // - Android: The TTF files have to be placed into the assets/ directory (android/app/src/main/assets), we use our GetAssetData() helper to retrieve them.
+    // - Android: The TTF files have to be placed into the assets/ directory (android/app/src/main/assets), we use our getAssetData() helper to retrieve them.
 
     // We load the default font with increased size to improve readability on many devices with "high" DPI.
     // FIXME: Put some effort into DPI awareness.
@@ -171,19 +171,19 @@ void Init(struct android_app* apApp)
     //void* font_data;
     //int font_data_size;
     //ImFont* font;
-    //font_data_size = GetAssetData("segoeui.ttf", &font_data);
+    //font_data_size = getAssetData("segoeui.ttf", &font_data);
     //font = io.Fonts->AddFontFromMemoryTTF(font_data, font_data_size, 16.0f);
     //IM_ASSERT(font != nullptr);
-    //font_data_size = GetAssetData("DroidSans.ttf", &font_data);
+    //font_data_size = getAssetData("DroidSans.ttf", &font_data);
     //font = io.Fonts->AddFontFromMemoryTTF(font_data, font_data_size, 16.0f);
     //IM_ASSERT(font != nullptr);
-    //font_data_size = GetAssetData("Roboto-Medium.ttf", &font_data);
+    //font_data_size = getAssetData("Roboto-Medium.ttf", &font_data);
     //font = io.Fonts->AddFontFromMemoryTTF(font_data, font_data_size, 16.0f);
     //IM_ASSERT(font != nullptr);
-    //font_data_size = GetAssetData("Cousine-Regular.ttf", &font_data);
+    //font_data_size = getAssetData("Cousine-Regular.ttf", &font_data);
     //font = io.Fonts->AddFontFromMemoryTTF(font_data, font_data_size, 15.0f);
     //IM_ASSERT(font != nullptr);
-    //font_data_size = GetAssetData("ArialUni.ttf", &font_data);
+    //font_data_size = getAssetData("ArialUni.ttf", &font_data);
     //font = io.Fonts->AddFontFromMemoryTTF(font_data, font_data_size, 18.0f, nullptr, io.Fonts->GetGlyphRangesJapanese());
     //IM_ASSERT(font != nullptr);
 
@@ -194,7 +194,7 @@ void Init(struct android_app* apApp)
     g_Initialized = true;
 }
 
-void MainLoopStep()
+void mainLoopStep()
 {
     if (!g_Initialized)
         return;
@@ -211,12 +211,12 @@ void MainLoopStep()
 
     // Poll Unicode characters via JNI
     // FIXME: do not call this every frame because of JNI overhead
-    PollUnicodeChars();
+    pollUnicodeChars();
 
     // Open on-screen (soft) input if requested by Dear ImGui
     static bool WantTextInputLast = false;
     if (io.WantTextInput && !WantTextInputLast)
-        ShowSoftKeyboardInput();
+        showSoftKeyboardInput();
     WantTextInputLast = io.WantTextInput;
 
     // Start the Dear ImGui frame
@@ -248,7 +248,7 @@ void MainLoopStep()
     eglSwapBuffers(g_EglDisplay, g_EglSurface);
 }
 
-void Shutdown()
+void shutdown()
 {
     if (!g_Initialized)
         return;
@@ -284,8 +284,8 @@ void Shutdown()
 // Helper functions
 
 // Unfortunately, there is no way to show the on-screen input from native code.
-// Therefore, we call ShowSoftKeyboardInput() of the main activity implemented in MainActivity.kt via JNI.
-static int ShowSoftKeyboardInput()
+// Therefore, we call showSoftKeyboardInput() of the main activity implemented in MainActivity.kt via JNI.
+static int showSoftKeyboardInput()
 {
     JavaVM* java_vm = g_App->activity->vm;
     JNIEnv* java_env = nullptr;
@@ -318,7 +318,7 @@ static int ShowSoftKeyboardInput()
 // Unfortunately, the native KeyEvent implementation has no getUnicodeChar() function.
 // Therefore, we implement the processing of KeyEvents in MainActivity.kt and poll
 // the resulting Unicode characters here via JNI and send them to Dear ImGui.
-static int PollUnicodeChars()
+static int pollUnicodeChars()
 {
     JavaVM* java_vm = g_App->activity->vm;
     JNIEnv* java_env = nullptr;
@@ -353,7 +353,7 @@ static int PollUnicodeChars()
 }
 
 // Helper to retrieve data placed into the assets/ directory (android/app/src/main/assets)
-static int GetAssetData(const char* aFilename, void** aoData)
+static int getAssetData(const char* aFilename, void** aoData)
 {
     int num_bytes = 0;
     AAsset* asset_descriptor = AAssetManager_open(g_App->activity->assetManager, aFilename, AASSET_MODE_BUFFER);

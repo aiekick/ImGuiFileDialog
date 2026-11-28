@@ -95,14 +95,14 @@ Android Requirements : Api 21 mini
 - Custom places (bookmarks, system devices, whatever you want)
 - Directory manual entry (right click on any path element)
 - Optional 'Confirm to Overwrite" dialog if file exists
-- Thumbnails Display (agnostic way for compatibility with any backend, sucessfully tested with OpenGl and Vulkan)
+- Thumbnails display (agnostic way for compatibility with any backend, sucessfully tested with OpenGl and Vulkan)
 - The dialog can be embedded in another user frame than the standard or modal dialog
 - Can tune validation buttons (placements, widths, inversion)
 - Can quick select a parrallel directory of a path, in the path composer (when you clikc on a / you have a popup)
 - regex support for filters, collection of filters and filestyle (the regex is recognized when between (( and )) in a filter)
 - multi layer extentions like : .a.b.c .json.cpp .vcxproj.filters etc..
 - advanced behavior regarding asterisk based filter. like : .* .*.* .vcx.* .*.filters .vcs*.filt.* etc.. (internally regex is used)
-- result modes GetFilePathName, GetFileName and GetSelection (overwrite file ext, keep file, add ext if no user ext exist)
+- result modes GetFilePathName, GetFileName and getSelection (overwrite file ext, keep file, add ext if no user ext exist)
 - you can use your own FileSystem Api
     - by default Api Dirent and std::filesystem are defined
 	- you can override GetDrieveList for specify by ex on android other fs, like local and SDCards
@@ -120,18 +120,18 @@ void drawGui() {
   if (ImGui::Button("Open File Dialog")) {
     IGFD::FileDialogConfig config;
 	config.path = ".";
-    ImGuiFileDialog::Instance()->OpenDialog("ChooseFileDlgKey", "Choose File", ".cpp,.h,.hpp", config);
+    ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", "Choose File", ".cpp,.h,.hpp", config);
   }
   // display
-  if (ImGuiFileDialog::Instance()->Display("ChooseFileDlgKey")) {
-    if (ImGuiFileDialog::Instance()->IsOk()) { // action if OK
-      std::string filePathName = ImGuiFileDialog::Instance()->GetFilePathName();
-      std::string filePath = ImGuiFileDialog::Instance()->GetCurrentPath();
+  if (ImGuiFileDialog::Instance()->display("ChooseFileDlgKey")) {
+    if (ImGuiFileDialog::Instance()->isOk()) { // action if OK
+      std::string filePathName = ImGuiFileDialog::Instance()->getFilePathName();
+      std::string filePath = ImGuiFileDialog::Instance()->getCurrentPath();
       // action
     }
     
     // close
-    ImGuiFileDialog::Instance()->Close();
+    ImGuiFileDialog::Instance()->close();
   }
 }
 ```

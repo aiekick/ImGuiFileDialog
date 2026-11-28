@@ -10,11 +10,11 @@ public:
     static CustomDrawReadOnlyCheckBoxFileDialog* Instance(CustomDrawReadOnlyCheckBoxFileDialog* apCopy = nullptr, bool aForce = false);
 
 public:
-    void OpenDialog(const std::string& aKey, const std::string& aTitle, const char* aFilters, const IGFD::FileDialogConfig& aConfig) override;
+    void openDialog(const std::string& aKey, const std::string& aTitle, const char* aFilters, const IGFD::FileDialogConfig& aConfig) override;
     bool isReadOnly() const;
 
 protected:
-    bool m_DrawFooter() override;
+    bool m_drawFooter() override;
 };
 
 class DemoDialog {

@@ -44,7 +44,7 @@
 #pragma comment(lib, "legacy_stdio_definitions")
 #endif
 
-static void glfw_error_callback(int aError, const char* aDescription) {
+static void glfwErrorCallback(int aError, const char* aDescription) {
     fprintf(stderr, "Glfw Error %d: %s\n", aError, aDescription);
 }
 
@@ -60,7 +60,7 @@ int main(int, char**) {
     }
 
     // Setup window
-    glfwSetErrorCallback(glfw_error_callback);
+    glfwSetErrorCallback(glfwErrorCallback);
     if (!glfwInit()) return 1;
 
         // Decide GL+GLSL versions

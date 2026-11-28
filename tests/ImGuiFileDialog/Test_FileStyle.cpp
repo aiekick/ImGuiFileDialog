@@ -16,10 +16,10 @@ const std::string fixtureIcon = "[ICON]";
 
 // build a file entry the same way the file manager does : set name and type, then parse the extention levels
 std::shared_ptr<IGFD::FileInfos> createEntry(const std::string& aFileNameExt, const IGFD::FileType::ContentType& aContentType, const size_t& aMaxDotToExtract) {
-    auto infosPtr = IGFD::FileInfos::create();
+    auto infosPtr = IGFD::FileInfos::Create();
     infosPtr->fileNameExt = aFileNameExt;
     infosPtr->fileType = IGFD::FileType(aContentType, false);
-    infosPtr->FinalizeFileTypeParsing(aMaxDotToExtract);
+    infosPtr->finalizeFileTypeParsing(aMaxDotToExtract);
     return infosPtr;
 }
 
@@ -45,10 +45,10 @@ bool hasFixtureStyle(const std::shared_ptr<IGFD::FileInfos>& apInfosPtr) {
 // a file whose extention matches the criteria receives the style
 bool Test_IGFD_FileStyle_ByExtention_0() {
     IGFD::FilterManager mgr;
-    mgr.SetFileStyle(IGFD_FileStyleByExtention, ".cpp", fixtureColor, "", nullptr);
+    mgr.setFileStyle(IGFD_FileStyleByExtention, ".cpp", fixtureColor, "", nullptr);
 
     auto filePtr = createFile("toto.cpp");
-    if (!mgr.FillFileStyle(filePtr)) {
+    if (!mgr.fillFileStyle(filePtr)) {
         return false;
     }
     if (!hasFixtureStyle(filePtr)) {
@@ -61,10 +61,10 @@ bool Test_IGFD_FileStyle_ByExtention_0() {
 // a file whose extention does not match the criteria stays unstyled
 bool Test_IGFD_FileStyle_ByExtention_1() {
     IGFD::FilterManager mgr;
-    mgr.SetFileStyle(IGFD_FileStyleByExtention, ".cpp", fixtureColor, "", nullptr);
+    mgr.setFileStyle(IGFD_FileStyleByExtention, ".cpp", fixtureColor, "", nullptr);
 
     auto filePtr = createFile("toto.h");
-    if (mgr.FillFileStyle(filePtr)) {
+    if (mgr.fillFileStyle(filePtr)) {
         return false;
     }
     if (filePtr->fileStyle != nullptr) {
@@ -77,10 +77,10 @@ bool Test_IGFD_FileStyle_ByExtention_1() {
 // the icon given with the style is carried to the file entry
 bool Test_IGFD_FileStyle_ByExtention_2() {
     IGFD::FilterManager mgr;
-    mgr.SetFileStyle(IGFD_FileStyleByExtention, ".png", fixtureColor, fixtureIcon, nullptr);
+    mgr.setFileStyle(IGFD_FileStyleByExtention, ".png", fixtureColor, fixtureIcon, nullptr);
 
     auto filePtr = createFile("picture.png");
-    if (!mgr.FillFileStyle(filePtr)) {
+    if (!mgr.fillFileStyle(filePtr)) {
         return false;
     }
     if (!hasFixtureStyle(filePtr)) {
@@ -96,16 +96,16 @@ bool Test_IGFD_FileStyle_ByExtention_2() {
 // a criteria between (( )) is a regex applied on the extention
 bool Test_IGFD_FileStyle_ByExtention_3() {
     IGFD::FilterManager mgr;
-    mgr.SetFileStyle(IGFD_FileStyleByExtention, "((\\.(cpp|c)$))", fixtureColor, "", nullptr);
+    mgr.setFileStyle(IGFD_FileStyleByExtention, "((\\.(cpp|c)$))", fixtureColor, "", nullptr);
 
     auto cppPtr = createFile("toto.cpp");
     auto cPtr = createFile("toto.c");
     auto hPtr = createFile("toto.h");
     auto cxxPtr = createFile("toto.cxx");
-    mgr.FillFileStyle(cppPtr);
-    mgr.FillFileStyle(cPtr);
-    mgr.FillFileStyle(hPtr);
-    mgr.FillFileStyle(cxxPtr);
+    mgr.fillFileStyle(cppPtr);
+    mgr.fillFileStyle(cPtr);
+    mgr.fillFileStyle(hPtr);
+    mgr.fillFileStyle(cxxPtr);
 
     if (!hasFixtureStyle(cppPtr)) {
         return false;
@@ -126,10 +126,10 @@ bool Test_IGFD_FileStyle_ByExtention_3() {
 // a directory is never styled by extention, even if its name ends like the criteria
 bool Test_IGFD_FileStyle_ByExtention_4() {
     IGFD::FilterManager mgr;
-    mgr.SetFileStyle(IGFD_FileStyleByExtention, ".cpp", fixtureColor, "", nullptr);
+    mgr.setFileStyle(IGFD_FileStyleByExtention, ".cpp", fixtureColor, "", nullptr);
 
     auto dirPtr = createEntry("sources.cpp", IGFD::FileType::ContentType::Directory, 1U);
-    if (mgr.FillFileStyle(dirPtr)) {
+    if (mgr.fillFileStyle(dirPtr)) {
         return false;
     }
     if (dirPtr->fileStyle != nullptr) {
@@ -142,10 +142,10 @@ bool Test_IGFD_FileStyle_ByExtention_4() {
 // a multi level extention criteria applies when the parsing extracts as many levels
 bool Test_IGFD_FileStyle_ByExtention_5() {
     IGFD::FilterManager mgr;
-    mgr.SetFileStyle(IGFD_FileStyleByExtention, ".a.b", fixtureColor, "", nullptr);
+    mgr.setFileStyle(IGFD_FileStyleByExtention, ".a.b", fixtureColor, "", nullptr);
 
     auto twoLevelsPtr = createEntry("toto.a.b", IGFD::FileType::ContentType::File, 2U);
-    if (!mgr.FillFileStyle(twoLevelsPtr)) {
+    if (!mgr.fillFileStyle(twoLevelsPtr)) {
         return false;
     }
     if (!hasFixtureStyle(twoLevelsPtr)) {
@@ -154,7 +154,7 @@ bool Test_IGFD_FileStyle_ByExtention_5() {
 
     // with one level extracted, the extention is ".b" only, so ".a.b" cannot match
     auto oneLevelPtr = createEntry("toto.a.b", IGFD::FileType::ContentType::File, 1U);
-    if (mgr.FillFileStyle(oneLevelPtr)) {
+    if (mgr.fillFileStyle(oneLevelPtr)) {
         return false;
     }
 

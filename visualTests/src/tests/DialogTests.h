@@ -2,4 +2,4 @@
 
 struct ImGuiTestEngine;
 
-void RegisterIGFDDialogTests(ImGuiTestEngine* apEngine);
+void registerIGFDDialogTests(ImGuiTestEngine* apEngine);

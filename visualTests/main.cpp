@@ -124,7 +124,7 @@ int main(int aArgc, char** apArgv) {
     ImGuiTestEngine_InstallDefaultCrashHandler();
 
     // Register tests
-    RegisterIGFDDialogTests(engine);
+    registerIGFDDialogTests(engine);
 
     // Main loop
     bool aborted = false;

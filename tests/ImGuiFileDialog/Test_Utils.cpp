@@ -177,7 +177,7 @@ namespace IGFD {
 class TestUtils {
 public:
     static bool ExtractNumFromStringAtPos(const std::string& aStr, size_t& aoPos, double& aoNum) {
-        return Utils::M_ExtractNumFromStringAtPos(aStr, aoPos, aoNum);
+        return Utils::m_extractNumFromStringAtPos(aStr, aoPos, aoNum);
     }
 };
 }  // namespace IGFD

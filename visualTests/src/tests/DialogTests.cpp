@@ -9,28 +9,28 @@
 
 class IGFDTester {
 public:
-    static void init() {
-        internal_ptr() = std::make_unique<ImGuiFileDialog>();
+    static void Init() {
+        internalPtr() = std::make_unique<ImGuiFileDialog>();
     }
-    static ImGuiFileDialog& ref() {
-        return *internal_ptr().get();
+    static ImGuiFileDialog& Ref() {
+        return *internalPtr().get();
     }
-    static void unit() {
-        internal_ptr().reset();
+    static void Unit() {
+        internalPtr().reset();
     }
-    static void reinit() {
-        unit();
-        init();
+    static void Reinit() {
+        Unit();
+        Init();
     }
 
 private:
-    static std::unique_ptr<ImGuiFileDialog>& internal_ptr() {
+    static std::unique_ptr<ImGuiFileDialog>& internalPtr() {
         static std::unique_ptr<ImGuiFileDialog> mp_instance;
         return mp_instance;
     }
 };
 
-void RegisterIGFDDialogTests(ImGuiTestEngine* e) {
+void registerIGFDDialogTests(ImGuiTestEngine* e) {
 
     ImGuiTest* t = nullptr;
 
@@ -38,17 +38,17 @@ void RegisterIGFDDialogTests(ImGuiTestEngine* e) {
     t->GuiFunc = [](ImGuiTestContext* apCtx) {
         auto& vars = apCtx->GenericVars;
         if (apCtx->IsFirstGuiFrame()) {
-            IGFDTester::reinit();
+            IGFDTester::Reinit();
         }
         ImGui::Begin("Test Window", nullptr, ImGuiWindowFlags_NoSavedSettings);
         if (ImGui::Button("Open Dialog")) {
             IGFD::FileDialogConfig config;
             config.path = SAMPLES_DIRECTORY;
-            IGFDTester::ref().OpenDialog("test", "Choose a File", ".*", config);
+            IGFDTester::Ref().openDialog("test", "Choose a File", ".*", config);
         }
         ImGui::End();
-        if (IGFDTester::ref().Display("test", ImGuiWindowFlags_NoSavedSettings)) {
-            IGFDTester::ref().Close();
+        if (IGFDTester::Ref().display("test", ImGuiWindowFlags_NoSavedSettings)) {
+            IGFDTester::Ref().close();
         }
     };
     t->TestFunc = [](ImGuiTestContext* apCtx) {
@@ -62,17 +62,17 @@ void RegisterIGFDDialogTests(ImGuiTestEngine* e) {
     t->GuiFunc = [](ImGuiTestContext* apCtx) {
         auto& vars = apCtx->GenericVars;
         if (apCtx->IsFirstGuiFrame()) {
-            IGFDTester::reinit();
+            IGFDTester::Reinit();
         }
         ImGui::Begin("Test Window", nullptr, ImGuiWindowFlags_NoSavedSettings);
         if (ImGui::Button("Open Dialog")) {
             IGFD::FileDialogConfig config;
             config.path = SAMPLES_DIRECTORY "/unicode";
-            IGFDTester::ref().OpenDialog("test", "Choose a File", ".*", config);
+            IGFDTester::Ref().openDialog("test", "Choose a File", ".*", config);
         }
         ImGui::End();
-        if (IGFDTester::ref().Display("test", ImGuiWindowFlags_NoSavedSettings, ImVec2(500, 300), ImVec2(1000, 600))) {
-            IGFDTester::ref().Close();
+        if (IGFDTester::Ref().display("test", ImGuiWindowFlags_NoSavedSettings, ImVec2(500, 300), ImVec2(1000, 600))) {
+            IGFDTester::Ref().close();
         }
     };
     t->TestFunc = [](ImGuiTestContext* apCtx) {
@@ -141,7 +141,7 @@ t = IM_REGISTER_TEST(e, "widgets", "widgets_multiselect_boxselect_2");
 
         for (int step = 0; step < 4; step++)
         {
-            vars.Selection.Clear();
+            vars.Selection.clear();
             vars.TableFlags = (step & 1) ? (vars.TableFlags | ImGuiTableFlags_BordersOuter) : (vars.TableFlags & ~ImGuiTableFlags_BordersOuter);
             vars.FrozenHeaders = (step & 2) != 0;
 

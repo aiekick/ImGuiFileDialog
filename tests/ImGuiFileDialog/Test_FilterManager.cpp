@@ -19,7 +19,7 @@ private:
 public:
     TestFilterManager() = default;
     TestFilterManager(const char* aFilters) {
-        m_mgr.ParseFilters(aFilters);
+        m_mgr.parseFilters(aFilters);
     }
     std::vector<IGFD::FilterInfos>& getFiltersRef() {
         return m_mgr.m_parsedFilters;
@@ -633,13 +633,13 @@ bool Test_IGFD_FilterManager_ParseFilters_Filters_Divers_3() {
 }
 #pragma endregion
 
-#pragma region ReplaceExtentionWithCurrentFilterIfNeeded
+#pragma region replaceExtentionWithCurrentFilterIfNeeded
 
 // must be ok
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_0() {
     IGFD::TestFilterManager mgr;
     mgr.getSelectedFilterRef().addFilter(".cpp", false);
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.cpp") return false;
 
     return true;
@@ -649,7 +649,7 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_0() {
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_1() {
     IGFD::TestFilterManager mgr;
     mgr.getSelectedFilterRef().addFilter(".cpp", false);
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.cpp") return false;
 
     return true;
@@ -659,7 +659,7 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_1() {
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_2() {
     IGFD::TestFilterManager mgr;
     mgr.getSelectedFilterRef().addFilter(".code.cpp", false);
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.code.cpp") return false;
 
     return true;
@@ -669,7 +669,7 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_2() {
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_3() {
     IGFD::TestFilterManager mgr;
     mgr.getSelectedFilterRef().addFilter(".code.cpp", false);
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.code.cpp") return false;
 
     return true;
@@ -679,7 +679,7 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_3() {
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_4() {
     IGFD::TestFilterManager mgr;
     mgr.getSelectedFilterRef().addFilter("((.*\\.a\\.b))", true);
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.c") return false;
 
     return true;
@@ -688,7 +688,7 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_4() {
 // many filter in the current collection, no change
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_5() {
     IGFD::TestFilterManager mgr("C/C++ File (*.c,*.cpp){.c,.cpp}");
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.c") return false;
 
     return true;
@@ -697,7 +697,7 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_5() {
 // one filter in the current collection => change
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_6() {
     IGFD::TestFilterManager mgr("C/C++ File (*.cpp){.cpp}");
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.cpp") return false;
 
     return true;
@@ -706,7 +706,7 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_6() {
 // .* => no change
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_7() {
     IGFD::TestFilterManager mgr(".*");
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.c") return false;
 
     return true;
@@ -715,7 +715,7 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_7() {
 // one filter .* in one collection => no change
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_8() {
     IGFD::TestFilterManager mgr("All files{.*}");
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.c") return false;
 
     return true;
@@ -725,7 +725,7 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_8() {
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_9() {
     IGFD::TestFilterManager mgr;
     mgr.getSelectedFilterRef().addFilter(".cpp", false);
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto.c.r.x", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto.c.r.x", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.c.r.cpp") return false;
 
     return true;
@@ -735,7 +735,7 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_9() {
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_10() {
     IGFD::TestFilterManager mgr;
     mgr.getSelectedFilterRef().addFilter(".cpp.tv", false);
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto.c.r.x", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto.c.r.x", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.c.cpp.tv") return false;
 
     return true;
@@ -745,7 +745,7 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_10() {
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_11() {
     IGFD::TestFilterManager mgr;
     mgr.getSelectedFilterRef().addFilter("", false);
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto.c.r.x", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto.c.r.x", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.c.r.x") return false;
 
     return true;
@@ -755,7 +755,7 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_11() {
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_12() {
     IGFD::TestFilterManager mgr;
     mgr.getSelectedFilterRef().addFilter(".cpp.tv", false);
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.cpp.tv") return false;
 
     return true;
@@ -765,7 +765,7 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_12() {
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_13() {
     IGFD::TestFilterManager mgr;
     mgr.getSelectedFilterRef().addFilter(".cpp.tv", false);
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.cpp.tv") return false;
 
     return true;
@@ -774,7 +774,7 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_13() {
 // if regex, the function have no impact
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_14() {
     IGFD::TestFilterManager mgr("C/C++ File{((.*\\.a\\.b))}");
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.c") return false;
 
     return true;
@@ -782,7 +782,7 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_14() {
 
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_15() {
     IGFD::TestFilterManager mgr("Foobar (*.bar){.bar},All files{.*}");
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.bar") return false;
 
     return true;
@@ -790,7 +790,7 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_15() {
 
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_16() {
     IGFD::TestFilterManager mgr("Shader files{.a.b,.comp,.vert,.frag}");
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto.a.c", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto.a.c", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.a.b") return false;
 
     return true;
@@ -798,7 +798,7 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_16() {
 
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_17() {
     IGFD::TestFilterManager mgr("Shader files{.z,.comp,.vert,.frag}");
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto.a.c", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto.a.c", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.a.z") return false;
 
     return true;
@@ -806,19 +806,19 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_17() {
 
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_18() {
     IGFD::TestFilterManager mgr("Shader files{.z,.comp,.vert,.frag}");
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto.a.c", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto.a.c", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.a.z") return false;
-    res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_OverwriteFileExt);
+    res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.z") return false;
-    res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_OverwriteFileExt);
+    res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.z") return false;
-    res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto..", IGFD_ResultMode_OverwriteFileExt);
+    res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto..", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.z") return false;
-    res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto...", IGFD_ResultMode_OverwriteFileExt);
+    res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto...", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.z") return false;
-    res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto....", IGFD_ResultMode_OverwriteFileExt);
+    res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto....", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.z") return false;
-    res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto.....", IGFD_ResultMode_OverwriteFileExt);
+    res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto.....", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.z") return false;
 
     return true;
@@ -826,7 +826,7 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_18() {
 
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_19() {
     IGFD::TestFilterManager mgr("Shader files{((.*)),((.a.*)),.z,.frag}");
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.c") return false;
 
     return true;
@@ -834,7 +834,7 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_19() {
 
 bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_20() {
     IGFD::TestFilterManager mgr("Shader files{.z,((.*)),((.a.*)),.frag}");
-    auto res = mgr.getMGRRef().ReplaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
+    auto res = mgr.getMGRRef().replaceExtentionWithCurrentFilterIfNeeded("toto.c", IGFD_ResultMode_OverwriteFileExt);
     if (res != "toto.z") return false;
 
     return true;
@@ -853,18 +853,18 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_21() {
         // toto. => toto.cpp
         // toto => toto.cpp
         IGFD::FilterManager mgr;
-        mgr.ParseFilters("files{.cpp,.h}");
-        auto res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.h", IGFD_ResultMode_OverwriteFileExt);
+        mgr.parseFilters("files{.cpp,.h}");
+        auto res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.h", IGFD_ResultMode_OverwriteFileExt);
         if (res != "toto.cpp") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.a.h", IGFD_ResultMode_OverwriteFileExt);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.a.h", IGFD_ResultMode_OverwriteFileExt);
         if (res != "toto.a.cpp") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.a.", IGFD_ResultMode_OverwriteFileExt);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.a.", IGFD_ResultMode_OverwriteFileExt);
         if (res != "toto.a.cpp") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.a.h.t", IGFD_ResultMode_OverwriteFileExt);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.a.h.t", IGFD_ResultMode_OverwriteFileExt);
         if (res != "toto.a.h.cpp") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_OverwriteFileExt);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_OverwriteFileExt);
         if (res != "toto.cpp") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_OverwriteFileExt);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_OverwriteFileExt);
         if (res != "toto.cpp") return false;
     }
 
@@ -876,14 +876,14 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_21() {
         // toto. => toto.z
         // toto => toto.z
         IGFD::FilterManager mgr;
-        mgr.ParseFilters("files{.z,.a.b}");
-        auto res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.a.h", IGFD_ResultMode_OverwriteFileExt);
+        mgr.parseFilters("files{.z,.a.b}");
+        auto res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.a.h", IGFD_ResultMode_OverwriteFileExt);
         if (res != "toto.z") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.a.h.t", IGFD_ResultMode_OverwriteFileExt);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.a.h.t", IGFD_ResultMode_OverwriteFileExt);
         if (res != "toto.a.z") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_OverwriteFileExt);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_OverwriteFileExt);
         if (res != "toto.z") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_OverwriteFileExt);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_OverwriteFileExt);
         if (res != "toto.z") return false;
     }
 
@@ -896,16 +896,16 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_21() {
         // toto. => toto.g.z
         // toto => toto.g.z
         IGFD::FilterManager mgr;
-        mgr.ParseFilters("files{.g.z,.a}");
-        auto res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.a.h", IGFD_ResultMode_OverwriteFileExt);
+        mgr.parseFilters("files{.g.z,.a}");
+        auto res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.a.h", IGFD_ResultMode_OverwriteFileExt);
         if (res != "toto.g.z") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.a.h.y", IGFD_ResultMode_OverwriteFileExt);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.a.h.y", IGFD_ResultMode_OverwriteFileExt);
         if (res != "toto.a.g.z") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.a.", IGFD_ResultMode_OverwriteFileExt);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.a.", IGFD_ResultMode_OverwriteFileExt);
         if (res != "toto.g.z") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_OverwriteFileExt);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_OverwriteFileExt);
         if (res != "toto.g.z") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_OverwriteFileExt);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_OverwriteFileExt);
         if (res != "toto.g.z") return false;
     }
 
@@ -922,12 +922,12 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_22() {
         // toto. => toto.
         // toto => toto
         IGFD::FilterManager mgr;
-        mgr.ParseFilters("files{.cpp,.h}");
-        auto res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.h", IGFD_ResultMode_KeepInputFile);
+        mgr.parseFilters("files{.cpp,.h}");
+        auto res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.h", IGFD_ResultMode_KeepInputFile);
         if (res != "toto.h") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_KeepInputFile);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_KeepInputFile);
         if (res != "toto.") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_KeepInputFile);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_KeepInputFile);
         if (res != "toto") return false;
     }
 
@@ -938,12 +938,12 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_22() {
         // toto. => toto.
         // toto => toto
         IGFD::FilterManager mgr;
-        mgr.ParseFilters("files{.z,.a.b}");
-        auto res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.a.h", IGFD_ResultMode_KeepInputFile);
+        mgr.parseFilters("files{.z,.a.b}");
+        auto res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.a.h", IGFD_ResultMode_KeepInputFile);
         if (res != "toto.a.h") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_KeepInputFile);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_KeepInputFile);
         if (res != "toto.") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_KeepInputFile);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_KeepInputFile);
         if (res != "toto") return false;
     }
 
@@ -954,12 +954,12 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_22() {
         // toto. => toto.
         // toto => toto
         IGFD::FilterManager mgr;
-        mgr.ParseFilters("files{.g.z,.a}");
-        auto res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.h", IGFD_ResultMode_KeepInputFile);
+        mgr.parseFilters("files{.g.z,.a}");
+        auto res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.h", IGFD_ResultMode_KeepInputFile);
         if (res != "toto.h") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_KeepInputFile);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_KeepInputFile);
         if (res != "toto.") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_KeepInputFile);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_KeepInputFile);
         if (res != "toto") return false;
     }
 
@@ -978,16 +978,16 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_23() {
         // toto. => toto.cpp
         // toto => toto.cpp
         IGFD::FilterManager mgr;
-        mgr.ParseFilters("files{.cpp,.h}");
-        auto res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.h", IGFD_ResultMode_AddIfNoFileExt);
+        mgr.parseFilters("files{.cpp,.h}");
+        auto res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.h", IGFD_ResultMode_AddIfNoFileExt);
         if (res != "toto.h") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.a.h", IGFD_ResultMode_AddIfNoFileExt);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.a.h", IGFD_ResultMode_AddIfNoFileExt);
         if (res != "toto.a.h") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.a.", IGFD_ResultMode_AddIfNoFileExt);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.a.", IGFD_ResultMode_AddIfNoFileExt);
         if (res != "toto.a.cpp") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_AddIfNoFileExt);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_AddIfNoFileExt);
         if (res != "toto.cpp") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_AddIfNoFileExt);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_AddIfNoFileExt);
         if (res != "toto.cpp") return false;
     }
 
@@ -998,12 +998,12 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_23() {
         // toto. => toto.z
         // toto => toto.z
         IGFD::FilterManager mgr;
-        mgr.ParseFilters("files{.z,.a.b}");
-        auto res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.a.h", IGFD_ResultMode_AddIfNoFileExt);
+        mgr.parseFilters("files{.z,.a.b}");
+        auto res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.a.h", IGFD_ResultMode_AddIfNoFileExt);
         if (res != "toto.a.h") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_AddIfNoFileExt);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_AddIfNoFileExt);
         if (res != "toto.z") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_AddIfNoFileExt);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_AddIfNoFileExt);
         if (res != "toto.z") return false;
     }
 
@@ -1014,12 +1014,12 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_23() {
         // toto. => toto.g.z
         // toto => toto.g.z
         IGFD::FilterManager mgr;
-        mgr.ParseFilters("files{.g.z,.a}");
-        auto res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.h", IGFD_ResultMode_AddIfNoFileExt);
+        mgr.parseFilters("files{.g.z,.a}");
+        auto res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.h", IGFD_ResultMode_AddIfNoFileExt);
         if (res != "toto.h") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_AddIfNoFileExt);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto.", IGFD_ResultMode_AddIfNoFileExt);
         if (res != "toto.g.z") return false;
-        res = mgr.ReplaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_AddIfNoFileExt);
+        res = mgr.replaceExtentionWithCurrentFilterIfNeeded("toto", IGFD_ResultMode_AddIfNoFileExt);
         if (res != "toto.g.z") return false;
     }
 
@@ -1033,50 +1033,50 @@ bool Test_IGFD_FilterManager_ReplaceExtentionWithCurrentFilterIfNeeded_23() {
 // must be ok
 bool Test_IGFD_FilterManager_FilterInfos_transformAsteriskBasedFilterToRegex_0() {
     IGFD::TestFilterManager mgr;
-    const auto& res = mgr.getSelectedFilterRef().transformAsteriskBasedFilterToRegex(".a.*");
+    const auto& res = mgr.getSelectedFilterRef().TransformAsteriskBasedFilterToRegex(".a.*");
     if (res != "(([.]a[.].*$))") return false;
     return true;
 }
 
 #pragma endregion
 
-#pragma region FilterInfos IsCoveredByFilters
+#pragma region FilterInfos isCoveredByFilters
 
 // must be ok
 bool Test_IGFD_FilterManager_IsCoveredByFilters_0() {
     IGFD::FilterManager mgr;
-    mgr.ParseFilters(".*");
+    mgr.parseFilters(".*");
 
     IGFD::FileInfos file;
     file.fileNameExt      = "toto.a.b";
     file.fileExtLevels[0] = ".a.b";
 
-    if (!mgr.IsCoveredByFilters(file, false)) return false;
+    if (!mgr.isCoveredByFilters(file, false)) return false;
 
     return true;
 }
 
 bool Test_IGFD_FilterManager_IsCoveredByFilters_1() {
     IGFD::FilterManager mgr;
-    mgr.ParseFilters("{.a.b, .b}");
+    mgr.parseFilters("{.a.b, .b}");
 
     {
         IGFD::FileInfos file;
         file.fileNameExt      = "toto.a.b";
         file.fileExtLevels[0] = ".a.b";
-        if (!mgr.IsCoveredByFilters(file, false)) return false;
+        if (!mgr.isCoveredByFilters(file, false)) return false;
     }
     {
         IGFD::FileInfos file;
         file.fileNameExt      = "toto.b";
         file.fileExtLevels[0] = ".b";
-        if (!mgr.IsCoveredByFilters(file, false)) return false;
+        if (!mgr.isCoveredByFilters(file, false)) return false;
     }
     {
         IGFD::FileInfos file;
         file.fileNameExt      = "toto.c";
         file.fileExtLevels[0] = ".c";
-        if (mgr.IsCoveredByFilters(file, false)) return false;
+        if (mgr.isCoveredByFilters(file, false)) return false;
     }
 
     return true;
