@@ -20,8 +20,9 @@ target_link_libraries(${PROJECT} PRIVATE
 
 set_target_properties(${PROJECT} PROPERTIES FOLDER Tests/UnitTesting)
 
-# the thumbnails engine is tested too
+# the thumbnails engine is tested too, its textures go to a fake gpu
 target_compile_definitions(${PROJECT} PRIVATE USE_THUMBNAILS)
+target_compile_definitions(${PROJECT} PRIVATE -DCUSTOM_GPU_PROVIDER_INCLUDE="${CMAKE_CURRENT_SOURCE_DIR}/ImGuiFileDialog/FakeGpuProvider.hpp")
 
 #############################################################
 #############################################################
@@ -230,3 +231,6 @@ SetTest(Test_IGFD_Thumbnails_Decode_2)
 SetTest(Test_IGFD_Thumbnails_Decode_3)
 SetTest(Test_IGFD_Thumbnails_Evict_0)
 SetTest(Test_IGFD_Thumbnails_Evict_1)
+SetTest(Test_IGFD_Thumbnails_Gpu_0)
+SetTest(Test_IGFD_Thumbnails_Gpu_1)
+SetTest(Test_IGFD_Thumbnails_Gpu_2)

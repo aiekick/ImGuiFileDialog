@@ -27,16 +27,6 @@
 #include <sys/stat.h>
 #endif  // __WIN32__
 
-#if defined(IMGUI_IMPL_OPENGL_LOADER_GL3W)
-#include <GL/gl3w.h>  // Initialize with gl3wInit()
-#elif defined(IMGUI_IMPL_OPENGL_LOADER_GLEW)
-#include <GL/glew.h>  // Initialize with glewInit()
-#elif defined(IMGUI_IMPL_OPENGL_LOADER_GLAD)
-#include <glad/glad.h>  // Initialize with gladLoadGL()
-#elif defined(IMGUI_IMPL_OPENGL_ES3)
-#include <GLES3/gl3.h>          // Use GL ES 3
-#endif
-
 static bool canValidateDialog = false;
 
 static std::string filePathName;
@@ -267,67 +257,6 @@ void DemoDialog::init(const float& aFontSize) {
     // ImGui::StyleColorsDark();
     // ImGui::StyleColorsClassic();
     applyOrangeBlueTheme();
-
-#ifdef USE_THUMBNAILS
-    ImGuiFileDialog::Instance()->setCreateThumbnailCallback([](IGFD_Thumbnail_Info* apThumbnailInfo) -> void {
-        if (apThumbnailInfo && apThumbnailInfo->isReadyToUpload && apThumbnailInfo->textureFileDatas) {
-            GLuint textureId = 0;
-            glGenTextures(1, &textureId);
-            apThumbnailInfo->textureID = (void*)(size_t)textureId;
- 
-            glBindTexture(GL_TEXTURE_2D, textureId);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, (GLsizei)apThumbnailInfo->textureWidth, (GLsizei)apThumbnailInfo->textureHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, apThumbnailInfo->textureFileDatas);
-            glFinish();
-            glBindTexture(GL_TEXTURE_2D, 0);
-
-            delete[] apThumbnailInfo->textureFileDatas;
-            apThumbnailInfo->textureFileDatas = nullptr;
-
-            apThumbnailInfo->isReadyToUpload  = false;
-            apThumbnailInfo->isReadyToDisplay = true;
-        }
-    });
-    m_fileDialogEmbedded3.setCreateThumbnailCallback([](IGFD_Thumbnail_Info* apThumbnailInfo) -> void {
-        if (apThumbnailInfo && apThumbnailInfo->isReadyToUpload && apThumbnailInfo->textureFileDatas) {
-            GLuint textureId = 0;
-            glGenTextures(1, &textureId);
-            apThumbnailInfo->textureID = (void*)(size_t)textureId;
-
-            glBindTexture(GL_TEXTURE_2D, textureId);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, (GLsizei)apThumbnailInfo->textureWidth, (GLsizei)apThumbnailInfo->textureHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, apThumbnailInfo->textureFileDatas);
-            glFinish();
-            glBindTexture(GL_TEXTURE_2D, 0);
-
-            delete[] apThumbnailInfo->textureFileDatas;
-            apThumbnailInfo->textureFileDatas = nullptr;
-
-            apThumbnailInfo->isReadyToUpload  = false;
-            apThumbnailInfo->isReadyToDisplay = true;
-        }
-    });
-    ImGuiFileDialog::Instance()->setDestroyThumbnailCallback([](IGFD_Thumbnail_Info* apThumbnailInfo) {
-        if (apThumbnailInfo) {
-            auto texID = (GLuint)(size_t)apThumbnailInfo->textureID;
-            glDeleteTextures(1, &texID);
-            glFinish();
-        }
-    });
-    m_fileDialogEmbedded3.setDestroyThumbnailCallback([](IGFD_Thumbnail_Info* apThumbnailInfo) {
-        if (apThumbnailInfo) {
-            auto texID = (GLuint)(size_t)apThumbnailInfo->textureID;
-            glDeleteTextures(1, &texID);
-            glFinish();
-        }
-    });
-#endif  // USE_THUMBNAILS
 
     {  // Boboto Font
         ImGui::GetIO().Fonts->AddFontFromMemoryCompressedBase85TTF(FONT_ICON_BUFFER_NAME_RM, aFontSize);
@@ -1008,8 +937,8 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
 
 void DemoDialog::manageGPU() {
 #ifdef USE_THUMBNAILS
-    ImGuiFileDialog::Instance()->manageGPUThumbnails();
-    m_fileDialogEmbedded3.manageGPUThumbnails();
+    ImGuiFileDialog::Instance()->manageGPUTextures();
+    m_fileDialogEmbedded3.manageGPUTextures();
 #endif
 }
 

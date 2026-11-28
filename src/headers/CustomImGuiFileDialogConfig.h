@@ -36,6 +36,8 @@
 // #define thumbnailsDecodeSize 256
 // below this icon size in px, the views show the entry icon instead of the image content
 // #define thumbnailsMinDisplaySize 32
+// the textures are made by the opengl provider of the demo
+#define CUSTOM_GPU_PROVIDER_INCLUDE "OpenGLGpuProvider.hpp"
 // #define tableHeaderFileThumbnailsString " Thumbnails"
 // the display modes combo labels
 // #define displayModeExtraLargeIconsString "Extra large icons"

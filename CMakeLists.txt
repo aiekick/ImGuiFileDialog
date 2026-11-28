@@ -160,6 +160,7 @@ target_link_libraries(ImGuiFileDialog PRIVATE
 	${IMGUI_LIBRARIES}
 	${IMWIDGETS_LIBRARIES}
 	${BOOST_FILESYSTEM_LIBRARIES}
+	${GLAD_LIBRARIES} # the gpu provider of the demo (OpenGLGpuProvider.hpp) is compiled in the lib
 )
 
 set(SOURCES 

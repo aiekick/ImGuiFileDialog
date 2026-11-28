@@ -1,5 +1,6 @@
 #include "Test_Thumbnails.h"
 
+#include <algorithm>
 #include <cassert>
 #include <chrono>
 #include <cstdio>
@@ -9,6 +10,7 @@
 #include <vector>
 
 #include "ImGuiFileDialog/ImGuiFileDialog.h"
+#include "FakeGpuProvider.hpp"
 
 #ifdef WIN32
 #include <direct.h>  // _getcwd
@@ -27,41 +29,34 @@ namespace IGFD {
 // drives the thumbnail engine of a dialog frame by frame, without imgui frames
 class TestThumbnails : public FileDialog {
 public:
-    std::vector<std::pair<int, int> > createdSizes;  // width, height of each created texture
-    std::vector<void*> destroyedTextures;
-    uintptr_t nextTextureId = 0U;
+    // observing : the provider the dialog made from GPU_PROVIDER_OVERRIDE
+    FakeGpuProvider* gpuPtr = static_cast<FakeGpuProvider*>(m_fileDialogInternal.gpuTextures.getGpuProviderInstance());
+    std::vector<std::pair<int32_t, int32_t> >& createdSizes = gpuPtr->createdSizes;
+    std::vector<ImTextureID>& destroyedTextures             = gpuPtr->destroyedTextures;
 
-    TestThumbnails() {
-        setCreateThumbnailCallback([this](IGFD_Thumbnail_Info* apInfo) {
-            createdSizes.push_back(std::make_pair(apInfo->textureWidth, apInfo->textureHeight));
-            apInfo->textureID = reinterpret_cast<void*>(++nextTextureId);
-            delete[] apInfo->textureFileDatas;
-            apInfo->textureFileDatas = nullptr;
-            apInfo->isReadyToUpload  = 0;
-            apInfo->isReadyToDisplay = 1;
-        });
-        setDestroyThumbnailCallback([this](IGFD_Thumbnail_Info* apInfo) {  //
-            destroyedTextures.push_back(apInfo->textureID);
-        });
-    }
     ~TestThumbnails() override {
         m_quitThumbnailFrame(m_fileDialogInternal);
-        manageGPUThumbnails();
+        manageGPUTextures();
     }
 
-    // one dialog frame where the given entries are visible, then the gpu zone
-    void frame(const std::vector<std::shared_ptr<FileInfos> >& aVisible) {
+    // one dialog frame where the given entries are visible, without the gpu zone
+    void cpuFrame(const std::vector<std::shared_ptr<FileInfos> >& aVisible) {
         m_newThumbnailFrame(m_fileDialogInternal);
         for (const auto& infos : aVisible) {
             m_touchThumbnail(infos);
         }
         m_endThumbnailFrame(m_fileDialogInternal);
-        manageGPUThumbnails();
+    }
+
+    // one dialog frame where the given entries are visible, then the gpu zone
+    void frame(const std::vector<std::shared_ptr<FileInfos> >& aVisible) {
+        cpuFrame(aVisible);
+        manageGPUTextures();
     }
 
     void quit() {
         m_quitThumbnailFrame(m_fileDialogInternal);
-        manageGPUThumbnails();
+        manageGPUTextures();
     }
 
     bool isProgressDone() const {
@@ -218,7 +213,7 @@ bool Test_IGFD_Thumbnails_Evict_0() {
     const auto entry = makeEntry("thumbnails_evict.tga");
     dialog.frame({entry});
     if (dialog.createdSizes.size() != 1U) return false;
-    void* const firstTexture = entry->thumbnailInfo.textureID;
+    const ImTextureID firstTexture = entry->thumbnailInfo.textureID;
     for (int32_t frameIdx = 0; frameIdx < 10; ++frameIdx) {
         dialog.frame({});
     }
@@ -245,6 +240,62 @@ bool Test_IGFD_Thumbnails_Evict_1() {
 
 #pragma endregion
 
+#pragma region gpu
+
+// a texture refused by the gpu leaves the entry without image, and nothing to destroy
+bool Test_IGFD_Thumbnails_Gpu_0() {
+    writeFile("thumbnails_refused.tga", makeTga(4U, 4U));
+    IGFD::TestThumbnails dialog;
+    dialog.setThumbnailsThreaded(false);
+    dialog.gpuPtr->acceptCreation = false;
+    const auto entry = makeEntry("thumbnails_refused.tga");
+    dialog.frame({entry});
+    dialog.frame({entry});  // no retry while the entry stays visible
+    if (entry->thumbnailInfo.isReadyToDisplay) return false;
+    if (!dialog.isProgressDone()) return false;
+    dialog.quit();
+    if (!dialog.destroyedTextures.empty()) return false;
+    return true;
+}
+
+// an entry released before the gpu zone never gets a texture
+bool Test_IGFD_Thumbnails_Gpu_1() {
+    writeFile("thumbnails_released.tga", makeTga(4U, 4U));
+    IGFD::TestThumbnails dialog;
+    dialog.setThumbnailsThreaded(false);
+    const auto entry = makeEntry("thumbnails_released.tga");
+    dialog.cpuFrame({entry});  // decoded, waiting for the gpu zone
+    dialog.quit();             // released before the upload
+    if (!dialog.createdSizes.empty()) return false;
+    if (!dialog.destroyedTextures.empty()) return false;
+    return true;
+}
+
+// every created texture is destroyed once the dialog is closed
+bool Test_IGFD_Thumbnails_Gpu_2() {
+    writeFile("thumbnails_balance_a.tga", makeTga(4U, 4U));
+    writeFile("thumbnails_balance_b.tga", makeTga(4U, 4U));
+    IGFD::TestThumbnails dialog;
+    dialog.setThumbnailsThreaded(false);
+    const auto first  = makeEntry("thumbnails_balance_a.tga");
+    const auto second = makeEntry("thumbnails_balance_b.tga");
+    dialog.frame({first, second});
+    for (int32_t frameIdx = 0; frameIdx < 10; ++frameIdx) {
+        dialog.frame({first});  // the second one is evicted
+    }
+    dialog.frame({first, second});  // and comes back
+    dialog.quit();
+    if (dialog.gpuPtr->createdTextures.size() != 3U) return false;
+    auto created   = dialog.gpuPtr->createdTextures;
+    auto destroyed = dialog.gpuPtr->destroyedTextures;
+    std::sort(created.begin(), created.end());
+    std::sort(destroyed.begin(), destroyed.end());
+    if (created != destroyed) return false;
+    return true;
+}
+
+#pragma endregion
+
 #endif  // USE_THUMBNAILS
 
 #pragma region Entry Point
@@ -261,6 +312,9 @@ bool Test_Thumbnails(const std::string& aTest) {
     else IfTestExist(Test_IGFD_Thumbnails_Decode_3);
     else IfTestExist(Test_IGFD_Thumbnails_Evict_0);
     else IfTestExist(Test_IGFD_Thumbnails_Evict_1);
+    else IfTestExist(Test_IGFD_Thumbnails_Gpu_0);
+    else IfTestExist(Test_IGFD_Thumbnails_Gpu_1);
+    else IfTestExist(Test_IGFD_Thumbnails_Gpu_2);
 #endif  // USE_THUMBNAILS
 
     assert(0);
