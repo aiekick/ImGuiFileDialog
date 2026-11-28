@@ -2314,8 +2314,7 @@ void IGFD::FileManager::m_CompleteFileInfos(const std::shared_ptr<FileInfos>& vI
 
     std::string fpn;
 
-    // FIXME: so the condition is always true?
-    if (vInfos->fileType.isFile() || vInfos->fileType.isLinkToUnknown() || vInfos->fileType.isDir()) {
+    if (vInfos->fileType.isValid()) {
         fpn = vInfos->filePath + IGFD::Utils::GetPathSeparator() + vInfos->fileNameExt;
     }
 
