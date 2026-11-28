@@ -16,7 +16,7 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v7
       with:
         ref: DemoApp
     - name: submodules
@@ -24,7 +24,7 @@ jobs:
     - name: configure
       run: cmake -B build
     - name: upload artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: ImGuiFileDialog_sources
         path: ${{github.workspace}}
