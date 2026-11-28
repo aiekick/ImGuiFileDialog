@@ -398,6 +398,95 @@ bool Test_IGFD_FileManager_ConfigureDialog_FilePathName_1() {
 
 #pragma endregion
 
+#pragma region configureDialog defaultFilterIdx
+
+namespace {
+
+// opens aFd on aFilters with aDefaultFilterIdx (and an optional filePathName) and returns the title of the preselected filter
+std::string selectedFilterTitleByIdx(IGFD::FileDialogInternal& aoFd, const char* aFilters, int32_t aDefaultFilterIdx, const std::string& aFilePathName) {
+    IGFD::FileDialogConfig config;
+    config.defaultFilterIdx = aDefaultFilterIdx;
+    config.filePathName     = aFilePathName;
+    aoFd.configureDialog("key", "title", aFilters, config);
+    return aoFd.filterManager.getSelectedFilter().title;
+}
+
+std::string selectedFilterTitleByIdx(const char* aFilters, int32_t aDefaultFilterIdx) {
+    IGFD::FileDialogInternal fd;
+    return selectedFilterTitleByIdx(fd, aFilters, aDefaultFilterIdx, "");
+}
+
+}  // namespace
+
+// the index designates the item of the combo, first, middle and last
+bool Test_IGFD_FileManager_ConfigureDialog_DefaultFilterIdx_0() {
+    const char* filters = ".sf2,.sfz,.SF2,.SFZ";
+    if (selectedFilterTitleByIdx(filters, 0) != ".sf2") return false;
+    if (selectedFilterTitleByIdx(filters, 1) != ".sfz") return false;
+    if (selectedFilterTitleByIdx(filters, 3) != ".SFZ") return false;
+    return true;
+}
+
+// a collection is one item of the combo
+bool Test_IGFD_FileManager_ConfigureDialog_DefaultFilterIdx_1() {
+    const std::string collectionTitle = "Sound";
+    const std::string filters = ".cpp," + collectionTitle + "{.sf2,.sfz},.h";
+    if (selectedFilterTitleByIdx(filters.c_str(), 1) != collectionTitle) return false;
+    if (selectedFilterTitleByIdx(filters.c_str(), 2) != ".h") return false;
+    return true;
+}
+
+// a regex filter is one item of the combo
+bool Test_IGFD_FileManager_ConfigureDialog_DefaultFilterIdx_2() {
+    const std::string regexFilter = "((scene.+[.]gltf))";
+    const std::string filters = ".cpp," + regexFilter;
+    if (selectedFilterTitleByIdx(filters.c_str(), 1) != regexFilter) return false;
+    return true;
+}
+
+// -1 means no index : the first filter as before
+bool Test_IGFD_FileManager_ConfigureDialog_DefaultFilterIdx_3() {
+    const char* filters = ".cpp,.h,.gltf";
+    if (selectedFilterTitleByIdx(filters, -1) != ".cpp") return false;
+    return true;
+}
+
+// an index out of range falls back to the first filter
+bool Test_IGFD_FileManager_ConfigureDialog_DefaultFilterIdx_4() {
+    const char* filters = ".cpp,.h,.gltf";
+    if (selectedFilterTitleByIdx(filters, 3) != ".cpp") return false;
+    if (selectedFilterTitleByIdx(filters, -2) != ".cpp") return false;
+    return true;
+}
+
+// the index wins over the filter covering filePathName
+bool Test_IGFD_FileManager_ConfigureDialog_DefaultFilterIdx_5() {
+    const char* filters = ".cpp,.h,.gltf";
+    IGFD::FileDialogInternal fd;
+    if (selectedFilterTitleByIdx(fd, filters, 1, "meshs/scene.gltf") != ".h") return false;
+    return true;
+}
+
+// the index wins over the filter remembered from the last opening, and without index the memory comes back
+bool Test_IGFD_FileManager_ConfigureDialog_DefaultFilterIdx_6() {
+    const char* filters = ".cpp,.h,.gltf";
+    IGFD::FileDialogInternal fd;
+    if (selectedFilterTitleByIdx(fd, filters, 2, "") != ".gltf") return false;
+    if (selectedFilterTitleByIdx(fd, filters, 1, "") != ".h") return false;   // the index overrides the remembered .gltf
+    if (selectedFilterTitleByIdx(fd, filters, -1, "") != ".h") return false;  // no index : the remembered .h stays
+    return true;
+}
+
+// in directory mode (no filters) the index has no effect
+bool Test_IGFD_FileManager_ConfigureDialog_DefaultFilterIdx_7() {
+    IGFD::FileDialogInternal fd;
+    if (!selectedFilterTitleByIdx(fd, nullptr, 1, "").empty()) return false;
+    if (!fd.fileManager.dialogDirectoryMode) return false;
+    return true;
+}
+
+#pragma endregion
+
 #pragma region Entry Point
 
 #define IfTestExist(testName) \
@@ -426,6 +515,14 @@ bool Test_FileManager(const std::string& aTest) {
     IfTestExist(Test_IGFD_FileManager_ConfigureDialog_FilePathName_5);
     IfTestExist(Test_IGFD_FileManager_ConfigureDialog_FilePathName_6);
     IfTestExist(Test_IGFD_FileManager_ConfigureDialog_FilePathName_7);
+    IfTestExist(Test_IGFD_FileManager_ConfigureDialog_DefaultFilterIdx_0);
+    IfTestExist(Test_IGFD_FileManager_ConfigureDialog_DefaultFilterIdx_1);
+    IfTestExist(Test_IGFD_FileManager_ConfigureDialog_DefaultFilterIdx_2);
+    IfTestExist(Test_IGFD_FileManager_ConfigureDialog_DefaultFilterIdx_3);
+    IfTestExist(Test_IGFD_FileManager_ConfigureDialog_DefaultFilterIdx_4);
+    IfTestExist(Test_IGFD_FileManager_ConfigureDialog_DefaultFilterIdx_5);
+    IfTestExist(Test_IGFD_FileManager_ConfigureDialog_DefaultFilterIdx_6);
+    IfTestExist(Test_IGFD_FileManager_ConfigureDialog_DefaultFilterIdx_7);
     
     assert(0);
 

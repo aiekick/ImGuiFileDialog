@@ -48,6 +48,7 @@ static std::vector<std::pair<std::string, std::string> > selection = {};
 static bool UseWindowContraints   = true;
 static ImGuiFileDialogFlags flags = ImGuiFileDialogFlags_Default | ImGuiFileDialogFlags_ShowDevicesButton;
 static IGFD_ResultMode resultMode = IGFD_ResultMode_AddIfNoFileExt;
+static int32_t defaultFilterIdx = -1;  // the filter combo item preselected at opening, -1 for none
 
 // an override for have read only checkbox
 static bool IsFileReadOnly = false;
@@ -532,6 +533,9 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
             ImGui::Checkbox("Use file dialog constraint", &UseWindowContraints);
             ImGui::Text("Constraints is used here for define min/max file dialog size");
             ImGui::Separator();
+            ImGui::Text("Default filter index (the filter combo item preselected at opening, -1 for none) :");
+            ImGui::InputInt("##defaultFilterIdx", &defaultFilterIdx);
+            ImGui::Separator();
 
             ImGui::Text("ImGuiFileDialog Flags : ");
             ImGui::Indent();
@@ -595,6 +599,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.path              = ".";
                 config.countSelectionMax = 1;
                 config.flags             = flags;
+                config.defaultFilterIdx  = defaultFilterIdx;
                 ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", ICON_IGFD_FOLDER_OPEN " Choose a File", filters, config);
             }
             if (ImGui::ContrastedButton(ICON_IGFD_FOLDER_OPEN " Open File Dialog with collections of filters")) {
@@ -604,6 +609,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.path              = ".";
                 config.countSelectionMax = 1;
                 config.flags             = flags;
+                config.defaultFilterIdx  = defaultFilterIdx;
                 ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", ICON_IGFD_FOLDER_OPEN " Choose a File", filters, config);
             }
             if (ImGui::ContrastedButton(ICON_IGFD_FOLDER_OPEN " Open File Dialog with filter of type regex ((Custom.+[.]h))")) {
@@ -613,6 +619,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.path              = ".";
                 config.countSelectionMax = 1;
                 config.flags             = flags;
+                config.defaultFilterIdx  = defaultFilterIdx;
                 ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", ICON_IGFD_FOLDER_OPEN " Choose a File", filters, config);
             }
             if (ImGui::ContrastedButton(ICON_IGFD_FOLDER_OPEN " Open File Dialog with filter of type regex (([a-zA-Z0-9]+)) for extention less files")) {
@@ -622,6 +629,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.path              = ".";
                 config.countSelectionMax = 1;
                 config.flags             = flags;
+                config.defaultFilterIdx  = defaultFilterIdx;
                 ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", ICON_IGFD_FOLDER_OPEN " Choose a File", filters, config);
             }
             if (ImGui::ContrastedButton(ICON_IGFD_FOLDER_OPEN " Open File Dialog with selection of 5 items")) {
@@ -630,6 +638,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.path              = ".";
                 config.countSelectionMax = 5;
                 config.flags             = flags;
+                config.defaultFilterIdx  = defaultFilterIdx;
                 ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", ICON_IGFD_FOLDER_OPEN " Choose a File", filters, config);
             }
             if (ImGui::ContrastedButton(ICON_IGFD_FOLDER_OPEN " Open File Dialog with infinite selection")) {
@@ -638,6 +647,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.path              = ".";
                 config.countSelectionMax = 0;
                 config.flags             = flags;
+                config.defaultFilterIdx  = defaultFilterIdx;
                 ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", ICON_IGFD_FOLDER_OPEN " Choose a File", filters, config);
             }
             if (ImGui::ContrastedButton(ICON_IGFD_FOLDER_OPEN " Open File Dialog with last file path name")) {
@@ -647,6 +657,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.filePathName      = filePathName;
                 config.countSelectionMax = 1;
                 config.flags             = flags;
+                config.defaultFilterIdx  = defaultFilterIdx;
                 ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", ICON_IGFD_FOLDER_OPEN " Choose a File", filters, config);
             }
             if (ImGui::ContrastedButton(ICON_IGFD_FOLDER_OPEN " Open All file types with filter .*")) {
@@ -654,6 +665,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.path              = ".";
                 config.countSelectionMax = 1;
                 config.flags             = flags;
+                config.defaultFilterIdx  = defaultFilterIdx;
                 ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", ICON_IGFD_FOLDER_OPEN " Choose a File", ".*", config);
             }
             if (ImGui::ContrastedButton(ICON_IGFD_FOLDER_OPEN " Open File Dialog with multilayer filter")) {
@@ -662,6 +674,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.path              = ".";
                 config.countSelectionMax = 0;
                 config.flags             = flags;
+                config.defaultFilterIdx  = defaultFilterIdx;
                 ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", ICON_IGFD_FOLDER_OPEN " Choose a File", filters, config);
             }
             if (ImGui::ContrastedButton(ICON_IGFD_FOLDER_OPEN " Open File Dialog with multilayer .*.*")) {
@@ -670,6 +683,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.path              = ".";
                 config.countSelectionMax = 0;
                 config.flags             = flags;
+                config.defaultFilterIdx  = defaultFilterIdx;
                 ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", ICON_IGFD_FOLDER_OPEN " Choose a File", filters, config);
             }
             if (ImGui::ContrastedButton(ICON_IGFD_FOLDER_OPEN " Open File Dialog with multilayer .vcxproj.*")) {
@@ -678,6 +692,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.path              = ".";
                 config.countSelectionMax = 0;
                 config.flags             = flags;
+                config.defaultFilterIdx  = defaultFilterIdx;
                 ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", ICON_IGFD_FOLDER_OPEN " Choose a File", filters, config);
             }
             if (ImGui::ContrastedButton(ICON_IGFD_FOLDER_OPEN " Open File Dialog with regex (([.]vcx))")) {
@@ -686,6 +701,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.path              = ".";
                 config.countSelectionMax = 0;
                 config.flags             = flags;
+                config.defaultFilterIdx  = defaultFilterIdx;
                 ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", ICON_IGFD_FOLDER_OPEN " Choose a File", filters, config);
             }
             if (ImGui::ContrastedButton(ICON_IGFD_FOLDER_OPEN " Open All file types with a multilayer collectionfilter")) {
@@ -694,6 +710,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.path              = ".";
                 config.countSelectionMax = 1;
                 config.flags             = flags;
+                config.defaultFilterIdx  = defaultFilterIdx;
                 ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", ICON_IGFD_FOLDER_OPEN " Choose a File", filters, config);
             }
             if (ImGui::ContrastedButton(ICON_IGFD_SAVE " Save File Dialog with a custom pane")) {
@@ -705,6 +722,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.sidePaneWidth     = 350.0f;
                 config.userDatas         = IGFDUserDatas("SaveFile");
                 config.flags             = flags;
+                config.defaultFilterIdx  = defaultFilterIdx;
                 ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", ICON_IGFD_SAVE " Choose a File", filters, config);
             }
             if (ImGui::ContrastedButton(ICON_IGFD_FOLDER_OPEN " Open File Dialog with custom size according to gltf files")) {
@@ -713,6 +731,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.path               = ".";
                 config.countSelectionMax  = 0;
                 config.flags              = flags;
+                config.defaultFilterIdx   = defaultFilterIdx;
                 config.userFileAttributes = [](IGFD::FileInfos* apFileInfosPtr, IGFD::UserDatas /*apUserDatas*/) -> bool {
                     if (apFileInfosPtr != nullptr) {
                         // this demo not take into account .gltf who have data insise. besauce keepd easy just for demo
@@ -753,6 +772,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.path              = ".";
                 config.countSelectionMax = 1;
                 config.flags             = flags;
+                config.defaultFilterIdx  = defaultFilterIdx;
                 m_fileDialog2.openDialog("ChooseDirDlgKey", ICON_IGFD_FOLDER_OPEN " Choose a Directory", nullptr, config);
             }
             if (ImGui::ContrastedButton(ICON_IGFD_FOLDER_OPEN " Open Directory Dialog with selection of 5 items")) {
@@ -761,6 +781,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.path              = ".";
                 config.countSelectionMax = 5;
                 config.flags             = flags;
+                config.defaultFilterIdx  = defaultFilterIdx;
                 m_fileDialog2.openDialog("ChooseDirDlgKey", ICON_IGFD_FOLDER_OPEN " Choose a Directory", nullptr, config);
             }
         }
@@ -789,6 +810,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.sidePaneWidth          = 350.0f;
                 config.userDatas              = (void*)("SaveFile");
                 config.flags                  = flags;
+                config.defaultFilterIdx       = defaultFilterIdx;
                 IGFD_OpenDialog(m_cFileDialogPtr, "ChooseFileDlgKey", ICON_IGFD_SAVE " Choose a File", filters, config);
             }
         }
