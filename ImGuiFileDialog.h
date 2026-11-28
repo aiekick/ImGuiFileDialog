@@ -700,7 +700,7 @@ public:
     std::string dLGkey;                        // the dialog key
     std::string dLGtitle;                      // the dialog title
     bool needToExitDialog  = false;            // we need to exit the dialog
-    bool puUseCustomLocale = false;            // custom user locale
+    bool useCustomLocale = false;            // custom user locale
     int localeCategory     = LC_ALL;           // locale category to use
     std::string localeBegin;                   // the locale who will be applied at start of the display dialog
     std::string localeEnd;                     // the locale who will be applaied at end of the display dialog

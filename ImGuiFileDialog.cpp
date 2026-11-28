@@ -3824,7 +3824,7 @@ bool IGFD::FileDialog::display(const std::string& aKey, ImGuiWindowFlags aFlags,
     bool res = false;
 
     if (m_fileDialogInternal.showDialog && m_fileDialogInternal.dLGkey == aKey) {
-        if (m_fileDialogInternal.puUseCustomLocale) setlocale(m_fileDialogInternal.localeCategory, m_fileDialogInternal.localeBegin.c_str());
+        if (m_fileDialogInternal.useCustomLocale) setlocale(m_fileDialogInternal.localeCategory, m_fileDialogInternal.localeBegin.c_str());
 
         auto& fdFile   = m_fileDialogInternal.fileManager;
         auto& fdFilter = m_fileDialogInternal.filterManager;
@@ -3920,7 +3920,7 @@ bool IGFD::FileDialog::display(const std::string& aKey, ImGuiWindowFlags aFlags,
 
             // when the confirm to overwrite dialog will appear we need to
             // disable the modal mode of the main file dialog
-            // see prOkResultToConfirm under
+            // see okResultToConfirm under
             if (m_fileDialogInternal.getDialogConfig().flags & ImGuiFileDialogFlags_Modal && !m_fileDialogInternal.okResultToConfirm) {
                 ImGui::EndPopup();
             }
@@ -3928,7 +3928,7 @@ bool IGFD::FileDialog::display(const std::string& aKey, ImGuiWindowFlags aFlags,
 
         if (m_fileDialogInternal.getDialogConfig().flags & ImGuiFileDialogFlags_NoDialog) {  // disable our own dialog system (standard or modal)
         } else {
-            // same things here regarding prOkResultToConfirm
+            // same things here regarding okResultToConfirm
             if (!(m_fileDialogInternal.getDialogConfig().flags & ImGuiFileDialogFlags_Modal) || m_fileDialogInternal.okResultToConfirm) {
                 ImGui::End();
             }
@@ -3936,7 +3936,7 @@ bool IGFD::FileDialog::display(const std::string& aKey, ImGuiWindowFlags aFlags,
         // confirm the result and show the confirm to overwrite dialog if needed
         res = m_confirmOrOpenOverWriteFileDialogIfNeeded(res, aFlags);
 
-        if (m_fileDialogInternal.puUseCustomLocale) setlocale(m_fileDialogInternal.localeCategory, m_fileDialogInternal.localeEnd.c_str());
+        if (m_fileDialogInternal.useCustomLocale) setlocale(m_fileDialogInternal.localeCategory, m_fileDialogInternal.localeEnd.c_str());
     }
 
     return res;
@@ -4802,7 +4802,7 @@ void IGFD::FileDialog::clearFilesStyle() {
 }
 
 void IGFD::FileDialog::setLocales(const int& /*aLocaleCategory*/, const std::string& aLocaleBegin, const std::string& aLocaleEnd) {
-    m_fileDialogInternal.puUseCustomLocale = true;
+    m_fileDialogInternal.useCustomLocale = true;
     m_fileDialogInternal.localeBegin       = aLocaleBegin;
     m_fileDialogInternal.localeEnd         = aLocaleEnd;
 }
