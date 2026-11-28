@@ -56,6 +56,11 @@ SOFTWARE.
 #include CUSTOM_IMGUIFILEDIALOG_CONFIG
 #endif  // CUSTOM_IMGUIFILEDIALOG_CONFIG
 
+// the textures pipeline (IGpuProvider) serves the thumbnails and the system icons
+#if defined(USE_THUMBNAILS) || defined(USE_SYSTEM_ICONS)
+#define IGFD_USE_GPU_TEXTURES
+#endif
+
 // Define attributes of all API symbols declarations (e.g. for DLL under Windows)
 // Using ImGuiFileDialog via a shared library is not recommended, because we don't guarantee
 // backward nor forward ABI compatibility and also function call overhead. If you
@@ -101,6 +106,7 @@ enum ImGuiFileDialogFlags_ {
     ImGuiFileDialogFlags_ShowDevicesButton = (1 << 13),                 // show the devices selection button
     ImGuiFileDialogFlags_NaturalSorting = (1 << 14),                    // enable the antural sorting for filenames and extentions, slower than standard sorting
     ImGuiFileDialogFlags_OptionalFileName = (1 << 15),                  // the input filename is optional, so the dialog can be validated even if the filebname input is empty
+    ImGuiFileDialogFlags_DisableSystemIcons = (1 << 16),                // keep the font icons in the file views, even with USE_SYSTEM_ICONS
 
     // default behavior when no flags is defined. seems to be the more common cases
     ImGuiFileDialogFlags_Default = ImGuiFileDialogFlags_ConfirmOverwrite |  //
@@ -725,7 +731,7 @@ struct IGFD_API FileDialogConfig {
     UserFileAttributesFun userFileAttributes;                // user file Attibutes callback
 };
 
-#ifdef USE_THUMBNAILS
+#ifdef IGFD_USE_GPU_TEXTURES
 // the pixels of a texture to create : rgba8, rows from top to bottom, width * height * 4 bytes
 struct GpuTextureDatas {
     const uint8_t* pixels = nullptr;
@@ -770,16 +776,103 @@ public:
     void addTextureToDestroy(ImTextureID aTextureId);
     void manageGPUTextures();  // gpu zone : creates and destroys the queued textures
 };
-#endif  // USE_THUMBNAILS
+#endif  // IGFD_USE_GPU_TEXTURES
+
+#ifdef USE_SYSTEM_ICONS
+// what a system icon provider is asked for
+struct SystemIconRequest {
+    std::string pathFileName;  // the entry, it does not need to exist on disk (unless isSpecific)
+    bool isDirectory = false;
+    bool isSpecific  = false;  // the icon of this very path, read on the disk (a drive, a special folder), else the icon of its type
+    int32_t size     = 0;      // the wanted icon side in px
+};
+
+// an icon given by a system icon provider : rgba8, rows from top to bottom
+struct SystemIconImage {
+    std::vector<uint8_t> pixels;
+    int32_t width  = 0;
+    int32_t height = 0;
+};
+
+// the icons of the system, replacing the font icons in the file views
+// chosen at compile time like the IFileSystem : the native provider of the platform (windows for now),
+// or CUSTOM_SYSTEM_ICON_PROVIDER_INCLUDE giving the file defining SYSTEM_ICON_PROVIDER_OVERRIDE
+class ISystemIconProvider {
+public:
+    virtual ~ISystemIconProvider() = default;
+    virtual bool iconForFile(const SystemIconRequest& aRequest, SystemIconImage& aoImage) = 0;  // false = no icon, the font icon stays
+    // the type name shown by the tiles and content views ("PNG image", "File folder"), false = the extension
+    virtual bool typeNameForFile(const SystemIconRequest& aRequest, std::string& aoTypeName) {
+        (void)aRequest;
+        (void)aoTypeName;
+        return false;
+    }
+};
+
+#ifdef _WIN32
+// the native provider of windows : the shell icon of the type (the file does not need to exist) and its type name
+class IGFD_API SystemIconProviderWin : public ISystemIconProvider {
+public:
+    // a type without big artwork comes in the big shell lists as its small icon in the top left corner of a transparent image :
+    // the image is cropped to this small icon (16, 32 or 48 px), so it can be centered
+    static void CropSmallArtwork(SystemIconImage& aoImage);
+
+public:
+    bool iconForFile(const SystemIconRequest& aRequest, SystemIconImage& aoImage) override;
+    bool typeNameForFile(const SystemIconRequest& aRequest, std::string& aoTypeName) override;
+};
+#endif  // _WIN32
+
+// the system icons of a dialog : one texture per (type, size bucket), kept until the dialog is closed
+// a type is the extension, or a folder, a link, a file without extension
+class IGFD_API SystemIconCache {
+public:
+    static int32_t SizeBucket(int32_t aSize);                // the icon side asked to the provider : the smallest bucket holding aSize
+    static std::string TypeKey(const FileInfos& aInfos);     // the type of an entry, its icon is shared by all the entries of this type
+
+public:
+    struct SystemIcon {
+        ImTextureID textureId = {};
+        int32_t width         = 0;
+        int32_t height        = 0;
+        bool isReady          = false;  // the texture is created
+    };
+
+private:
+    struct TypeName {
+        std::string name;
+        bool isFound = false;
+    };
+
+private:
+    std::unique_ptr<ISystemIconProvider> mp_systemIconProvider = nullptr;  // SYSTEM_ICON_PROVIDER_OVERRIDE, none on a platform without provider
+    std::map<std::string, std::shared_ptr<SystemIcon> > m_icons;           // key : type (or path) + size bucket
+    std::map<std::string, TypeName> m_typeNames;                           // key : type
+
+public:
+    SystemIconCache();
+    ISystemIconProvider* getSystemIconProviderInstance() const;
+    const SystemIcon* getIcon(const FileInfos& aInfos, int32_t aSize, GpuTextureQueue& aoGpuTextures);  // the icon of the type of an entry (a drive has its own), nullptr = no icon (yet)
+    const SystemIcon* getPathIcon(const std::string& aPath, int32_t aSize, GpuTextureQueue& aoGpuTextures);  // the icon of this very folder (places, devices), nullptr = no icon (yet)
+    bool getTypeName(const FileInfos& aInfos, std::string& aoTypeName);
+    void clear(GpuTextureQueue& aoGpuTextures);  // every texture is destroyed
+
+private:
+    const SystemIcon* m_getIcon(const std::string& aKey, const SystemIconRequest& aRequest, GpuTextureQueue& aoGpuTextures);
+};
+#endif  // USE_SYSTEM_ICONS
 
 class IGFD_API FileDialogInternal {
 public:
     FileManager fileManager;      // the file manager
     FilterManager filterManager;  // the filter manager
     SearchManager searchManager;  // the search manager
-#ifdef USE_THUMBNAILS
+#ifdef IGFD_USE_GPU_TEXTURES
     GpuTextureQueue gpuTextures;  // the textures waiting for the gpu zone
-#endif  // USE_THUMBNAILS
+#endif  // IGFD_USE_GPU_TEXTURES
+#ifdef USE_SYSTEM_ICONS
+    SystemIconCache systemIcons;  // the system icons of the entries
+#endif  // USE_SYSTEM_ICONS
 
 public:
     std::string name;                          // the internal dialog name (title + ##word)
@@ -1059,9 +1152,9 @@ public:
     void setDisplayMode(IGFD_DisplayMode aMode, uint32_t aZoom);  // change the display mode and its zoom step (clamped)
     IGFD_DisplayMode getDisplayMode() const;                      // the current display mode
     uint32_t getDisplayZoom() const;                              // the current zoom step
-#ifdef USE_THUMBNAILS
+#ifdef IGFD_USE_GPU_TEXTURES
     void manageGPUTextures();  // must be called in the gpu zone (rendering, possibly a rendering thread) : creates / destroys the textures
-#endif  // USE_THUMBNAILS
+#endif  // IGFD_USE_GPU_TEXTURES
     std::string getOpenedKey() const;                        // return the dialog key who is opened, return nothing if not opened
 
     // get result
@@ -1134,6 +1227,12 @@ protected:
     virtual void m_drawDisplayModeToolBar();      // draw the display mode combo and its zoom slider
     void m_handleItemClick(const std::shared_ptr<FileInfos>& apInfos);              // selection / navigation of a clicked entry
     std::string m_getEntryIconText(const std::shared_ptr<FileInfos>& apInfos) const;  // the text standing for the entry image
+    void m_drawNameCell(int aRowIdx, const std::shared_ptr<FileInfos>& apInfos, bool aSelected, const std::string& aLabel);  // the name cell of the table views
+    float m_getNameRowHeight() const;  // the height of the name selectable of the table views, 0 = the text height
+#ifdef USE_SYSTEM_ICONS
+    bool m_isSystemIconsEnabled() const;
+    const SystemIconCache::SystemIcon* m_getSystemIcon(const std::shared_ptr<FileInfos>& apInfos, float aSide);  // nullptr = the font icon stays
+#endif  // USE_SYSTEM_ICONS
 
     // to be called only by these function and theirs overrides
     // - m_DrawFileListView
@@ -1335,8 +1434,8 @@ IGFD_C_API bool IGFD_RemovePlace(  // remove a place by code, return true if suc
 
 #endif
 
-#ifdef USE_THUMBNAILS
+#ifdef IGFD_USE_GPU_TEXTURES
 IGFD_C_API void manageGPUTextures(  // must be call in gpu zone, possibly a thread, will call the callbacks for create
                                     // / destroy the textures
     ImGuiFileDialog* apContextPtr);  // ImGuiFileDialog context
-#endif                                // USE_THUMBNAILS
+#endif  // IGFD_USE_GPU_TEXTURES

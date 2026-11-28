@@ -32,6 +32,7 @@ solutions.
 - Directory manual entry (right click on any path element)
 - Optional 'Confirm to Overwrite" dialog if file exists
 - Thumbnails display (agnostic way for compatibility with any backend, sucessfully tested with OpenGl and Vulkan)
+- System icons in place of the font icons (native on windows, or your own provider)
 - The dialog can be embedded in another user frame than the standard or modal dialog
 - Can tune validation buttons (placements, widths, inversion)
 - Can quick select a parrallel directory of a path, in the path composer (when you clikc on a / you have a popup)
@@ -742,6 +743,37 @@ How the images are loaded :
 - the icon views (`IGFD_DisplayMode_*Icons`, `Tiles`, `Content`) show the image in place of the icon when the icon is at least `thumbnailsMinDisplaySize` px (32 by default)
 
 `thumbnailsDecodeSize` and `thumbnailsMinDisplaySize` can be redefined in your config file (see ImGuiFileDialogConfig.h).
+
+</blockquote></details>
+
+<details open><summary><h2>System Icons :</h2></summary><blockquote>
+
+With `USE_SYSTEM_ICONS` defined, the icons of the system replace the font icons (`dirEntryString`, `fileEntryString`,
+`linkEntryString` and the icons of the file styles) in all the file views : the name column of the tables, the icon grids,
+the list, the tiles and the content views. The tiles and content views show the type name of the system too ("PNG File", "File folder").
+
+- one icon per type (extension, folder, link, file without extension) and per size (16, 32, 48 or 256 px), shared by all the entries of this type
+- when the system has no icon for a type, the font icon stays
+- the icons are textures made by your `IGpuProvider` (see the Thumbnails Display), so `manageGPUTextures()` must be called in your GPU zone
+- they are destroyed when the dialog is closed
+- the flag `ImGuiFileDialogFlags_DisableSystemIcons` keeps the font icons for a dialog
+
+The provider is chosen at compile time, like the Custom FileSystem :
+- by default, the native one of the platform : windows for now (`IGFD::SystemIconProviderWin`, the shell icons, links shell32 / gdi32 / user32)
+- or yours : a file defining your override of `IGFD::ISystemIconProvider` and `SYSTEM_ICON_PROVIDER_OVERRIDE`,
+  given in the preprocessor var `CUSTOM_SYSTEM_ICON_PROVIDER_INCLUDE`
+
+```cpp
+class MySystemIconProvider : public IGFD::ISystemIconProvider {
+public:
+    // an rgba8 icon of aRequest.size px for aRequest.pathFileName (the file does not need to exist), false = no icon
+    bool iconForFile(const IGFD::SystemIconRequest& aRequest, IGFD::SystemIconImage& aoImage) override;
+    // optional, the type name shown by the tiles and content views, false = the extension
+    bool typeNameForFile(const IGFD::SystemIconRequest& aRequest, std::string& aoTypeName) override;
+};
+
+#define SYSTEM_ICON_PROVIDER_OVERRIDE MySystemIconProvider
+```
 
 </blockquote></details>
 

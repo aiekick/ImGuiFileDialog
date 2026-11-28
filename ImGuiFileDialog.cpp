@@ -927,12 +927,29 @@ public:
 #include CUSTOM_FILESYSTEM_INCLUDE
 #endif  // USE_CUSTOM_FILESYSTEM
 
-#ifdef USE_THUMBNAILS
+#ifdef IGFD_USE_GPU_TEXTURES
 #ifdef CUSTOM_GPU_PROVIDER_INCLUDE
 // the file of the app defining its IGpuProvider and GPU_PROVIDER_OVERRIDE (ex : #define GPU_PROVIDER_OVERRIDE OpenGLGpuProvider)
 #include CUSTOM_GPU_PROVIDER_INCLUDE
 #endif  // CUSTOM_GPU_PROVIDER_INCLUDE
-#endif  // USE_THUMBNAILS
+#endif  // IGFD_USE_GPU_TEXTURES
+
+#ifdef USE_SYSTEM_ICONS
+#ifdef CUSTOM_SYSTEM_ICON_PROVIDER_INCLUDE
+// the file of the app defining its ISystemIconProvider and SYSTEM_ICON_PROVIDER_OVERRIDE
+#include CUSTOM_SYSTEM_ICON_PROVIDER_INCLUDE
+#elif defined(_WIN32)
+#define SYSTEM_ICON_PROVIDER_OVERRIDE IGFD::SystemIconProviderWin
+#endif  // CUSTOM_SYSTEM_ICON_PROVIDER_INCLUDE
+#endif  // USE_SYSTEM_ICONS
+
+#ifdef IGFD_USE_GPU_TEXTURES
+// the size of an image scaled into a square of aSide px, its ratio kept
+static ImVec2 fitInSquare(int aImageWidth, int aImageHeight, float aSide) {
+    const float scale = aSide / static_cast<float>(ImMax(aImageWidth, aImageHeight));
+    return ImVec2(static_cast<float>(aImageWidth) * scale, static_cast<float>(aImageHeight) * scale);
+}
+#endif  // IGFD_USE_GPU_TEXTURES
 
 // https://github.com/ocornut/imgui/issues/1720
 bool IGFD::Utils::ImSplitter(bool aSplitVertically, float aThickness, float* apSize1, float* apSize2, float aMinSize1, float aMinSize2, float aSplitterLongAxisSize) {
@@ -3352,7 +3369,9 @@ void IGFD::ThumbnailFeature::setThumbnailsThreaded(bool aThreaded) {
     }
     m_threaded = aThreaded;
 }
+#endif  // USE_THUMBNAILS
 
+#ifdef IGFD_USE_GPU_TEXTURES
 IGFD::GpuTextureQueue::GpuTextureQueue() {
 #ifdef GPU_PROVIDER_OVERRIDE
     // std::make_unique is not available un cpp11
@@ -3414,7 +3433,314 @@ void IGFD::GpuTextureQueue::manageGPUTextures() {
     }
 }
 
-#endif  // USE_THUMBNAILS
+#endif  // IGFD_USE_GPU_TEXTURES
+
+#ifdef USE_SYSTEM_ICONS
+namespace {
+
+// the request of a provider for the type of an entry : a neutral name holding only what makes the type
+// (a real name like ".." or "C:" would give another icon than the one of its type)
+IGFD::SystemIconRequest makeSystemIconRequest(const IGFD::FileInfos& aInfos, int32_t aSize) {
+    IGFD::SystemIconRequest request;
+    request.isDirectory  = aInfos.fileType.isDir();
+    request.pathFileName = request.isDirectory ? std::string("folder") : (std::string("file") + aInfos.fileExtLevels[0]);
+    request.size         = aSize;
+    return request;
+}
+
+// a drive of the devices list ("C:")
+bool isDriveEntry(const IGFD::FileInfos& aInfos) {
+    return aInfos.fileType.isDir() && (aInfos.fileNameExt.size() == 2U) && (aInfos.fileNameExt[1] == ':');
+}
+
+}  // namespace
+
+int32_t IGFD::SystemIconCache::SizeBucket(int32_t aSize) {
+    // the sizes the shells hold an artwork for
+    static const int32_t s_buckets[] = {16, 32, 48, 256};
+    for (const auto& bucket : s_buckets) {
+        if (aSize <= bucket) {
+            return bucket;
+        }
+    }
+    return 256;
+}
+
+std::string IGFD::SystemIconCache::TypeKey(const FileInfos& aInfos) {
+    if (aInfos.fileType.isDir()) {
+        return "<dir>";
+    }
+    if (aInfos.fileType.isLinkToUnknown()) {
+        return "<link>";
+    }
+    if (aInfos.fileExtLevelsOptimized[0].empty()) {
+        return "<file>";
+    }
+    return aInfos.fileExtLevelsOptimized[0];
+}
+
+IGFD::SystemIconCache::SystemIconCache() {
+#ifdef SYSTEM_ICON_PROVIDER_OVERRIDE
+    // std::make_unique is not available un cpp11
+    mp_systemIconProvider = std::unique_ptr<SYSTEM_ICON_PROVIDER_OVERRIDE>(new SYSTEM_ICON_PROVIDER_OVERRIDE());
+#endif  // SYSTEM_ICON_PROVIDER_OVERRIDE
+}
+
+IGFD::ISystemIconProvider* IGFD::SystemIconCache::getSystemIconProviderInstance() const {
+    return mp_systemIconProvider.get();
+}
+
+const IGFD::SystemIconCache::SystemIcon* IGFD::SystemIconCache::getIcon(const FileInfos& aInfos, int32_t aSize, GpuTextureQueue& aoGpuTextures) {
+    if (isDriveEntry(aInfos)) {
+        return getPathIcon(aInfos.fileNameExt + IGFD::Utils::GetPathSeparator(), aSize, aoGpuTextures);  // a drive of the devices list
+    }
+    const int32_t bucket = SizeBucket(aSize);
+    return m_getIcon(TypeKey(aInfos) + "|" + std::to_string(bucket), makeSystemIconRequest(aInfos, bucket), aoGpuTextures);
+}
+
+const IGFD::SystemIconCache::SystemIcon* IGFD::SystemIconCache::getPathIcon(const std::string& aPath, int32_t aSize, GpuTextureQueue& aoGpuTextures) {
+    SystemIconRequest request;
+    request.pathFileName = aPath;
+    request.isDirectory  = true;
+    request.isSpecific   = true;
+    request.size         = SizeBucket(aSize);
+    return m_getIcon("<path>" + aPath + "|" + std::to_string(request.size), request, aoGpuTextures);
+}
+
+const IGFD::SystemIconCache::SystemIcon* IGFD::SystemIconCache::m_getIcon(const std::string& aKey, const SystemIconRequest& aRequest, GpuTextureQueue& aoGpuTextures) {
+    auto& iconPtr = m_icons[aKey];
+    if (iconPtr == nullptr) {
+        // asked once per key : a type without icon is not asked again
+        iconPtr = std::make_shared<SystemIcon>();
+        SystemIconImage image;
+        if ((mp_systemIconProvider != nullptr) && mp_systemIconProvider->iconForFile(aRequest, image) &&  //
+            (image.width > 0) && (image.height > 0) && (image.pixels.size() == static_cast<size_t>(image.width) * static_cast<size_t>(image.height) * 4U)) {
+            GpuTextureQueue::TextureToCreate texture;
+            texture.owner  = iconPtr.get();
+            texture.width  = image.width;
+            texture.height = image.height;
+            texture.pixels.swap(image.pixels);
+            const std::weak_ptr<SystemIcon> iconWeak = iconPtr;
+            const auto width                         = image.width;
+            const auto height                        = image.height;
+            texture.onCreated                        = [iconWeak, width, height](ImTextureID aTextureId) -> bool {
+                const auto createdIconPtr = iconWeak.lock();
+                if (createdIconPtr == nullptr) {
+                    return false;  // the cache was cleared meanwhile
+                }
+                createdIconPtr->textureId = aTextureId;
+                createdIconPtr->width     = width;
+                createdIconPtr->height    = height;
+                createdIconPtr->isReady   = true;
+                return true;
+            };
+            aoGpuTextures.addTextureToCreate(std::move(texture));
+        }
+    }
+    return iconPtr->isReady ? iconPtr.get() : nullptr;
+}
+
+bool IGFD::SystemIconCache::getTypeName(const FileInfos& aInfos, std::string& aoTypeName) {
+    const auto key = TypeKey(aInfos);
+    auto it        = m_typeNames.find(key);
+    if (it == m_typeNames.end()) {
+        TypeName typeName;
+        typeName.isFound = (mp_systemIconProvider != nullptr) && mp_systemIconProvider->typeNameForFile(makeSystemIconRequest(aInfos, 0), typeName.name) && !typeName.name.empty();
+        it               = m_typeNames.insert(std::make_pair(key, typeName)).first;
+    }
+    if (!it->second.isFound) {
+        return false;
+    }
+    aoTypeName = it->second.name;
+    return true;
+}
+
+void IGFD::SystemIconCache::clear(GpuTextureQueue& aoGpuTextures) {
+    for (const auto& icon : m_icons) {
+        aoGpuTextures.dropOwner(icon.second.get());  // an icon not uploaded yet never reaches the gpu
+        if (icon.second->isReady) {
+            aoGpuTextures.addTextureToDestroy(icon.second->textureId);
+        }
+    }
+    m_icons.clear();
+    m_typeNames.clear();
+}
+
+#ifdef _WIN32
+#include <windows.h>
+#include <shellapi.h>
+#include <commctrl.h>        // IMAGELISTDRAWPARAMS / IMAGEINFO / ILD_* : commoncontrols.h needs them first
+#include <commoncontrols.h>  // IImageList + SHGetImageList : the big shell icons
+#ifdef _MSC_VER
+#pragma comment(lib, "shell32.lib")
+#pragma comment(lib, "gdi32.lib")
+#pragma comment(lib, "user32.lib")
+#endif  // _MSC_VER
+
+namespace {
+
+// a shell icon to rgba8 : GetDIBits writes bgra, swapped in place. an icon without alpha (all zero) is opaque
+bool winIconToRgba(HICON aIcon, IGFD::SystemIconImage& aoImage) {
+    ICONINFO iconInfo;
+    std::memset(&iconInfo, 0, sizeof(iconInfo));
+    if (GetIconInfo(aIcon, &iconInfo) == 0) {
+        return false;
+    }
+    BITMAP colorBitmap;
+    std::memset(&colorBitmap, 0, sizeof(colorBitmap));
+    bool isConverted = false;
+    if ((iconInfo.hbmColor != nullptr) && (GetObject(iconInfo.hbmColor, sizeof(colorBitmap), &colorBitmap) != 0) &&  //
+        (colorBitmap.bmWidth > 0) && (colorBitmap.bmHeight > 0)) {
+        const int32_t width  = colorBitmap.bmWidth;
+        const int32_t height = colorBitmap.bmHeight;
+        BITMAPINFO bitmapInfo;
+        std::memset(&bitmapInfo, 0, sizeof(bitmapInfo));
+        bitmapInfo.bmiHeader.biSize        = sizeof(BITMAPINFOHEADER);
+        bitmapInfo.bmiHeader.biWidth       = width;
+        bitmapInfo.bmiHeader.biHeight      = -height;  // top-down
+        bitmapInfo.bmiHeader.biPlanes      = 1;
+        bitmapInfo.bmiHeader.biBitCount    = 32;
+        bitmapInfo.bmiHeader.biCompression = BI_RGB;
+        aoImage.width                      = width;
+        aoImage.height                     = height;
+        aoImage.pixels.assign(static_cast<size_t>(width) * static_cast<size_t>(height) * 4U, 0U);
+        HDC deviceContext = GetDC(nullptr);
+        if (deviceContext != nullptr) {
+            if (GetDIBits(deviceContext, iconInfo.hbmColor, 0, static_cast<UINT>(height), aoImage.pixels.data(), &bitmapInfo, DIB_RGB_COLORS) != 0) {
+                bool hasAlpha = false;
+                for (size_t byteIdx = 3U; byteIdx < aoImage.pixels.size(); byteIdx += 4U) {
+                    if (aoImage.pixels[byteIdx] != 0U) {
+                        hasAlpha = true;
+                        break;
+                    }
+                }
+                for (size_t byteIdx = 0U; (byteIdx + 3U) < aoImage.pixels.size(); byteIdx += 4U) {
+                    const uint8_t blue             = aoImage.pixels[byteIdx];
+                    aoImage.pixels[byteIdx]        = aoImage.pixels[byteIdx + 2U];
+                    aoImage.pixels[byteIdx + 2U]   = blue;
+                    if (!hasAlpha) {
+                        aoImage.pixels[byteIdx + 3U] = 255U;
+                    }
+                }
+                isConverted = true;
+            }
+            ReleaseDC(nullptr, deviceContext);
+        }
+    }
+    if (iconInfo.hbmColor != nullptr) {
+        DeleteObject(iconInfo.hbmColor);
+    }
+    if (iconInfo.hbmMask != nullptr) {
+        DeleteObject(iconInfo.hbmMask);
+    }
+    return isConverted;
+}
+
+// the shell image list holding icons at least as big as the ask (SHGFI_LARGEICON stops at 32 px, blurry once scaled up)
+int winShellImageListForSize(int32_t aSize) {
+    if (aSize > 48) {
+        return SHIL_JUMBO;  // 256
+    }
+    if (aSize > 32) {
+        return SHIL_EXTRALARGE;  // 48
+    }
+    if (aSize > 16) {
+        return SHIL_LARGE;  // 32
+    }
+    return SHIL_SMALL;  // 16
+}
+
+// the icon aIconIndex of a sized shell image list, false when the list is not available (the caller falls back on SHGFI_ICON)
+bool winIconFromShellImageList(int aShellImageList, int aIconIndex, IGFD::SystemIconImage& aoImage) {
+    IImageList* imageListPtr = nullptr;
+    if (FAILED(SHGetImageList(aShellImageList, IID_IImageList, reinterpret_cast<void**>(&imageListPtr))) || (imageListPtr == nullptr)) {
+        return false;
+    }
+    HICON icon             = nullptr;
+    const auto listResult  = imageListPtr->GetIcon(aIconIndex, ILD_TRANSPARENT, &icon);
+    imageListPtr->Release();
+    if (FAILED(listResult) || (icon == nullptr)) {
+        return false;
+    }
+    const bool isConverted = winIconToRgba(icon, aoImage);
+    DestroyIcon(icon);
+    return isConverted;
+}
+
+}  // namespace
+
+void IGFD::SystemIconProviderWin::CropSmallArtwork(SystemIconImage& aoImage) {
+    if ((aoImage.width <= 0) || (aoImage.height <= 0) || (aoImage.pixels.size() != static_cast<size_t>(aoImage.width) * static_cast<size_t>(aoImage.height) * 4U)) {
+        return;
+    }
+    // the extent of the visible pixels from the top left corner
+    int32_t contentWidth  = 0;
+    int32_t contentHeight = 0;
+    for (int32_t y = 0; y < aoImage.height; ++y) {
+        for (int32_t x = 0; x < aoImage.width; ++x) {
+            if (aoImage.pixels[(static_cast<size_t>(y) * static_cast<size_t>(aoImage.width) + static_cast<size_t>(x)) * 4U + 3U] != 0U) {
+                contentWidth  = ImMax(contentWidth, x + 1);
+                contentHeight = ImMax(contentHeight, y + 1);
+            }
+        }
+    }
+    // the small icon sizes of the shell : a content held by one of them, far smaller than the image, is a small artwork
+    static const int32_t s_smallSizes[] = {16, 32, 48};
+    for (const auto& side : s_smallSizes) {
+        if ((contentWidth > 0) && (contentWidth <= side) && (contentHeight <= side) && ((side * 2) <= aoImage.width) && ((side * 2) <= aoImage.height)) {
+            std::vector<uint8_t> cropped(static_cast<size_t>(side) * static_cast<size_t>(side) * 4U, 0U);
+            for (int32_t y = 0; y < side; ++y) {
+                const auto srcOffset = static_cast<size_t>(y) * static_cast<size_t>(aoImage.width) * 4U;
+                std::memcpy(&cropped[static_cast<size_t>(y) * static_cast<size_t>(side) * 4U], &aoImage.pixels[srcOffset], static_cast<size_t>(side) * 4U);
+            }
+            aoImage.pixels.swap(cropped);
+            aoImage.width  = side;
+            aoImage.height = side;
+            return;
+        }
+    }
+}
+
+bool IGFD::SystemIconProviderWin::iconForFile(const SystemIconRequest& aRequest, SystemIconImage& aoImage) {
+    // SHGFI_USEFILEATTRIBUTES : the icon comes from the extension (files) or the directory attribute (folders)
+    // without it, the icon of this very path is read on the disk (a drive, a special folder)
+    const std::wstring widePath = IGFD::Utils::UTF8Decode(aRequest.pathFileName.empty() ? std::string("file") : aRequest.pathFileName);
+    const DWORD attributes      = aRequest.isSpecific ? 0U : (aRequest.isDirectory ? FILE_ATTRIBUTE_DIRECTORY : FILE_ATTRIBUTE_NORMAL);
+    const UINT attributesFlag   = aRequest.isSpecific ? 0U : SHGFI_USEFILEATTRIBUTES;
+    SHFILEINFOW indexInfo;
+    std::memset(&indexInfo, 0, sizeof(indexInfo));
+    if (SHGetFileInfoW(widePath.c_str(), attributes, &indexInfo, sizeof(indexInfo), SHGFI_SYSICONINDEX | attributesFlag) != 0) {
+        if (winIconFromShellImageList(winShellImageListForSize(aRequest.size), indexInfo.iIcon, aoImage)) {
+            CropSmallArtwork(aoImage);
+            return true;
+        }
+    }
+    // fallback : the plain small / large icon
+    const UINT sizeFlag = (aRequest.size > 16) ? SHGFI_LARGEICON : SHGFI_SMALLICON;
+    SHFILEINFOW iconInfo;
+    std::memset(&iconInfo, 0, sizeof(iconInfo));
+    if ((SHGetFileInfoW(widePath.c_str(), attributes, &iconInfo, sizeof(iconInfo), SHGFI_ICON | attributesFlag | sizeFlag) == 0) || (iconInfo.hIcon == nullptr)) {
+        return false;
+    }
+    const bool isConverted = winIconToRgba(iconInfo.hIcon, aoImage);
+    DestroyIcon(iconInfo.hIcon);
+    return isConverted;
+}
+
+bool IGFD::SystemIconProviderWin::typeNameForFile(const SystemIconRequest& aRequest, std::string& aoTypeName) {
+    // the registered type description ("PNG File", "File folder"), without touching the disk
+    const std::wstring widePath = IGFD::Utils::UTF8Decode(aRequest.pathFileName.empty() ? std::string("file") : aRequest.pathFileName);
+    const DWORD attributes      = aRequest.isDirectory ? FILE_ATTRIBUTE_DIRECTORY : FILE_ATTRIBUTE_NORMAL;
+    SHFILEINFOW typeInfo;
+    std::memset(&typeInfo, 0, sizeof(typeInfo));
+    if (SHGetFileInfoW(widePath.c_str(), attributes, &typeInfo, sizeof(typeInfo), SHGFI_TYPENAME | SHGFI_USEFILEATTRIBUTES) == 0) {
+        return false;
+    }
+    aoTypeName = IGFD::Utils::UTF8Encode(std::wstring(typeInfo.szTypeName));
+    return !aoTypeName.empty();
+}
+#endif  // _WIN32
+#endif  // USE_SYSTEM_ICONS
 
 IGFD::PlacesFeature::PlacesFeature() {
 #ifdef USE_PLACES_FEATURE
@@ -3501,6 +3827,22 @@ bool IGFD::PlacesFeature::m_drawPlacesPane(FileDialogInternal& aoFileDialogInter
                             } else {
                                 ImGui::PushID(idx);
                                 std::string place_name = place.name;
+#ifdef USE_SYSTEM_ICONS
+                                // the system icon of the place folder takes the place of the font icon
+                                const float iconSide = ImGui::GetTextLineHeight();
+                                const IGFD::SystemIconCache::SystemIcon* iconPtr = nullptr;
+                                if (!place.path.empty() && ((aoFileDialogInternal.getDialogConfig().flags & ImGuiFileDialogFlags_DisableSystemIcons) == 0)) {
+                                    iconPtr = aoFileDialogInternal.systemIcons.getPathIcon(place.path, static_cast<int32_t>(iconSide), aoFileDialogInternal.gpuTextures);
+                                }
+                                ImVec2 iconMin;
+                                if (iconPtr != nullptr) {
+                                    iconMin = ImGui::GetCursorScreenPos();
+                                    // the selectable keeps the whole width, its label is moved after the icon by blank spaces
+                                    const float spaceWidth = ImMax(ImGui::CalcTextSize(" ").x, 1.0f);
+                                    const auto spaceCount  = static_cast<size_t>(ImCeil((iconSide + ImGui::GetStyle().ItemInnerSpacing.x) / spaceWidth));
+                                    place_name             = std::string(spaceCount, ' ') + place_name;
+                                } else
+#endif  // USE_SYSTEM_ICONS
                                 if (!place.style.icon.empty()) {
                                     place_name = place.style.icon + " " + place_name;
                                 }
@@ -3525,6 +3867,13 @@ bool IGFD::PlacesFeature::m_drawPlacesPane(FileDialogInternal& aoFileDialogInter
                                         res = true;
                                     }
                                 }
+#ifdef USE_SYSTEM_ICONS
+                                if (iconPtr != nullptr) {
+                                    const ImVec2 imageSize = fitInSquare(iconPtr->width, iconPtr->height, iconSide);
+                                    const ImVec2 imageMin  = iconMin + (ImVec2(iconSide, iconSide) - imageSize) * 0.5f;
+                                    ImGui::GetWindowDrawList()->AddImage(iconPtr->textureId, imageMin, imageMin + imageSize);
+                                }
+#endif  // USE_SYSTEM_ICONS
                                 ImGui::PopID();
                                 if (ImGui::IsItemHovered()) {
                                     ImGui::SetTooltip("%s", place.path.c_str());
@@ -4208,6 +4557,9 @@ void IGFD::FileDialog::m_endFrame() {
 }
 void IGFD::FileDialog::m_quitFrame() {
     m_quitThumbnailFrame(m_fileDialogInternal);
+#ifdef USE_SYSTEM_ICONS
+    m_fileDialogInternal.systemIcons.clear(m_fileDialogInternal.gpuTextures);
+#endif  // USE_SYSTEM_ICONS
 }
 
 void IGFD::FileDialog::m_drawHeader() {
@@ -4477,11 +4829,7 @@ void IGFD::FileDialog::m_selectableItem(int aRowIdx, std::shared_ptr<FileInfos> 
     vsnprintf(fdi.variadicBuffer, MAX_FILE_DIALOG_NAME_BUFFER, aFmt, args);
     va_end(args);
 
-    float height = 0.0f;
-    if ((m_fileDialogInternal.displayMode == IGFD_DisplayMode_Thumbnails) && !(m_fileDialogInternal.getDialogConfig().flags & ImGuiFileDialogFlags_DisableThumbnailMode)) {
-        height = static_cast<float>(DisplayModeLadder::IconSize(m_fileDialogInternal.displayMode, m_fileDialogInternal.displayZoom));
-    }
-    if (m_selectable(aRowIdx, fdi.variadicBuffer, aSelected, selectableFlags, ImVec2(-1.0f, height))) {
+    if (m_selectable(aRowIdx, fdi.variadicBuffer, aSelected, selectableFlags, ImVec2(-1.0f, m_getNameRowHeight()))) {
         m_handleItemClick(apInfos);
     }
 }
@@ -4560,6 +4908,49 @@ std::string IGFD::FileDialog::m_getEntryIconText(const std::shared_ptr<FileInfos
     }
     return std::string();
 }
+
+float IGFD::FileDialog::m_getNameRowHeight() const {
+    if ((m_fileDialogInternal.displayMode == IGFD_DisplayMode_Thumbnails) && !(m_fileDialogInternal.getDialogConfig().flags & ImGuiFileDialogFlags_DisableThumbnailMode)) {
+        return static_cast<float>(DisplayModeLadder::IconSize(m_fileDialogInternal.displayMode, m_fileDialogInternal.displayZoom));
+    }
+    return 0.0f;
+}
+
+void IGFD::FileDialog::m_drawNameCell(int aRowIdx, const std::shared_ptr<FileInfos>& apInfos, bool aSelected, const std::string& aLabel) {
+#ifdef USE_SYSTEM_ICONS
+    const float iconSide = ImGui::GetTextLineHeight();
+    const auto* iconPtr  = m_getSystemIcon(apInfos, iconSide);
+    if (iconPtr != nullptr) {
+        // the system icon takes the place of the font icon, left of the name, on the text line (placed like the selectable places its text)
+        const float rowHeight = ImMax(m_getNameRowHeight(), iconSide);
+        const ImVec2 iconMin  = ImGui::GetCursorScreenPos() + ImVec2(0.0f, (rowHeight - iconSide) * ImGui::GetStyle().SelectableTextAlign.y);
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + iconSide + ImGui::GetStyle().ItemInnerSpacing.x);
+        std::string name = apInfos->fileNameExt;
+        if (!apInfos->deviceInfos.empty()) {
+            name += " " + apInfos->deviceInfos;
+        }
+        m_selectableItem(aRowIdx, apInfos, aSelected, "%s", name.c_str());
+        const ImVec2 imageSize = fitInSquare(iconPtr->width, iconPtr->height, iconSide);
+        const ImVec2 imageMin  = iconMin + (ImVec2(iconSide, iconSide) - imageSize) * 0.5f;
+        ImGui::GetWindowDrawList()->AddImage(iconPtr->textureId, imageMin, imageMin + imageSize);
+        return;
+    }
+#endif  // USE_SYSTEM_ICONS
+    m_selectableItem(aRowIdx, apInfos, aSelected, aLabel.c_str());
+}
+
+#ifdef USE_SYSTEM_ICONS
+bool IGFD::FileDialog::m_isSystemIconsEnabled() const {
+    return (m_fileDialogInternal.getDialogConfig().flags & ImGuiFileDialogFlags_DisableSystemIcons) == 0;
+}
+
+const IGFD::SystemIconCache::SystemIcon* IGFD::FileDialog::m_getSystemIcon(const std::shared_ptr<FileInfos>& apInfos, float aSide) {
+    if ((apInfos == nullptr) || !m_isSystemIconsEnabled()) {
+        return nullptr;
+    }
+    return m_fileDialogInternal.systemIcons.getIcon(*apInfos, static_cast<int32_t>(aSide), m_fileDialogInternal.gpuTextures);
+}
+#endif  // USE_SYSTEM_ICONS
 
 void IGFD::FileDialog::m_endFileColorIconStyle(const bool aShowColor, ImFont* apFont) {
     if (apFont) {
@@ -4716,7 +5107,7 @@ void IGFD::FileDialog::m_drawFileListView(ImVec2 aSize) {
                         if (!pInfos->deviceInfos.empty()) {
                             _str += " " + pInfos->deviceInfos;
                         }
-                        m_selectableItem(idx, pInfos, selected, _str.c_str());
+                        m_drawNameCell(idx, pInfos, selected, _str);
                         _rowHovered = ImGui::IsItemHovered();
                         m_displayFileInfosTooltip(idx, column_id, pInfos);
                     }
@@ -4766,11 +5157,6 @@ void IGFD::FileDialog::m_drawFileListView(ImVec2 aSize) {
 }
 
 #ifdef USE_THUMBNAILS
-// the size of an image scaled into a square of aSide px, its ratio kept
-static ImVec2 fitInSquare(int aImageWidth, int aImageHeight, float aSide) {
-    const float scale = aSide / static_cast<float>(ImMax(aImageWidth, aImageHeight));
-    return ImVec2(static_cast<float>(aImageWidth) * scale, static_cast<float>(aImageHeight) * scale);
-}
 
 void IGFD::FileDialog::m_touchThumbnailsAround(int32_t aFirstVisibleIdx, int32_t aLastVisibleIdx, int32_t aMargin) {
     if ((aFirstVisibleIdx < 0) || (aLastVisibleIdx < 0)) {
@@ -4931,7 +5317,7 @@ void IGFD::FileDialog::m_drawThumbnailsListView(ImVec2 aSize) {
                         if (!pInfos->deviceInfos.empty()) {
                             _str += " " + pInfos->deviceInfos;
                         }
-                        m_selectableItem(idx, pInfos, selected, _str.c_str());
+                        m_drawNameCell(idx, pInfos, selected, _str);
                         m_displayFileInfosTooltip(idx, column_id, pInfos);
                     }
                     column_id++;                     // some columns can be hidden, but the id must keep good
@@ -5115,6 +5501,17 @@ void IGFD::FileDialog::m_drawCellsView(ImVec2 aSize) {
                         }
                     }
 #endif  // USE_THUMBNAILS
+#ifdef USE_SYSTEM_ICONS
+                    if (!imageDrawn) {
+                        const auto* iconPtr = m_getSystemIcon(pInfos, iconSize);
+                        if (iconPtr != nullptr) {
+                            const ImVec2 imageSize = fitInSquare(iconPtr->width, iconPtr->height, iconSize);
+                            const ImVec2 imageMin  = iconMin + (ImVec2(iconSize, iconSize) - imageSize) * 0.5f;
+                            drawList->AddImage(iconPtr->textureId, imageMin, imageMin + imageSize);
+                            imageDrawn = true;
+                        }
+                    }
+#endif  // USE_SYSTEM_ICONS
                     if (!imageDrawn) {
                         if (iconSize >= lineHeight) {
                             drawList->AddRect(iconMin, iconMax, frameColor, style.FrameRounding);
@@ -5128,6 +5525,14 @@ void IGFD::FileDialog::m_drawCellsView(ImVec2 aSize) {
 
                     // the text lines : the name, then the metadata in dimmed ink
                     std::string typeText = pInfos->fileType.isDir() ? std::string(displayModeFolderTypeString) : pInfos->fileExtLevels[0];
+#ifdef USE_SYSTEM_ICONS
+                    if (m_isSystemIconsEnabled()) {
+                        std::string systemTypeName;
+                        if (m_fileDialogInternal.systemIcons.getTypeName(*pInfos, systemTypeName)) {
+                            typeText = systemTypeName;
+                        }
+                    }
+#endif  // USE_SYSTEM_ICONS
                     std::string sizeText;
                     if (!pInfos->fileType.isDir()) {
                         sizeText = pInfos->formatedFileSize.first + " " + pInfos->formatedFileSize.second;
@@ -5262,11 +5667,11 @@ uint32_t IGFD::FileDialog::getDisplayZoom() const {
     return m_fileDialogInternal.displayZoom;
 }
 
-#ifdef USE_THUMBNAILS
+#ifdef IGFD_USE_GPU_TEXTURES
 void IGFD::FileDialog::manageGPUTextures() {
     m_fileDialogInternal.gpuTextures.manageGPUTextures();
 }
-#endif  // USE_THUMBNAILS
+#endif  // IGFD_USE_GPU_TEXTURES
 
 bool IGFD::FileDialog::isOpened() const {
     return m_fileDialogInternal.showDialog;
@@ -5807,12 +6212,12 @@ IGFD_C_API bool IGFD_RemovePlace(ImGuiFileDialog* apContextPtr, const char* aGro
 
 #endif
 
-#ifdef USE_THUMBNAILS
+#ifdef IGFD_USE_GPU_TEXTURES
 IGFD_C_API void manageGPUTextures(ImGuiFileDialog* apContextPtr) {
     if (apContextPtr != nullptr) {
         apContextPtr->manageGPUTextures();
     }
 }
-#endif  // USE_THUMBNAILS
+#endif  // IGFD_USE_GPU_TEXTURES
 
 #pragma endregion

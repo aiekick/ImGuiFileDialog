@@ -47,6 +47,16 @@
 // #define thumbnailsMinDisplaySize 32
 // the textures are made by your IGpuProvider : the file defining it and GPU_PROVIDER_OVERRIDE (without it, no image is displayed)
 // #define CUSTOM_GPU_PROVIDER_INCLUDE "OpenGLGpuProvider.hpp"
+
+/////////////////////////////////
+//// SYSTEM ICONS ///////////////
+/////////////////////////////////
+
+// the icons of the system replace the font icons in the file views (the flag ImGuiFileDialogFlags_DisableSystemIcons keeps the font icons)
+// their textures are made by your IGpuProvider (see CUSTOM_GPU_PROVIDER_INCLUDE)
+// #define USE_SYSTEM_ICONS
+// the native provider of the platform is used (windows for now), or yours : the file defining it and SYSTEM_ICON_PROVIDER_OVERRIDE
+// #define CUSTOM_SYSTEM_ICON_PROVIDER_INCLUDE "MySystemIconProvider.hpp"
 // #define tableHeaderFileThumbnailsString "Thumbnails"
 // the display modes combo labels
 // #define displayModeExtraLargeIconsString "Extra large icons"

@@ -36,6 +36,11 @@ if(UNIX)
     target_compile_options(ImGuiFileDialog PUBLIC -Wno-unknown-pragmas)
 endif()
 
+if(WIN32)
+    # the windows system icons (USE_SYSTEM_ICONS) : SHGetFileInfo (shell32), the icon to rgba (gdi32 / user32)
+    target_link_libraries(ImGuiFileDialog PUBLIC shell32 gdi32 user32)
+endif()
+
 # Installation configuration
 if(IGFD_INSTALL)
     include(GNUInstallDirs)
