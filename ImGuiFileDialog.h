@@ -252,11 +252,11 @@ struct IGFD_Thumbnail_Info {
 
 namespace IGFD {
 
-template <typename T>
+template <typename TElement>
 class SearchableVector {
 private:
-    std::unordered_map<T, size_t> m_dico;
-    std::vector<T> m_array;
+    std::unordered_map<TElement, size_t> m_dico;
+    std::vector<TElement> m_array;
 
 public:
     void clear() {
@@ -269,26 +269,26 @@ public:
     size_t size() const {
         return m_array.size();
     }
-    T& operator[](const size_t& aIdx) {
+    TElement& operator[](const size_t& aIdx) {
         return m_array[aIdx];
     }
-    T& at(const size_t& aIdx) {
+    TElement& at(const size_t& aIdx) {
         return m_array.at(aIdx);
     }
-    typename std::vector<T>::iterator begin() {
+    typename std::vector<TElement>::iterator begin() {
         return m_array.begin();
     }
-    typename std::vector<T>::const_iterator begin() const {
+    typename std::vector<TElement>::const_iterator begin() const {
         return m_array.begin();
     }
-    typename std::vector<T>::iterator end() {
+    typename std::vector<TElement>::iterator end() {
         return m_array.end();
     }
-    typename std::vector<T>::const_iterator end() const {
+    typename std::vector<TElement>::const_iterator end() const {
         return m_array.end();
     }
 
-    bool tryAdd(T aKey) {
+    bool tryAdd(TElement aKey) {
         if (!exist(aKey)) {
             m_dico[aKey] = m_array.size();
             m_array.push_back(aKey);
@@ -297,7 +297,7 @@ public:
         return false;
     }
 
-    bool trySetExisting(T aKey) {
+    bool trySetExisting(TElement aKey) {
         if (exist(aKey)) {
             auto row     = m_dico.at(aKey);
             m_array[row] = aKey;
@@ -339,13 +339,13 @@ public:
     static size_t GetCharCountInString(const std::string& aString, const char& aChar);
     static size_t GetLastCharPosWithMinCharCount(const std::string& aString, const char& aChar, const size_t& aMinCharCount);
     static std::string GetPathSeparator();                                                                              // return the slash for any OS ( \\ win, / unix)
-    static std::string RoundNumber(double aValue, int n);                                                               // custom rounding number
+    static std::string RoundNumber(double aValue, int aDecimals);                                                               // custom rounding number
     static std::pair<std::string, std::string> FormatFileSize(size_t aByteSize);                                        // format file size field. return pair(number, unit)
     static bool NaturalCompare(const std::string& aA, const std::string& aB, bool aInsensitiveCase, bool aDescending);  // natural sorting
 
 private:
-    static bool m_isAValidCharExt(const char& c);
-    static bool m_isAValidCharSuffix(const char& c);
+    static bool m_isAValidCharExt(const char& aChar);
+    static bool m_isAValidCharSuffix(const char& aChar);
     static bool m_extractNumFromStringAtPos(const std::string& aStr, size_t& aoPos, double& aoNum);
 };
 
