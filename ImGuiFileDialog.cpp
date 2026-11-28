@@ -635,7 +635,7 @@ public:
     void getFileDateAndSize(const std::string& aFilePathName, const IGFD::FileType& aFileType, std::string& aoDate, size_t& aoSize) override {
         namespace fs = std::filesystem;
         try {
-            fs::path fpath(aFilePathName);
+            const auto fpath = stringToPath(aFilePathName);  // an utf8 string, as everywhere else in this file system
             // date
             size_t len{};
             const auto lastWriteTime = fs::last_write_time(fpath);
