@@ -386,9 +386,9 @@ private:
 public:
     std::string title;                                // displayed filter.can be different than rela filter
     SearchableVector<std::string> filters;            // filters
-    SearchableVector<std::string> filters_optimized;  // optimized filters for case insensitive search
-    std::vector<std::regex> filters_regex;            // collection of regex filter type
-    size_t count_dots = 0U;                           // the max count dot the max per filter of all filters
+    SearchableVector<std::string> filtersOptimized;  // optimized filters for case insensitive search
+    std::vector<std::regex> filtersRegex;            // collection of regex filter type
+    size_t countDots = 0U;                           // the max count dot the max per filter of all filters
 
 public:
     void clear();                                                                        // clear the datas
@@ -412,8 +412,8 @@ private:
     FilterInfos m_selectedFilter;
 
 public:
-    std::string dLGFilters;
-    std::string dLGdefaultExt;
+    std::string dialogFilters;
+    std::string dialogDefaultExt;
 
 public:
     const FilterInfos& getSelectedFilter() const;
@@ -478,16 +478,16 @@ public:
     // extention of the file, the array is the levels of ext, by ex : .a.b.c, will be save in {.a.b.c, .b.c, .c}
     // 10 level max are sufficient i guess. the others levels will be checked if countExtDot > 1
     std::array<std::string, EXT_MAX_LEVEL> fileExtLevels;
-    std::array<std::string, EXT_MAX_LEVEL> fileExtLevels_optimized;  // optimized for search => insensitivecase
+    std::array<std::string, EXT_MAX_LEVEL> fileExtLevelsOptimized;  // optimized for search => insensitivecase
     // same for file name, can be sued in userFileAttributesFun
     std::array<std::string, EXT_MAX_LEVEL> fileNameLevels;
-    std::array<std::string, EXT_MAX_LEVEL> fileNameLevels_optimized;  // optimized for search => insensitivecase
+    std::array<std::string, EXT_MAX_LEVEL> fileNameLevelsOptimized;  // optimized for search => insensitivecase
     size_t countExtDot = 0U;                                          // count dots in file extention. this count will give the levels in fileExtLevels
     FileType fileType;                                                // fileType
     std::string filePath;                                             // path of the file
     std::string fileName;                                             // file name only
     std::string fileNameExt;                                          // filename of the file (file name + extention) (but no path)
-    std::string fileNameExt_optimized;                                // optimized for search => insensitivecase
+    std::string fileNameExtOptimized;                                // optimized for search => insensitivecase
     std::string deviceInfos;                                          // quick infos to display after name for devices
     std::string tooltipMessage;                                       // message to display on the tooltip, is not empty
     int32_t tooltipColumn = -1;                                       // the tooltip will appears only when the mouse is over the tooltipColumn if > -1
@@ -500,7 +500,7 @@ public:
 #endif                                  // USE_THUMBNAILS
 
 public:
-    bool searchForTag(const std::string& aTag) const;  // will search a tag in fileNameExt and fileNameExt_optimized
+    bool searchForTag(const std::string& aTag) const;  // will search a tag in fileNameExt and fileNameExtOptimized
     bool searchForExt(const std::string& aExt, const bool aIsCaseInsensitive,
                       const size_t& aMaxLevel = EXT_MAX_LEVEL) const;  // will check the fileExtLevels levels for aExt, until aMaxLevel
     bool searchForExts(const std::string& aComaSepExts, const bool aIsCaseInsensitive,
@@ -582,10 +582,9 @@ public:
     SortingFieldEnum sortingField = SortingFieldEnum::FIELD_FILENAME;  // detail view sorting column
     bool showDevices              = false;                             // devices are shown (only on os windows)
 
-    std::string dLGpath;                  // base path set by user when OpenDialog was called
-    std::string dLGDefaultFileName;       // base default file path name set by user when OpenDialog was called
-    size_t dLGcountSelectionMax = 1U;     // 0 for infinite				// base max selection count set by user when OpenDialog was called
-    bool dLGDirectoryMode       = false;  // is directory mode (defiend like : dLGDirectoryMode = (filters.empty()))
+    std::string dialogPath;                  // base path set by user when OpenDialog was called
+    std::string dialogDefaultFileName;       // base default file path name set by user when OpenDialog was called
+    bool dialogDirectoryMode       = false;  // is directory mode (defiend like : dialogDirectoryMode = (filters.empty()))
 
     std::string fsRoot;
 
@@ -697,8 +696,8 @@ public:
     bool isOk                 = false;         // is dialog ok button click
     bool fileInputIsActive    = false;         // when input text for file or directory is active
     bool fileListViewIsActive = false;         // when list view is active
-    std::string dLGkey;                        // the dialog key
-    std::string dLGtitle;                      // the dialog title
+    std::string dialogKey;                        // the dialog key
+    std::string dialogTitle;                      // the dialog title
     bool needToExitDialog  = false;            // we need to exit the dialog
     bool useCustomLocale = false;            // custom user locale
     int localeCategory     = LC_ALL;           // locale category to use

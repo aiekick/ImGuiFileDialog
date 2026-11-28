@@ -1238,8 +1238,8 @@ void IGFD::FilterInfos::addFilter(const std::string& aFilter, const bool aIsRege
 void IGFD::FilterInfos::addCollectionFilter(const std::string& aFilter, const bool aIsRegex) {
     if (!aIsRegex) {
         auto _count_dots = Utils::GetCharCountInString(aFilter, '.');
-        if (_count_dots > IGFD::FilterInfos::count_dots) {
-            IGFD::FilterInfos::count_dots = _count_dots;
+        if (_count_dots > IGFD::FilterInfos::countDots) {
+            IGFD::FilterInfos::countDots = _count_dots;
         }
         if (aFilter.find('*') != std::string::npos) {
             const auto& regex_string = TransformAsteriskBasedFilterToRegex(aFilter);
@@ -1247,12 +1247,12 @@ void IGFD::FilterInfos::addCollectionFilter(const std::string& aFilter, const bo
             return;
         }
         filters.tryAdd(aFilter);
-        filters_optimized.tryAdd(Utils::LowerCaseString(aFilter));
+        filtersOptimized.tryAdd(Utils::LowerCaseString(aFilter));
     } else {
         try {
             auto rx = std::regex(aFilter);
             filters.tryAdd(aFilter);
-            filters_regex.emplace_back(rx);
+            filtersRegex.emplace_back(rx);
         } catch (std::exception& e) {
             const std::string msg = "IGFD : The regex \"" + aFilter + "\" parsing was failed with msg : " + e.what();
             throw IGFDException(msg.c_str());
@@ -1263,8 +1263,8 @@ void IGFD::FilterInfos::addCollectionFilter(const std::string& aFilter, const bo
 void IGFD::FilterInfos::clear() {
     title.clear();
     filters.clear();
-    filters_optimized.clear();
-    filters_regex.clear();
+    filtersOptimized.clear();
+    filtersRegex.clear();
 }
 
 bool IGFD::FilterInfos::empty() const {
@@ -1280,7 +1280,7 @@ const std::string& IGFD::FilterInfos::getFirstFilter() const {
 
 bool IGFD::FilterInfos::exist(const FileInfos& aFileInfos, bool aIsCaseInsensitive) const {
     for (const auto& filter : filters) {
-        if (aFileInfos.searchForExt(filter, aIsCaseInsensitive, count_dots)) {
+        if (aFileInfos.searchForExt(filter, aIsCaseInsensitive, countDots)) {
             return true;
         }
     }
@@ -1288,7 +1288,7 @@ bool IGFD::FilterInfos::exist(const FileInfos& aFileInfos, bool aIsCaseInsensiti
 }
 
 bool IGFD::FilterInfos::regexExist(const std::string& aFilter) const {
-    for (const auto& regex : filters_regex) {
+    for (const auto& regex : filtersRegex) {
         if (std::regex_search(aFilter, regex)) {
             return true;
         }
@@ -1322,12 +1322,12 @@ void IGFD::FilterManager::parseFilters(const char* aFilters) {
     m_parsedFilters.clear();
 
     if (aFilters) {
-        dLGFilters = aFilters;  // file mode
+        dialogFilters = aFilters;  // file mode
     } else {
-        dLGFilters.clear();  // directory mode
+        dialogFilters.clear();  // directory mode
     }
 
-    if (!dLGFilters.empty()) {
+    if (!dialogFilters.empty()) {
         /* Rules
         0) a filter must have 2 chars mini and the first must be a .
         1) a regex must be in (( and ))
@@ -1348,7 +1348,7 @@ void IGFD::FilterManager::parseFilters(const char* aFilters) {
         std::string filter_name;
 
         char last_char = 0;
-        for (char c : dLGFilters) {
+        for (char c : dialogFilters) {
             if (c == '{') {
                 if (regex_started) {
                     word += c;
@@ -1644,7 +1644,7 @@ void IGFD::FilterManager::clearFilesStyle() {
 }
 
 bool IGFD::FilterManager::isCoveredByFilters(const FileInfos& aFileInfos, bool aIsCaseInsensitive) const {
-    if (!dLGFilters.empty() && !m_selectedFilter.empty()) {
+    if (!dialogFilters.empty() && !m_selectedFilter.empty()) {
         return (m_selectedFilter.exist(aFileInfos, aIsCaseInsensitive) || m_selectedFilter.regexExist(aFileInfos.fileNameExt));
     }
 
@@ -1661,7 +1661,7 @@ float IGFD::FilterManager::getFilterComboBoxWidth() const {
 }
 
 bool IGFD::FilterManager::drawFilterComboBox(FileDialogInternal& aoFileDialogInternal) {
-    if (!dLGFilters.empty()) {
+    if (!dialogFilters.empty()) {
         ImGui::SameLine();
         bool needToApllyNewFilter = false;
         ImGui::PushItemWidth(getFilterComboBoxWidth());
@@ -1710,7 +1710,7 @@ std::string IGFD::FilterManager::replaceExtentionWithCurrentFilterIfNeeded(const
                 }
                 case IGFD_ResultMode_OverwriteFileExt: {
                     const auto& count_dots = Utils::GetCharCountInString(aFileName, '.');
-                    const auto& min_dots   = ImMin<size_t>(count_dots, m_selectedFilter.count_dots);
+                    const auto& min_dots   = ImMin<size_t>(count_dots, m_selectedFilter.countDots);
                     const auto& lp         = Utils::GetLastCharPosWithMinCharCount(aFileName, '.', min_dots);
                     if (lp != std::string::npos) {  // there is a user extention
                         const auto& file_name_without_user_ext = aFileName.substr(0, lp);
@@ -1722,7 +1722,7 @@ std::string IGFD::FilterManager::replaceExtentionWithCurrentFilterIfNeeded(const
                 }
                 case IGFD_ResultMode_AddIfNoFileExt: {
                     const auto& count_dots = Utils::GetCharCountInString(aFileName, '.');
-                    const auto& min_dots   = ImMin<size_t>(count_dots, m_selectedFilter.count_dots);
+                    const auto& min_dots   = ImMin<size_t>(count_dots, m_selectedFilter.countDots);
                     const auto& lp         = Utils::GetLastCharPosWithMinCharCount(aFileName, '.', min_dots);
                     if (lp == std::string::npos ||        // there is no user extention
                         lp == (aFileName.size() - 1U)) {  // or this pos is also the last char => considered like no user extention
@@ -1791,8 +1791,8 @@ std::shared_ptr<IGFD::FileInfos> IGFD::FileInfos::Create() {
 
 bool IGFD::FileInfos::searchForTag(const std::string& aTag) const {
     if (!aTag.empty()) {
-        if (fileNameExt_optimized == "..") return true;
-        return fileNameExt_optimized.find(aTag) != std::string::npos ||  // first try without case and accents
+        if (fileNameExtOptimized == "..") return true;
+        return fileNameExtOptimized.find(aTag) != std::string::npos ||  // first try without case and accents
                fileNameExt.find(aTag) != std::string::npos;              // second if searched with case and accents
     }
 
@@ -1803,7 +1803,7 @@ bool IGFD::FileInfos::searchForTag(const std::string& aTag) const {
 bool IGFD::FileInfos::searchForExt(const std::string& aExt, const bool aIsCaseInsensitive, const size_t& aMaxLevel) const {
     if (!aExt.empty()) {
         const auto& ext_to_check = aIsCaseInsensitive ? Utils::LowerCaseString(aExt) : aExt;
-        const auto& ext_levels   = aIsCaseInsensitive ? fileExtLevels_optimized : fileExtLevels;
+        const auto& ext_levels   = aIsCaseInsensitive ? fileExtLevelsOptimized : fileExtLevels;
         if (aMaxLevel >= 1 && countExtDot >= aMaxLevel) {
             for (const auto& ext : ext_levels) {
                 if (!ext.empty() && ext == ext_to_check) {
@@ -1847,7 +1847,7 @@ bool IGFD::FileInfos::finalizeFileTypeParsing(const size_t& aMaxDotToExtract) {
             fileNameLevels[lvl]          = fileNameExt.substr(0, lpt);
             fileNameLevels[lvl]          = Utils::LowerCaseString(fileNameLevels[lvl]);
             fileExtLevels[lvl]           = fileNameExt.substr(lpt);
-            fileExtLevels_optimized[lvl] = Utils::LowerCaseString(fileExtLevels[lvl]);
+            fileExtLevelsOptimized[lvl] = Utils::LowerCaseString(fileExtLevels[lvl]);
             if (countExtDot > 1U) {  // multi layer ext
                 auto count = countExtDot;
                 while (count > 0 && lpt != std::string::npos && lvl < fileExtLevels.size()) {
@@ -1859,7 +1859,7 @@ bool IGFD::FileInfos::finalizeFileTypeParsing(const size_t& aMaxDotToExtract) {
                             fileNameLevels[lvl]          = fileNameExt.substr(0, lpt);
                             fileNameLevels[lvl]          = Utils::LowerCaseString(fileNameLevels[lvl]);
                             fileExtLevels[lvl]           = fileNameExt.substr(lpt);
-                            fileExtLevels_optimized[lvl] = Utils::LowerCaseString(fileExtLevels[lvl]);
+                            fileExtLevelsOptimized[lvl] = Utils::LowerCaseString(fileExtLevels[lvl]);
                         }
                     }
                 }
@@ -1886,10 +1886,10 @@ void IGFD::FileManager::openCurrentPath(const FileDialogInternal& aFileDialogInt
     showDevices = false;
     clearComposer();
     clearFileLists();
-    if (dLGDirectoryMode) {  // directory mode
+    if (dialogDirectoryMode) {  // directory mode
         setDefaultFileName(".");
     } else {
-        setDefaultFileName(dLGDefaultFileName);
+        setDefaultFileName(dialogDefaultFileName);
     }
     scanDir(aFileDialogInternal, getCurrentPath());
 }
@@ -2068,20 +2068,20 @@ void IGFD::FileManager::m_addFile(const FileDialogInternal& aFileDialogInternal,
 
     pInfos->filePath              = aPath;
     pInfos->fileNameExt           = aFileName;
-    pInfos->fileNameExt_optimized = Utils::LowerCaseString(pInfos->fileNameExt);
+    pInfos->fileNameExtOptimized = Utils::LowerCaseString(pInfos->fileNameExt);
     pInfos->fileType              = aFileType;
 
-    if (pInfos->fileNameExt.empty() || (pInfos->fileNameExt == "." && !aFileDialogInternal.filterManager.dLGFilters.empty())) {  // filename empty or filename is the current dir '.' //-V807
+    if (pInfos->fileNameExt.empty() || (pInfos->fileNameExt == "." && !aFileDialogInternal.filterManager.dialogFilters.empty())) {  // filename empty or filename is the current dir '.' //-V807
         return;
     }
 
     if (pInfos->fileNameExt != ".." && (aFileDialogInternal.getDialogConfig().flags & ImGuiFileDialogFlags_DontShowHiddenFiles) && pInfos->fileNameExt[0] == '.') {  // dont show hidden files
-        if (!aFileDialogInternal.filterManager.dLGFilters.empty() || (aFileDialogInternal.filterManager.dLGFilters.empty() && pInfos->fileNameExt != ".")) {            // except "." if in directory mode //-V728
+        if (!aFileDialogInternal.filterManager.dialogFilters.empty() || (aFileDialogInternal.filterManager.dialogFilters.empty() && pInfos->fileNameExt != ".")) {            // except "." if in directory mode //-V728
             return;
         }
     }
 
-    if (pInfos->finalizeFileTypeParsing(aFileDialogInternal.filterManager.getSelectedFilter().count_dots)) {
+    if (pInfos->finalizeFileTypeParsing(aFileDialogInternal.filterManager.getSelectedFilter().countDots)) {
         if (!aFileDialogInternal.filterManager.isCoveredByFilters(*pInfos.get(),  //
                                                                   (aFileDialogInternal.getDialogConfig().flags & ImGuiFileDialogFlags_CaseInsensitiveExtentionFiltering) != 0)) {
             return;
@@ -2104,15 +2104,15 @@ void IGFD::FileManager::m_addPath(const FileDialogInternal& aFileDialogInternal,
 
     pInfos->filePath              = aPath;
     pInfos->fileNameExt           = aFileName;
-    pInfos->fileNameExt_optimized = Utils::LowerCaseString(pInfos->fileNameExt);
+    pInfos->fileNameExtOptimized = Utils::LowerCaseString(pInfos->fileNameExt);
     pInfos->fileType              = aFileType;
 
-    if (pInfos->fileNameExt.empty() || (pInfos->fileNameExt == "." && !aFileDialogInternal.filterManager.dLGFilters.empty())) {  // filename empty or filename is the current dir '.' //-V807
+    if (pInfos->fileNameExt.empty() || (pInfos->fileNameExt == "." && !aFileDialogInternal.filterManager.dialogFilters.empty())) {  // filename empty or filename is the current dir '.' //-V807
         return;
     }
 
     if (pInfos->fileNameExt != ".." && (aFileDialogInternal.getDialogConfig().flags & ImGuiFileDialogFlags_DontShowHiddenFiles) && pInfos->fileNameExt[0] == '.') {  // dont show hidden files
-        if (!aFileDialogInternal.filterManager.dLGFilters.empty() || (aFileDialogInternal.filterManager.dLGFilters.empty() && pInfos->fileNameExt != ".")) {            // except "." if in directory mode //-V728
+        if (!aFileDialogInternal.filterManager.dialogFilters.empty() || (aFileDialogInternal.filterManager.dialogFilters.empty() && pInfos->fileNameExt != ".")) {            // except "." if in directory mode //-V728
             return;
         }
     }
@@ -2188,7 +2188,7 @@ bool IGFD::FileManager::getDevices() {
         for (const auto& drive : devices) {
             auto pInfo                   = FileInfos::Create();
             pInfo->fileNameExt           = drive.first;
-            pInfo->fileNameExt_optimized = Utils::LowerCaseString(drive.first);
+            pInfo->fileNameExtOptimized = Utils::LowerCaseString(drive.first);
             pInfo->deviceInfos           = drive.second;
             pInfo->fileType.setContent(FileType::ContentType::Directory);
             if (!pInfo->fileNameExt.empty()) {
@@ -2284,7 +2284,7 @@ void IGFD::FileManager::m_applyFilteringOnFileList(const FileDialogInternal& aFi
         bool show = true;
         if (!file->searchForTag(aFileDialogInternal.searchManager.searchTag))  // if search tag
             show = false;
-        if (dLGDirectoryMode && !file->fileType.isDir()) show = false;
+        if (dialogDirectoryMode && !file->fileType.isDir()) show = false;
         if (show) aoFileInfosFilteredList.push_back(file);
     }
 }
@@ -2461,7 +2461,7 @@ void IGFD::FileManager::setCurrentPath(const std::string& aCurrentPath) {
 }
 
 void IGFD::FileManager::setDefaultFileName(const std::string& aFileName) {
-    dLGDefaultFileName = aFileName;
+    dialogDefaultFileName = aFileName;
     IGFD::Utils::SetBuffer(fileNameBuffer, MAX_FILE_DIALOG_NAME_BUFFER, aFileName);
 }
 
@@ -2521,15 +2521,17 @@ void IGFD::FileManager::selectOrDeselectFileName(const FileDialogInternal& aFile
         return;
     }
 
+    const auto countSelectionMax = static_cast<size_t>(aFileDialogInternal.getDialogConfig().countSelectionMax);  // 0 for infinite
+
     if (ImGui::IsKeyDown(ImGuiMod_Ctrl)) {
-        if (dLGcountSelectionMax == 0) {                                                       // infinite selection
+        if (countSelectionMax == 0) {                                                       // infinite selection
             if (m_selectedFileNames.find(apInfos->fileNameExt) == m_selectedFileNames.end()) {  // not found +> add
                 m_addFileNameInSelection(apInfos->fileNameExt, true);
             } else {  // found +> remove
                 m_removeFileNameInSelection(apInfos->fileNameExt);
             }
         } else {  // selection limited by size
-            if (m_selectedFileNames.size() < dLGcountSelectionMax) {
+            if (m_selectedFileNames.size() < countSelectionMax) {
                 if (m_selectedFileNames.find(apInfos->fileNameExt) == m_selectedFileNames.end()) {  // not found +> add
                     m_addFileNameInSelection(apInfos->fileNameExt, true);
                 } else {  // found +> remove
@@ -2538,7 +2540,7 @@ void IGFD::FileManager::selectOrDeselectFileName(const FileDialogInternal& aFile
             }
         }
     } else if (ImGui::IsKeyDown(ImGuiMod_Shift)) {
-        if (dLGcountSelectionMax != 1) {
+        if (countSelectionMax != 1) {
             m_selectedFileNames.clear();
             // we will iterate filelist and get the last selection after the start selection
             bool startMultiSelection     = false;
@@ -2555,10 +2557,10 @@ void IGFD::FileManager::selectOrDeselectFileName(const FileDialogInternal& aFile
                         startMultiSelection = true;
                         m_addFileNameInSelection(m_lastSelectedFileName, false);
                     } else if (startMultiSelection) {
-                        if (dLGcountSelectionMax == 0) {  // infinite selection
+                        if (countSelectionMax == 0) {  // infinite selection
                             m_addFileNameInSelection(file->fileNameExt, false);
                         } else {  // selection limited by size
-                            if (m_selectedFileNames.size() < dLGcountSelectionMax) {
+                            if (m_selectedFileNames.size() < countSelectionMax) {
                                 m_addFileNameInSelection(file->fileNameExt, false);
                             } else {
                                 startMultiSelection = false;
@@ -2737,7 +2739,7 @@ void IGFD::FileManager::m_setCurrentPath(std::vector<std::string>::iterator aPat
 }
 
 std::string IGFD::FileManager::getResultingPath() {
-    if (dLGDirectoryMode && m_selectedFileNames.size() == 1) {  // if directory mode with selection 1
+    if (dialogDirectoryMode && m_selectedFileNames.size() == 1) {  // if directory mode with selection 1
         std::string selectedDirectory = fileNameBuffer;
         std::string path              = m_currentPath;
         if (!selectedDirectory.empty() && selectedDirectory != ".") {
@@ -2749,7 +2751,7 @@ std::string IGFD::FileManager::getResultingPath() {
 }
 
 std::string IGFD::FileManager::getResultingFileName(FileDialogInternal& aoFileDialogInternal, IGFD_ResultMode aFlag) {
-    if (!dLGDirectoryMode) {  // if not directory mode
+    if (!dialogDirectoryMode) {  // if not directory mode
         const auto& filename = std::string(fileNameBuffer);
         return aoFileDialogInternal.filterManager.replaceExtentionWithCurrentFilterIfNeeded(filename, aFlag);
     }
@@ -2757,7 +2759,7 @@ std::string IGFD::FileManager::getResultingFileName(FileDialogInternal& aoFileDi
 }
 
 std::string IGFD::FileManager::getResultingFilePathName(FileDialogInternal& aoFileDialogInternal, IGFD_ResultMode aFlag) {
-    if (!dLGDirectoryMode) {  // if not directory mode
+    if (!dialogDirectoryMode) {  // if not directory mode
         auto result                = getResultingPath();
         const auto& file_path_name = getResultingFileName(aoFileDialogInternal, aFlag);
         if (!file_path_name.empty()) {
@@ -2796,7 +2798,7 @@ std::map<std::string, std::string> IGFD::FileManager::getResultingSelection(File
             res[selectedFileName] = result;
         }
     } else {                                                     // opened directory with no selection
-        if (aoFileDialogInternal.fileManager.dLGDirectoryMode) {  // directory mode
+        if (aoFileDialogInternal.fileManager.dialogDirectoryMode) {  // directory mode
             res["."] = result_path;
         }
     }
@@ -2865,8 +2867,8 @@ void IGFD::FileDialogInternal::resetForNewDialog() {
 void IGFD::FileDialogInternal::configureDialog(const std::string& aKey, const std::string& aTitle, const char* aFilters, const FileDialogConfig& aConfig) {
     m_dialogConfig = aConfig;
     resetForNewDialog();
-    dLGkey   = aKey;
-    dLGtitle = aTitle;
+    dialogKey   = aKey;
+    dialogTitle = aTitle;
 
     // treatment
     if (m_dialogConfig.sidePane == nullptr) {
@@ -2875,32 +2877,30 @@ void IGFD::FileDialogInternal::configureDialog(const std::string& aKey, const st
 
     if (m_dialogConfig.filePathName.empty()) {
         if (m_dialogConfig.path.empty()) {
-            fileManager.dLGpath = fileManager.getCurrentPath();
+            fileManager.dialogPath = fileManager.getCurrentPath();
         } else {
-            fileManager.dLGpath = m_dialogConfig.path;
+            fileManager.dialogPath = m_dialogConfig.path;
         }
         fileManager.setCurrentPath(m_dialogConfig.path);
-        fileManager.dLGcountSelectionMax = (size_t)m_dialogConfig.countSelectionMax;
         fileManager.setDefaultFileName(m_dialogConfig.fileName);
     } else {
         auto ps = fileManager.getFileSystemInstance()->parsePathFileName(m_dialogConfig.filePathName);
         if (ps.isOk) {
-            fileManager.dLGpath = ps.path;
+            fileManager.dialogPath = ps.path;
             fileManager.setDefaultFileName(ps.name);
-            filterManager.dLGdefaultExt = "." + ps.ext;
+            filterManager.dialogDefaultExt = "." + ps.ext;
         } else {
-            fileManager.dLGpath = fileManager.getCurrentPath();
+            fileManager.dialogPath = fileManager.getCurrentPath();
             fileManager.setDefaultFileName("");
-            filterManager.dLGdefaultExt.clear();
+            filterManager.dialogDefaultExt.clear();
         }
     }
 
-    filterManager.dLGdefaultExt.clear();
+    filterManager.dialogDefaultExt.clear();
     filterManager.parseFilters(aFilters);
-    filterManager.setSelectedFilterWithExt(filterManager.dLGdefaultExt);
-    fileManager.setCurrentPath(fileManager.dLGpath);
-    fileManager.dLGDirectoryMode     = (aFilters == nullptr);
-    fileManager.dLGcountSelectionMax = m_dialogConfig.countSelectionMax;  //-V101
+    filterManager.setSelectedFilterWithExt(filterManager.dialogDefaultExt);
+    fileManager.setCurrentPath(fileManager.dialogPath);
+    fileManager.dialogDirectoryMode     = (aFilters == nullptr);
     fileManager.clearAll();
     showDialog = true;
 }
@@ -3409,7 +3409,7 @@ bool IGFD::KeyExplorerFeature::m_locateItemLoop(FileDialogInternal& aoFileDialog
         for (size_t i = m_locateFileByInputCharLastFileIdx; i < countFiles; i++) {
             auto nfo = fdi.getFilteredFileAt(i);
             if (nfo.use_count()) {
-                if (nfo->fileNameExt_optimized[0] == aC ||  // lower case search //-V522
+                if (nfo->fileNameExtOptimized[0] == aC ||  // lower case search //-V522
                     nfo->fileNameExt[0] == aC)              // maybe upper case search
                 {
                     // float p = ((float)i) * ImGui::GetTextLineHeightWithSpacing();
@@ -3423,7 +3423,7 @@ bool IGFD::KeyExplorerFeature::m_locateItemLoop(FileDialogInternal& aoFileDialog
                     if (pInfos.use_count()) {
                         if (pInfos->fileType.isDir())  //-V522
                         {
-                            if (fdi.dLGDirectoryMode)  // directory chooser
+                            if (fdi.dialogDirectoryMode)  // directory chooser
                             {
                                 fdi.selectFileName(pInfos);
                             }
@@ -3539,7 +3539,7 @@ void IGFD::KeyExplorerFeature::m_exploreWithkeys(FileDialogInternal& aoFileDialo
                 if (pInfos.use_count()) {
                     if (pInfos->fileType.isDir())  //-V522
                     {
-                        if (!fdi.dLGDirectoryMode || enterInDirectory) {
+                        if (!fdi.dialogDirectoryMode || enterInDirectory) {
                             if (enterInDirectory) {
                                 if (fdi.selectDirectory(pInfos)) {
                                     // changement de repertoire
@@ -3823,7 +3823,7 @@ void IGFD::FileDialog::openDialog(const std::string& aKey, const std::string& aT
 bool IGFD::FileDialog::display(const std::string& aKey, ImGuiWindowFlags aFlags, ImVec2 aMinSize, ImVec2 aMaxSize) {
     bool res = false;
 
-    if (m_fileDialogInternal.showDialog && m_fileDialogInternal.dLGkey == aKey) {
+    if (m_fileDialogInternal.showDialog && m_fileDialogInternal.dialogKey == aKey) {
         if (m_fileDialogInternal.useCustomLocale) setlocale(m_fileDialogInternal.localeCategory, m_fileDialogInternal.localeBegin.c_str());
 
         auto& fdFile   = m_fileDialogInternal.fileManager;
@@ -3837,7 +3837,7 @@ bool IGFD::FileDialog::display(const std::string& aKey, ImGuiWindowFlags aFlags,
         m_fileDialogInternal.lastImGuiFrameCount = g.FrameCount;  // mark this instance as used this frame
 
         m_currentDisplayedFlags = aFlags;
-        std::string name        = m_fileDialogInternal.dLGtitle + "##" + m_fileDialogInternal.dLGkey;
+        std::string name        = m_fileDialogInternal.dialogTitle + "##" + m_fileDialogInternal.dialogKey;
         if (m_fileDialogInternal.name != name) {
             fdFile.clearComposer();
             fdFile.clearFileLists();
@@ -3885,22 +3885,22 @@ bool IGFD::FileDialog::display(const std::string& aKey, ImGuiWindowFlags aFlags,
 
             if (ImGui::BeginChild("childContent", frameSize, false, m_currentDisplayedFlags | ImGuiWindowFlags_NoScrollbar)) {
                 m_fileDialogInternal.name = name;  //-V820
-                if (fdFile.dLGpath.empty()) {
-                    fdFile.dLGpath = ".";  // defaut path is '.'
+                if (fdFile.dialogPath.empty()) {
+                    fdFile.dialogPath = ".";  // defaut path is '.'
                 }
                 fdFilter.setDefaultFilterIfNotDefined();
 
                 // init list of files
                 if (fdFile.isFileListEmpty() && !fdFile.showDevices) {
-                    if (fdFile.dLGpath != ".")                                                      // Removes extension seperator in filename if we don't check
-                        IGFD::Utils::ReplaceString(fdFile.dLGDefaultFileName, fdFile.dLGpath, "");  // local path
+                    if (fdFile.dialogPath != ".")                                                      // Removes extension seperator in filename if we don't check
+                        IGFD::Utils::ReplaceString(fdFile.dialogDefaultFileName, fdFile.dialogPath, "");  // local path
 
-                    if (!fdFile.dLGDefaultFileName.empty()) {
-                        fdFile.setDefaultFileName(fdFile.dLGDefaultFileName);
-                        fdFilter.setSelectedFilterWithExt(fdFilter.dLGdefaultExt);
-                    } else if (fdFile.dLGDirectoryMode)  // directory mode
+                    if (!fdFile.dialogDefaultFileName.empty()) {
+                        fdFile.setDefaultFileName(fdFile.dialogDefaultFileName);
+                        fdFilter.setSelectedFilterWithExt(fdFilter.dialogDefaultExt);
+                    } else if (fdFile.dialogDirectoryMode)  // directory mode
                         fdFile.setDefaultFileName(".");
-                    fdFile.scanDir(m_fileDialogInternal, fdFile.dLGpath);
+                    fdFile.scanDir(m_fileDialogInternal, fdFile.dialogPath);
                 }
 
                 // draw dialog parts
@@ -4153,7 +4153,7 @@ bool IGFD::FileDialog::m_drawFooter() {
 
     float posY = ImGui::GetCursorPos().y;  // height of last bar calc
     ImGui::AlignTextToFramePadding();
-    if (!fdFile.dLGDirectoryMode)
+    if (!fdFile.dialogDirectoryMode)
         ImGui::Text(fileNameString);
     else  // directory chooser
         ImGui::Text(dirNameString);
@@ -4161,7 +4161,7 @@ bool IGFD::FileDialog::m_drawFooter() {
 
     // Input file fields
     float width = ImGui::GetContentRegionAvail().x;
-    if (!fdFile.dLGDirectoryMode) {
+    if (!fdFile.dialogDirectoryMode) {
         ImGuiContext& g = *GImGui;
         width -= m_fileDialogInternal.filterManager.getFilterComboBoxWidth() + g.Style.ItemSpacing.x;
     }
@@ -4225,7 +4225,7 @@ void IGFD::FileDialog::m_selectableItem(int aRowIdx, std::shared_ptr<FileInfos> 
                 // little fix for get back the mouse behavior in nav system
                 if (ImGui::IsMouseDoubleClicked(0)) {  // 0 -> left mouse button double click
                     fdi.pathClicked = fdi.selectDirectory(apInfos);
-                } else if (fdi.dLGDirectoryMode) {  // directory chooser
+                } else if (fdi.dialogDirectoryMode) {  // directory chooser
                     fdi.selectOrDeselectFileName(m_fileDialogInternal, apInfos);
                 } else {
                     fdi.pathClicked = fdi.selectDirectory(apInfos);
@@ -4233,7 +4233,7 @@ void IGFD::FileDialog::m_selectableItem(int aRowIdx, std::shared_ptr<FileInfos> 
             } else {                                   // no nav system => classic behavior
                 if (ImGui::IsMouseDoubleClicked(0)) {  // 0 -> left mouse button double click
                     fdi.pathClicked = fdi.selectDirectory(apInfos);
-                } else if (fdi.dLGDirectoryMode) {  // directory chooser
+                } else if (fdi.dialogDirectoryMode) {  // directory chooser
                     fdi.selectOrDeselectFileName(m_fileDialogInternal, apInfos);
                 }
             }
@@ -4718,12 +4718,12 @@ void IGFD::FileDialog::m_drawSidePane(float aHeight) {
 }
 
 void IGFD::FileDialog::close() {
-    m_fileDialogInternal.dLGkey.clear();
+    m_fileDialogInternal.dialogKey.clear();
     m_fileDialogInternal.showDialog = false;
 }
 
 bool IGFD::FileDialog::wasOpenedThisFrame(const std::string& aKey) const {
-    bool res = m_fileDialogInternal.showDialog && m_fileDialogInternal.dLGkey == aKey;
+    bool res = m_fileDialogInternal.showDialog && m_fileDialogInternal.dialogKey == aKey;
     if (res) {
         res &= m_fileDialogInternal.lastImGuiFrameCount == GImGui->FrameCount;  // return true if a dialog was displayed in this frame
     }
@@ -4739,7 +4739,7 @@ bool IGFD::FileDialog::wasOpenedThisFrame() const {
 }
 
 bool IGFD::FileDialog::isOpened(const std::string& aKey) const {
-    return (m_fileDialogInternal.showDialog && m_fileDialogInternal.dLGkey == aKey);
+    return (m_fileDialogInternal.showDialog && m_fileDialogInternal.dialogKey == aKey);
 }
 
 bool IGFD::FileDialog::isOpened() const {
@@ -4748,7 +4748,7 @@ bool IGFD::FileDialog::isOpened() const {
 
 std::string IGFD::FileDialog::getOpenedKey() const {
     if (m_fileDialogInternal.showDialog) {
-        return m_fileDialogInternal.dLGkey;
+        return m_fileDialogInternal.dialogKey;
     }
     return "";
 }
@@ -4842,7 +4842,7 @@ bool IGFD::FileDialog::m_confirmOrOpenOverWriteFileDialogIfNeeded(bool aLastActi
             }
         }
 
-        std::string name = OverWriteDialogTitleString "##" + m_fileDialogInternal.dLGtitle + m_fileDialogInternal.dLGkey + "OverWriteDialog";
+        std::string name = OverWriteDialogTitleString "##" + m_fileDialogInternal.dialogTitle + m_fileDialogInternal.dialogKey + "OverWriteDialog";
 
         bool res = false;
 
