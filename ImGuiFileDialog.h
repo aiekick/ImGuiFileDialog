@@ -255,43 +255,43 @@ namespace IGFD {
 template <typename T>
 class SearchableVector {
 private:
-    std::unordered_map<T, size_t> m_Dico;
-    std::vector<T> m_Array;
+    std::unordered_map<T, size_t> m_dico;
+    std::vector<T> m_array;
 
 public:
     void clear() {
-        m_Dico.clear();
-        m_Array.clear();
+        m_dico.clear();
+        m_array.clear();
     }
     bool empty() const {
-        return m_Array.empty();
+        return m_array.empty();
     }
     size_t size() const {
-        return m_Array.size();
+        return m_array.size();
     }
     T& operator[](const size_t& aIdx) {
-        return m_Array[aIdx];
+        return m_array[aIdx];
     }
     T& at(const size_t& aIdx) {
-        return m_Array.at(aIdx);
+        return m_array.at(aIdx);
     }
     typename std::vector<T>::iterator begin() {
-        return m_Array.begin();
+        return m_array.begin();
     }
     typename std::vector<T>::const_iterator begin() const {
-        return m_Array.begin();
+        return m_array.begin();
     }
     typename std::vector<T>::iterator end() {
-        return m_Array.end();
+        return m_array.end();
     }
     typename std::vector<T>::const_iterator end() const {
-        return m_Array.end();
+        return m_array.end();
     }
 
     bool try_add(T aKey) {
         if (!exist(aKey)) {
-            m_Dico[aKey] = m_Array.size();
-            m_Array.push_back(aKey);
+            m_dico[aKey] = m_array.size();
+            m_array.push_back(aKey);
             return true;
         }
         return false;
@@ -299,15 +299,15 @@ public:
 
     bool try_set_existing(T aKey) {
         if (exist(aKey)) {
-            auto row     = m_Dico.at(aKey);
-            m_Array[row] = aKey;
+            auto row     = m_dico.at(aKey);
+            m_array[row] = aKey;
             return true;
         }
         return false;
     }
 
     bool exist(const std::string& aKey) const {
-        return (m_Dico.find(aKey) != m_Dico.end());
+        return (m_dico.find(aKey) != m_dico.end());
     }
 };
 
@@ -381,7 +381,7 @@ private:
     // just for return a default const std::string& in getFirstFilter.
     // cannot be const, because FilterInfos must be affected to an another FilterInfos
     // must stay empty all time
-    std::string empty_string;
+    std::string m_emptyString;
 
 public:
     std::string title;                                // displayed filter.can be different than rela filter
@@ -405,11 +405,11 @@ public:
 class IGFD_API FilterManager {
     friend class TestFilterManager;
 private:
-    std::vector<FilterInfos> m_ParsedFilters;
-    std::unordered_map<IGFD_FileStyleFlags, std::unordered_map<std::string, std::shared_ptr<FileStyle> > > m_FilesStyle;  // file infos for file
+    std::vector<FilterInfos> m_parsedFilters;
+    std::unordered_map<IGFD_FileStyleFlags, std::unordered_map<std::string, std::shared_ptr<FileStyle> > > m_filesStyle;  // file infos for file
                                                                                                                           // extention only
-    std::vector<FileStyle::FileStyleFunctor> m_FilesStyleFunctors;                                                        // file style via lambda function
-    FilterInfos m_SelectedFilter;
+    std::vector<FileStyle::FileStyleFunctor> m_filesStyleFunctors;                                                        // file style via lambda function
+    FilterInfos m_selectedFilter;
 
 public:
     std::string dLGFilters;
@@ -426,7 +426,7 @@ public:
     void SetFileStyle(FileStyle::FileStyleFunctor aFunctor);  // lambda functor for set file style.
     bool GetFileStyle(const IGFD_FileStyleFlags& aFlags, const std::string& aCriteria, ImVec4* aoColor, std::string* aoIcon,
                       ImFont** aoFont);  // Get Color and Icon for Filter
-    void ClearFilesStyle();                // clear m_FileStyle
+    void ClearFilesStyle();                // clear m_filesStyle
     bool IsCoveredByFilters(const FileInfos& aFileInfos,
                             bool aIsCaseInsensitive) const;            // check if current file extention (aExt) is covered by current filter, or by regex (aNameExt)
     float GetFilterComboBoxWidth() const;                              // will return the current combo box widget width
@@ -447,8 +447,8 @@ public:
     };
 
 private:
-    ContentType m_Content = ContentType::Invalid;
-    bool m_Symlink        = false;
+    ContentType m_content = ContentType::Invalid;
+    bool m_symlink        = false;
 
 public:
     FileType();
@@ -546,18 +546,18 @@ public:                            // types
     };
 
 private:
-    std::string m_CurrentPath;                                    // current path (to be decomposed in m_CurrentPathDecomposition
-    std::vector<std::string> m_CurrentPathDecomposition;          // part words
-    std::vector<std::shared_ptr<FileInfos> > m_FileList;          // base container
-    std::vector<std::shared_ptr<FileInfos> > m_FilteredFileList;  // filtered container (search, sorting, etc..)
-    std::vector<std::shared_ptr<FileInfos> > m_PathList;          // base container for path selection
-    std::vector<std::shared_ptr<FileInfos> > m_FilteredPathList;  // filtered container for path selection (search, sorting, etc..)
-    std::vector<std::string>::iterator m_PopupComposedPath;       // iterator on m_CurrentPathDecomposition for Current Path popup
-    std::string m_LastSelectedFileName;                           // for shift multi selection
-    std::set<std::string> m_SelectedFileNames;                    // the user selection of FilePathNames
-    bool m_CreateDirectoryMode = false;                           // for create directory widget
-    std::string m_FileSystemName;
-    std::unique_ptr<IFileSystem> m_FileSystemPtr = nullptr;
+    std::string m_currentPath;                                    // current path (to be decomposed in m_currentPathDecomposition
+    std::vector<std::string> m_currentPathDecomposition;          // part words
+    std::vector<std::shared_ptr<FileInfos> > m_fileList;          // base container
+    std::vector<std::shared_ptr<FileInfos> > m_filteredFileList;  // filtered container (search, sorting, etc..)
+    std::vector<std::shared_ptr<FileInfos> > m_pathList;          // base container for path selection
+    std::vector<std::shared_ptr<FileInfos> > m_filteredPathList;  // filtered container for path selection (search, sorting, etc..)
+    std::vector<std::string>::iterator m_popupComposedPath;       // iterator on m_currentPathDecomposition for Current Path popup
+    std::string m_lastSelectedFileName;                           // for shift multi selection
+    std::set<std::string> m_selectedFileNames;                    // the user selection of FilePathNames
+    bool m_createDirectoryMode = false;                           // for create directory widget
+    std::string m_fileSystemName;
+    std::unique_ptr<IFileSystem> mp_fileSystem = nullptr;
 
 public:
     bool inputPathActivated                               = false;  // show input for path edition
@@ -657,10 +657,10 @@ public:
     void DrawPathComposer(const FileDialogInternal& aFileDialogInternal);
 
     IFileSystem* GetFileSystemInstance() const {
-        return m_FileSystemPtr.get();
+        return mp_fileSystem.get();
     }
     const std::string& GetFileSystemName() const {
-        return m_FileSystemName;
+        return m_fileSystemName;
     }
 };
 
@@ -706,7 +706,7 @@ public:
     std::string localeEnd;                     // the locale who will be applaied at end of the display dialog
 
 private:
-    FileDialogConfig m_DialogConfig;
+    FileDialogConfig m_dialogConfig;
 
 public:
     void NewFrame();           // new frame, so maybe neded to do somethings, like reset events
@@ -740,22 +740,22 @@ protected:
     enum class DisplayModeEnum { FILE_LIST = 0, THUMBNAILS_LIST, THUMBNAILS_GRID };
 
 private:
-    uint32_t m_CountFiles                                    = 0U;
-    bool m_IsWorking                                         = false;
-    std::shared_ptr<std::thread> m_ThumbnailGenerationThread = nullptr;
-    std::list<std::shared_ptr<FileInfos> > m_ThumbnailFileDatasToGet;  // base container
-    std::mutex m_ThumbnailFileDatasToGetMutex;
-    std::condition_variable m_ThumbnailFileDatasToGetCv;
-    std::list<std::shared_ptr<FileInfos> > m_ThumbnailToCreate;  // base container
-    std::mutex m_ThumbnailToCreateMutex;
-    std::list<IGFD_Thumbnail_Info> m_ThumbnailToDestroy;  // base container
-    std::mutex m_ThumbnailToDestroyMutex;
+    uint32_t m_countFiles                                    = 0U;
+    bool m_isWorking                                         = false;
+    std::shared_ptr<std::thread> mp_thumbnailGenerationThread = nullptr;
+    std::list<std::shared_ptr<FileInfos> > m_thumbnailFileDatasToGet;  // base container
+    std::mutex m_thumbnailFileDatasToGetMutex;
+    std::condition_variable m_thumbnailFileDatasToGetCv;
+    std::list<std::shared_ptr<FileInfos> > m_thumbnailToCreate;  // base container
+    std::mutex m_thumbnailToCreateMutex;
+    std::list<IGFD_Thumbnail_Info> m_thumbnailToDestroy;  // base container
+    std::mutex m_thumbnailToDestroyMutex;
 
-    CreateThumbnailFun m_CreateThumbnailFun   = nullptr;
-    DestroyThumbnailFun m_DestroyThumbnailFun = nullptr;
+    CreateThumbnailFun m_createThumbnailFun   = nullptr;
+    DestroyThumbnailFun m_destroyThumbnailFun = nullptr;
 
 protected:
-    DisplayModeEnum m_DisplayMode = DisplayModeEnum::FILE_LIST;
+    DisplayModeEnum m_displayMode = DisplayModeEnum::FILE_LIST;
 
 private:
     void m_VariadicProgressBar(float aFraction, const ImVec2& aSizeArg, const char* aFmt, ...);
@@ -818,12 +818,12 @@ private:
     };
 
 private:
-    std::unordered_map<std::string, std::shared_ptr<GroupStruct> > m_Groups;
-    std::map<size_t, std::weak_ptr<GroupStruct> > m_OrderedGroups;
+    std::unordered_map<std::string, std::shared_ptr<GroupStruct> > m_groups;
+    std::map<size_t, std::weak_ptr<GroupStruct> > m_orderedGroups;
 
 protected:
-    float m_PlacesPaneWidth = 200.0f;
-    bool m_PlacesPaneShown  = false;
+    float m_placesPaneWidth = 200.0f;
+    bool m_placesPaneShown  = false;
 
 protected:
     void m_InitPlaces(FileDialogInternal& aoFileDialogInternal);
@@ -852,13 +852,13 @@ protected:
 
 #ifdef USE_EXPLORATION_BY_KEYS
 private:
-    bool m_LocateFileByInputChar_lastFound               = false;
-    ImWchar m_LocateFileByInputChar_lastChar             = 0;
-    float m_FlashAlpha                                   = 0.0f;  // flash when select by char
-    float m_FlashAlphaAttenInSecs                        = 1.0f;  // fps display dependant
-    int m_LocateFileByInputChar_InputQueueCharactersSize = 0;
-    size_t m_FlashedItem                                 = 0;  // flash when select by char
-    size_t m_LocateFileByInputChar_lastFileIdx           = 0;
+    bool m_locateFileByInputCharLastFound               = false;
+    ImWchar m_locateFileByInputCharLastChar             = 0;
+    float m_flashAlpha                                   = 0.0f;  // flash when select by char
+    float m_flashAlphaAttenInSecs                        = 1.0f;  // fps display dependant
+    int m_locateFileByInputCharInputQueueCharactersSize = 0;
+    size_t m_flashedItem                                 = 0;  // flash when select by char
+    size_t m_locateFileByInputCharLastFileIdx           = 0;
 
 protected:
     void m_LocateByInputKey(FileDialogInternal& aoFileDialogInternal);  // select a file line in listview according to char key
@@ -868,7 +868,7 @@ protected:
                            ImGuiID aListViewID);  // select file/directory line in listview accroding to up/down enter/backspace keys
     void m_StartFlashItem(size_t aIdx);           // define than an item must be flashed
     bool m_BeginFlashItem(size_t aIdx);           // start the flashing of a line in lsit view
-    static void m_EndFlashItem();                 // end the fleshing accrdoin to var m_FlashAlphaAttenInSecs
+    static void m_EndFlashItem();                 // end the fleshing accrdoin to var m_flashAlphaAttenInSecs
     static bool m_FlashableSelectable(const char* aLabel, bool aSelected = false, ImGuiSelectableFlags aFlags = 0, bool aFlashing = false,
                                       const ImVec2& aSize = ImVec2(0, 0));  // custom flashing selectable widgets, for flash the selected line in a short time
 
@@ -880,11 +880,11 @@ public:
 
 class IGFD_API FileDialog : public PlacesFeature, public KeyExplorerFeature, public ThumbnailFeature {
 protected:
-    FileDialogInternal m_FileDialogInternal;
-    ImGuiListClipper m_FileListClipper;
-    ImGuiListClipper m_PathListClipper;
-    float prOkCancelButtonWidth = 0.0f;
-    ImGuiWindowFlags m_CurrentDisplayedFlags;
+    FileDialogInternal m_fileDialogInternal;
+    ImGuiListClipper m_fileListClipper;
+    ImGuiListClipper m_pathListClipper;
+    float m_okCancelButtonWidth = 0.0f;
+    ImGuiWindowFlags m_currentDisplayedFlags;
 
 public:
 #ifndef NEW_SINGLETON
