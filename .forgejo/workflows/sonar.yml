@@ -1,0 +1,68 @@
+name: SonarQube
+
+on:
+  push:
+    branches: [DemoApp]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch to analyze"
+        required: true
+        default: DemoApp
+      lint_tests:
+        description: "clang-tidy also reads the tests folders (slow)"
+        type: boolean
+        default: false
+
+jobs:
+  sonar:
+    runs-on: debian13
+    env:
+      CC: clang
+      CXX: clang++
+      IGFD_CMAKE_ARGS: >-
+        -DCMAKE_BUILD_TYPE=Debug
+        -DUSE_TESTS=ON
+        -DUSE_VISUAL_TESTS=OFF
+        -DUSE_CODE_COVERAGE=ON
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch || github.ref_name }}
+          fetch-depth: 0
+
+      - name: Fetch CI actions
+        run: git clone --depth 1 --branch master "https://oauth2:${CHECKOUT_TOKEN}@${GITHUB_SERVER_URL#*://}/${CI_REPO}.git" .ci
+
+      - uses: ./.ci/sonar-prepare
+        with:
+          cmake_args: ${{ env.IGFD_CMAKE_ARGS }}
+
+      # the lint reads the tree as configured, before the coverage lane rewrites it over its mirror
+      - uses: ./.ci/sonar-lint
+        with:
+          lint_tests: ${{ inputs.lint_tests || 'false' }}
+
+      # ImGuiFileDialog-specific: the coverage lane of the ezlibs coverage module (3rdparty/ezlibs)
+      - name: Coverage
+        run: |
+          cmake --build build --target forceCover -j"$(nproc)"
+          cmake --build build --target forcecover_prep_ImGuiFileDialog -j"$(nproc)"
+          cmake --build build -j"$(nproc)"
+          xvfb-run --auto-servernum cmake --build build --target cov_ImGuiFileDialog -j"$(nproc)"
+          # expose the LCOV tracefile under a fixed name for sonar-analyze ;
+          # a missing or empty tracefile is a failure, never a silent zero coverage
+          TRACEFILE=build/Tests/ImGuiFileDialog/lcov.info
+          if ! grep -q '^SF:' "${TRACEFILE}" 2>/dev/null; then
+            echo "::error::no coverage record in ${TRACEFILE}"
+            exit 1
+          fi
+          echo "Tracefile: ${TRACEFILE} ($(grep -c '^SF:' "${TRACEFILE}") source files)"
+          cp "${TRACEFILE}" build/coverage.info
+
+      # stb and dirent are vendored inside the lib folder : not the code measured
+      - uses: ./.ci/sonar-analyze
+        with:
+          branch: ${{ inputs.branch || '' }}
+          coverage_report: build/coverage.info
+          extra_exclusions: "ImGuiFileDialog/stb/**,ImGuiFileDialog/dirent/**"

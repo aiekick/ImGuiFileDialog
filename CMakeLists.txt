@@ -14,6 +14,8 @@ option(USE_BOOST_FILESYSTEM "Enable the demo of custom filesystem here with boos
 
 option(USE_CXX_STANDARD_20 "Enable cxx standard 20 for test forward-compatibilty" OFF)
 
+option(USE_CODE_COVERAGE "Enable the LLVM code coverage of ImGuiFileDialog (clang only, ezlibs coverage module)" OFF)
+
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 set_property(GLOBAL PROPERTY PREDEFINED_TARGETS_FOLDER meta)
 
@@ -141,6 +143,15 @@ endif()
 if (USE_LEAK_SANITIZER)
 	add_compile_options(-fexceptions -pthread -ldl -lGL -Wall -g -fsanitize=undefined -fno-sanitize-recover -fsanitize=float-cast-overflow -fsanitize=leak -fsanitize=address -fsanitize-address-use-after-scope -fstack-protector -fstack-protector-all)
 	add_link_options(-fexceptions -pthread -ldl -lGL -Wall -g -fsanitize=undefined -fno-sanitize-recover -fsanitize=float-cast-overflow -fsanitize=leak -fsanitize=address -fsanitize-address-use-after-scope -fstack-protector -fstack-protector-all)
+endif()
+
+# the coverage lane of ezlibs : the lib, the demo and the tests are instrumented (3rdparty is not),
+# cov_ImGuiFileDialog writes build/Tests/ImGuiFileDialog/lcov.info, restricted to the lib folder
+if (USE_CODE_COVERAGE)
+	include(${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/ezlibs/tests/coverage/EzCoverage.cmake)
+	ezCoverage_enableFlags()
+	add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/ezlibs/tests/coverage) # the forceCover tool
+	ezCoverage_addSubsystem(ImGuiFileDialog ${CMAKE_CURRENT_SOURCE_DIR}/ImGuiFileDialog)
 endif()
 
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/ImGuiFileDialog)
