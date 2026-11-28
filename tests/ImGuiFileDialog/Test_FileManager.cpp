@@ -305,6 +305,34 @@ bool Test_IGFD_FileManager_GetResultingFilePathName_issue_184() {
 
 #pragma endregion
 
+#pragma region configureDialog
+
+// the extension of config.filePathName preselects the matching filter, wherever it is in the list
+bool Test_IGFD_FileManager_ConfigureDialog_FilePathName_0() {
+    const std::string filters = ".cpp,.h,.gltf";
+    const std::string expectedFilter = ".gltf";
+    IGFD::FileDialogConfig config;
+    config.filePathName = std::string("meshs") + IGFD::Utils::GetPathSeparator() + "scene" + expectedFilter;
+    IGFD::FileDialogInternal fd;
+    fd.configureDialog("key", "title", filters.c_str(), config);
+    if (fd.filterManager.getSelectedFilter().title != expectedFilter) return false;
+    return true;
+}
+
+// without filePathName, the first filter of the list is selected
+bool Test_IGFD_FileManager_ConfigureDialog_FilePathName_1() {
+    const std::string filters = ".cpp,.h,.gltf";
+    const std::string firstFilter = ".cpp";
+    IGFD::FileDialogConfig config;
+    config.path = "meshs";
+    IGFD::FileDialogInternal fd;
+    fd.configureDialog("key", "title", filters.c_str(), config);
+    if (fd.filterManager.getSelectedFilter().title != firstFilter) return false;
+    return true;
+}
+
+#pragma endregion
+
 #pragma region Entry Point
 
 #define IfTestExist(testName) \
@@ -325,6 +353,8 @@ bool Test_FileManager(const std::string& aTest) {
     IfTestExist(Test_IGFD_FileManager_FileInfos_SearchForExts_0);
     IfTestExist(Test_IGFD_FileManager_GetResultingFilePathName_issue_144);
     IfTestExist(Test_IGFD_FileManager_GetResultingFilePathName_issue_184);
+    IfTestExist(Test_IGFD_FileManager_ConfigureDialog_FilePathName_0);
+    IfTestExist(Test_IGFD_FileManager_ConfigureDialog_FilePathName_1);
     
     assert(0);
 
