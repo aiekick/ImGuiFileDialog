@@ -139,6 +139,10 @@ SetTest(Test_IGFD_FileManager_FileInfos_SearchForExts_0)
 SetTest(Test_IGFD_FileManager_GetResultingFilePathName_issue_144)
 SetTest(Test_IGFD_FileManager_GetResultingFilePathName_issue_184)
 
+## Test_IGFD_FileManager -- sortFields
+SetTest(Test_IGFD_FileManager_SortFields_ParentDirFirst_0)
+SetTest(Test_IGFD_FileManager_SortFields_ParentDirFirst_1)
+
 ## Test_IGFD_FileManager -- getFileDateAndSize
 SetTest(Test_IGFD_FileManager_GetFileDateAndSize_Unicode_0)
 
@@ -204,3 +208,5 @@ SetTest(Test_IGFD_Utils_NaturalCompare_2)
 SetTest(Test_IGFD_Utils_NaturalCompare_3)
 SetTest(Test_IGFD_Utils_NaturalCompare_4)
 SetTest(Test_IGFD_Utils_NaturalCompare_5)
+SetTest(Test_IGFD_Utils_NaturalCompare_6)
+SetTest(Test_IGFD_Utils_NaturalCompare_7)

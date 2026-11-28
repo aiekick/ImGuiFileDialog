@@ -1,7 +1,10 @@
 #include "Test_FileStyle.h"
 
 #include <cassert>
+#include <algorithm>
 #include <cmath>
+#include <string>
+#include <vector>
 
 #include <ImGuiFileDialog/ImGuiFileDialog.h>
 
@@ -176,387 +179,128 @@ bool Test_IGFD_Utils_SplitStringToVector_delimiter_std_string_3() {
 namespace IGFD {
 class TestUtils {
 public:
-    static bool ExtractNumFromStringAtPos(const std::string& aStr, size_t& aoPos, double& aoNum) {
-        return Utils::m_extractNumFromStringAtPos(aStr, aoPos, aoNum);
+    static bool ExtractNumFromStringAtPos(const std::string& aStr, size_t& aoPos, std::string& aoDigits) {
+        return Utils::m_extractNumFromStringAtPos(aStr, aoPos, aoDigits);
     }
 };
 }  // namespace IGFD
 
-    // invalids numbers
+namespace {
+
+// sorts aNames with the natural compare and checks the result is aExpected
+bool isNaturallySortedAs(std::vector<std::string> aNames, const std::vector<std::string>& aExpected, bool aInsensitiveCase, bool aDescending) {
+    std::sort(aNames.begin(), aNames.end(), [aInsensitiveCase, aDescending](const std::string& aLhs, const std::string& aRhs) -> bool {
+        return IGFD::Utils::NaturalCompare(aLhs, aRhs, aInsensitiveCase, aDescending);
+    });
+    return (aNames == aExpected);
+}
+
+}  // namespace
+
+// a number starts on a digit only : no sign, no decimal point, no exponent ; a failed extraction does not move the position
 bool Test_IGFD_Utils_ExtractNumFromStringAtPos_0() {
-    double number = 0.0;
+    std::string digits;
     size_t pos = 0;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("++2.5", pos = 0, number)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("--2.5", pos = 0, number)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("..2.5", pos = 0, number)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("+-+2.5", pos = 0, number)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("-+2.5", pos = 0, number)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("bleed", pos = 0, number)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("bled", pos = 0, number)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("e1e", pos = 0, number)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("+", pos = 0, number)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("-", pos = 0, number)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("e", pos = 0, number)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos(".", pos = 0, number)) return false;
-
-    // supported by strtod but will slow down more andwhy sorting by that
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("INF", pos = 0, number)) return false; 
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("NAN", pos = 0, number)) return false;
+    for (const auto& text : {"abc", "+2", "-2", ".5", ",5", "e5", "x14", ""}) {
+        pos = 0;
+        if (IGFD::TestUtils::ExtractNumFromStringAtPos(text, pos, digits)) return false;
+        if (pos != 0U) return false;
+    }
     return true;
 }
 
-// valid numbers
+// the complete run of digits is extracted, and the position goes right after it
 bool Test_IGFD_Utils_ExtractNumFromStringAtPos_1() {
-    double number = 0.0;
-    size_t pos = 0;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("+2.5", pos = 0, number)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("-2.5", pos = 0, number)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos(".2.5", pos = 0, number)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("-2.5", pos = 0, number)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("+2.5", pos = 0, number)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("1e-5", pos = 0, number)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("1e", pos = 0, number)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("1e-", pos = 0, number)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("1p", pos = 0, number)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("1p-", pos = 0, number)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("0x", pos = 0, number)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("0xABCDEF", pos = 0, number)) return false;
-    if (IGFD::TestUtils::ExtractNumFromStringAtPos("0xabcdef", pos = 0, number)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("1E32.5", pos = 0, number)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("0x14", pos = 0, number)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("0X14", pos = 0, number)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("2p2.5", pos = 0, number)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("2.5P-2.9", pos = 0, number)) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("4588E4588", pos = 0, number)) return false;
+    std::string digits;
+    size_t pos = 3;
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("abc123def", pos, digits)) return false;
+    if ((digits != "123") || (pos != 6U)) return false;
+    pos = 0;  // "1.10" is the number 1, a char '.', then the number 10
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("1.10", pos, digits)) return false;
+    if ((digits != "1") || (pos != 1U)) return false;
+    pos = 2;
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("1.10", pos, digits)) return false;
+    if ((digits != "10") || (pos != 4U)) return false;
     return true;
 }
 
-// valids cases, verify number and new pos
+// the leading zeros do not count in the value
 bool Test_IGFD_Utils_ExtractNumFromStringAtPos_2() {
-    double number = 0.0;
+    std::string digits;
     size_t pos = 0;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("abc-2.8abc", pos = 3, number)) return false;
-    if (number != -2.8) return false;
-    if (pos != 7U) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("abc+8.9abc", pos = 3, number)) return false;
-    if (number != 8.9) return false;
-    if (pos != 7U) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("abc10.6546abc", pos = 3, number)) return false;
-    if (number != 10.6546) return false;
-    if (pos != 10U) return false;
-    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("4588E4588", pos = 3, number)) return false;
-    if (!std::isinf(number)) return false;
-    if (pos != 9U) return false;
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("007", pos, digits)) return false;
+    if ((digits != "7") || (pos != 3U)) return false;
+    pos = 0;
+    if (!IGFD::TestUtils::ExtractNumFromStringAtPos("000", pos, digits)) return false;
+    if ((digits != "0") || (pos != 3U)) return false;
     return true;
 }
 
-// natural sort : INSENSITIVE CASE, ASCENDING
+// the complete numbers are compared, not their chars (insensitive case, ascending)
 bool Test_IGFD_Utils_NaturalCompare_0() {
-    static constexpr size_t s_count_items           = 16U;
-    std::array<std::string, s_count_items> bad_sort =  //
-        {
-            "abc1e5",       //
-            "abc0.5abc",    //
-            "abc-1.9",      //
-            "tot4",         //
-            "abc+2.5",      //
-            "TOT30",        //
-            "TOT40",        //
-            "tot1.5",       //
-            "abs1.5z2.6",   //
-            "tot1.",        //
-            "TOT2",         //
-            "tot22",        //
-            "abc1e-5",      //
-            "abs1.5z2.5",   //
-            "abs1.5z-2.2",  //
-            "tot3",         //
-        };
+    const std::vector<std::string> names = {"file10.txt", "file9.txt", "FILE2.txt", "file1.txt", "file100.txt"};
+    const std::vector<std::string> expected = {"file1.txt", "FILE2.txt", "file9.txt", "file10.txt", "file100.txt"};
+    return isNaturallySortedAs(names, expected, true, false);
+}
 
-    std::sort(bad_sort.begin(), bad_sort.end(),                         //
-              [](const std::string& lhs, const std::string& rhs) -> bool {  //
-                  return IGFD::Utils::NaturalCompare(lhs, rhs, true, false);
-              });
-
-    std::array<std::string, s_count_items> good_sort =  //
-        {
-            "abc-1.9",      //
-            "abc1e-5",      //
-            "abc0.5abc",    //
-            "abc+2.5",      //
-            "abc1e5",       //
-            "abs1.5z-2.2",  //
-            "abs1.5z2.5",   //
-            "abs1.5z2.6",   //
-            "tot1.",        //
-            "tot1.5",       //
-            "TOT2",         //
-            "tot3",         //
-            "tot4",         //
-            "tot22",        //
-            "TOT30",        //
-            "TOT40",        //
-        };
-
-    for (size_t idx = 0; idx < s_count_items; ++idx) {
-        if (good_sort.at(idx) != bad_sort.at(idx)) {
-            return false;
-        }
-    }
-    return true;
-};
-
-// natural sort : INSENSITIVE CASE, DESCENDING
+// descending is the exact reverse of ascending
 bool Test_IGFD_Utils_NaturalCompare_1() {
-    static constexpr size_t s_count_items           = 16U;
-    std::array<std::string, s_count_items> bad_sort =  //
-        {
-            "abc1e5",       //
-            "abc0.5abc",    //
-            "abc-1.9",      //
-            "tot4",         //
-            "abc+2.5",      //
-            "TOT30",        //
-            "TOT40",        //
-            "tot1.5",       //
-            "abs1.5z2.6",   //
-            "tot1.",        //
-            "TOT2",         //
-            "tot22",        //
-            "abc1e-5",      //
-            "abs1.5z2.5",   //
-            "abs1.5z-2.2",  //
-            "tot3",         //
-        };
+    const std::vector<std::string> names = {"file10.txt", "file9.txt", "FILE2.txt", "file1.txt", "file100.txt"};
+    const std::vector<std::string> expected = {"file100.txt", "file10.txt", "file9.txt", "FILE2.txt", "file1.txt"};
+    return isNaturallySortedAs(names, expected, true, true);
+}
 
-    std::sort(bad_sort.begin(), bad_sort.end(),                         //
-              [](const std::string& lhs, const std::string& rhs) -> bool {  //
-                  return IGFD::Utils::NaturalCompare(lhs, rhs, true, true);
-              });
-
-    std::array<std::string, s_count_items> good_sort =  //
-        {
-            "TOT40",  //
-            "TOT30",  //
-            "tot22",  //
-            "tot4",   //
-            "tot3",   //
-            "TOT2",   //
-            "tot1.5",  //
-            "tot1.",   //
-            "abs1.5z2.6",  //
-            "abs1.5z2.5",  //
-            "abs1.5z-2.2",  //
-            "abc1e5",       //
-            "abc+2.5",      //
-            "abc0.5abc",    //
-            "abc1e-5",      //
-            "abc-1.9",      //
-        };
-
-    for (size_t idx = 0; idx < s_count_items; ++idx) {
-        if (good_sort.at(idx) != bad_sort.at(idx)) {
-            return false;
-        }
-    }
-    return true;
-};
-
-// natural sort : SENSITIVE CASE, ASCENDING
+// case sensitive : the upper case letters come first, the numbers stay complete
 bool Test_IGFD_Utils_NaturalCompare_2() {
-    static constexpr size_t s_count_items           = 16U;
-    std::array<std::string, s_count_items> bad_sort =  //
-        {
-            "abc1e5",       //
-            "abc0.5abc",    //
-            "abc-1.9",      //
-            "tot4",         //
-            "abc+2.5",      //
-            "TOT30",        //
-            "TOT40",        //
-            "tot1.5",       //
-            "abs1.5z2.6",   //
-            "tot1.",        //
-            "TOT2",         //
-            "tot22",        //
-            "abc1e-5",      //
-            "abs1.5z2.5",   //
-            "abs1.5z-2.2",  //
-            "tot3",         //
-        };
+    const std::vector<std::string> names = {"file2", "File10", "file10", "File2"};
+    const std::vector<std::string> expected = {"File2", "File10", "file2", "file10"};
+    return isNaturallySortedAs(names, expected, false, false);
+}
 
-    std::sort(bad_sort.begin(), bad_sort.end(),                         //
-              [](const std::string& lhs, const std::string& rhs) -> bool {  //
-                  return IGFD::Utils::NaturalCompare(lhs, rhs, false, false);
-              });
-
-    std::array<std::string, s_count_items> good_sort =  //
-        {
-            "TOT2",         //
-            "TOT30",        //
-            "TOT40",        //
-            "abc-1.9",      //
-            "abc1e-5",      //
-            "abc0.5abc",    //
-            "abc+2.5",      //
-            "abc1e5",       //
-            "abs1.5z-2.2",  //
-            "abs1.5z2.5",   //
-            "abs1.5z2.6",   //
-            "tot1.",        //
-            "tot1.5",       //
-            "tot3",         //
-            "tot4",         //
-            "tot22",        //
-        };
-
-    for (size_t idx = 0; idx < s_count_items; ++idx) {
-        if (good_sort.at(idx) != bad_sort.at(idx)) {
-            return false;
-        }
-    }
-    return true;
-};
-
-// natural sort : SENSITIVE CASE, DESCENDING
+// '.', ',', '+' and '-' are plain chars between the numbers : versions and series sort as expected
 bool Test_IGFD_Utils_NaturalCompare_3() {
-    static constexpr size_t s_count_items           = 16U;
-    std::array<std::string, s_count_items> bad_sort =  //
-        {
-            "abc1e5",       //
-            "abc0.5abc",    //
-            "abc-1.9",      //
-            "tot4",         //
-            "abc+2.5",      //
-            "TOT30",        //
-            "TOT40",        //
-            "tot1.5",       //
-            "abs1.5z2.6",   //
-            "tot1.",        //
-            "TOT2",         //
-            "tot22",        //
-            "abc1e-5",      //
-            "abs1.5z2.5",   //
-            "abs1.5z-2.2",  //
-            "tot3",         //
-        };
-
-    std::sort(bad_sort.begin(), bad_sort.end(),                         //
-              [](const std::string& lhs, const std::string& rhs) -> bool {  //
-                  return IGFD::Utils::NaturalCompare(lhs, rhs, false, true);
-              });
-
-    std::array<std::string, s_count_items> good_sort =  //
-        {
-            "tot22",        //
-            "tot4",         //
-            "tot3",         //
-            "tot1.5",       //
-            "tot1.",        //
-            "abs1.5z2.6",   //
-            "abs1.5z2.5",   //
-            "abs1.5z-2.2",  //
-            "abc1e5",       //
-            "abc+2.5",      //
-            "abc0.5abc",    //
-            "abc1e-5",      //
-            "abc-1.9",      //
-            "TOT40",        //
-            "TOT30",        //
-            "TOT2",         //
-        };
-
-    for (size_t idx = 0; idx < s_count_items; ++idx) {
-        if (good_sort.at(idx) != bad_sort.at(idx)) {
-            return false;
-        }
-    }
+    if (!isNaturallySortedAs({"v1.10", "v2.0", "v1.9", "v1.2.10", "v1.2.9"}, {"v1.2.9", "v1.2.10", "v1.9", "v1.10", "v2.0"}, true, false)) return false;
+    if (!isNaturallySortedAs({"img-10", "img-9", "img-100"}, {"img-9", "img-10", "img-100"}, true, false)) return false;
+    if (!isNaturallySortedAs({"v2,10", "v2,5"}, {"v2,5", "v2,10"}, true, false)) return false;
+    // no sign : '+' (0x2B) is before '-' (0x2D) as any char
+    if (!isNaturallySortedAs({"abc-1", "abc+2"}, {"abc+2", "abc-1"}, true, false)) return false;
     return true;
-};
+}
 
-// natural sort : a crash occured is std::sort where a is filedialog_1 and b is filedialog
+// a name that is the start of another one comes first
 bool Test_IGFD_Utils_NaturalCompare_4() {
-    static constexpr size_t s_count_items           = 5U;
-    std::array<std::string, s_count_items> bad_sort =  //
-        {
-            "filed",         //
-            "file",          //
-            "filedialog_1",  //
-            "filedialog",    //
-            "filedialog_2",  //
-        };
+    const std::vector<std::string> names = {"filed", "file", "filedialog_1", "filedialog", "filedialog_2"};
+    const std::vector<std::string> expected = {"file", "filed", "filedialog", "filedialog_1", "filedialog_2"};
+    return isNaturallySortedAs(names, expected, true, false);
+}
 
-    std::sort(bad_sort.begin(), bad_sort.end(),                         //
-              [](const std::string& lhs, const std::string& rhs) -> bool {  //
-                  return IGFD::Utils::NaturalCompare(lhs, rhs, true, false);
-              });
-
-    std::array<std::string, s_count_items> good_sort =  //
-        {
-            "file",          //
-            "filed",         //
-            "filedialog",    //
-            "filedialog_1",  //
-            "filedialog_2",  //
-        };
-
-    for (size_t idx = 0; idx < s_count_items; ++idx) {
-        if (good_sort.at(idx) != bad_sort.at(idx)) {
-            return false;
-        }
-    }
-    return true;
-};
-
-// natural sort : not good sort in descending but ok ins ascending
+// the same numbers in both directions
 bool Test_IGFD_Utils_NaturalCompare_5() {
-    static constexpr size_t s_count_items           = 3U;
-    std::array<std::string, s_count_items> bad_sort =  //
-        {
-            "test2.txt",   //
-            "test1.txt",   //
-            "test11.txt",  //
-        };
-
-    // ASCENDING
-    std::sort(bad_sort.begin(), bad_sort.end(),                         //
-              [](const std::string& lhs, const std::string& rhs) -> bool {  //
-                  return IGFD::Utils::NaturalCompare(lhs, rhs, true, false);
-              });
-
-    std::array<std::string, s_count_items> good_sort_asc =  //
-        {
-            "test1.txt",   //
-            "test2.txt",   //
-            "test11.txt",  //
-        };
-
-    for (size_t idx = 0; idx < s_count_items; ++idx) {
-        if (good_sort_asc.at(idx) != bad_sort.at(idx)) {
-            return false;
-        }
-    }
-
-    // DESCENDING
-    std::sort(bad_sort.begin(), bad_sort.end(),                         //
-              [](const std::string& lhs, const std::string& rhs) -> bool {  //
-                  return IGFD::Utils::NaturalCompare(lhs, rhs, true, true);
-              });
-
-    std::array<std::string, s_count_items> good_sort_desc =  //
-        {
-            "test11.txt",  //
-            "test2.txt",   //
-            "test1.txt",   //
-        };
-
-    for (size_t idx = 0; idx < s_count_items; ++idx) {
-        if (good_sort_desc.at(idx) != bad_sort.at(idx)) {
-            return false;
-        }
-    }
+    const std::vector<std::string> names = {"test2.txt", "test1.txt", "test11.txt"};
+    if (!isNaturallySortedAs(names, {"test1.txt", "test2.txt", "test11.txt"}, true, false)) return false;
+    if (!isNaturallySortedAs(names, {"test11.txt", "test2.txt", "test1.txt"}, true, true)) return false;
     return true;
-};
+}
+
+// equal values with other leading zeros are told apart by the raw names : the order is total and stable
+bool Test_IGFD_Utils_NaturalCompare_6() {
+    if (!isNaturallySortedAs({"1.5", "1.50", "1.25", "1.05"}, {"1.05", "1.5", "1.25", "1.50"}, true, false)) return false;
+    if (!isNaturallySortedAs({"img1", "img001", "img01"}, {"img001", "img01", "img1"}, true, false)) return false;
+    if (IGFD::Utils::NaturalCompare("img01", "img01", true, false)) return false;  // a name is never before itself
+    return true;
+}
+
+// when only one side holds a digit, the chars are compared one by one, both sides stay aligned
+bool Test_IGFD_Utils_NaturalCompare_7() {
+    // '.' (0x2E) is before '1' (0x31)
+    if (!IGFD::Utils::NaturalCompare("a.txt", "a1.txt", true, false)) return false;
+    if (IGFD::Utils::NaturalCompare("a1.txt", "a.txt", true, false)) return false;
+    // the parent dir ".." is compared as plain chars, it never reads a number
+    if (!IGFD::Utils::NaturalCompare("..", "1", true, false)) return false;
+    if (IGFD::Utils::NaturalCompare("1", "..", true, false)) return false;
+    if (!isNaturallySortedAs({"file2.txt", "file.txt", "file10.txt"}, {"file.txt", "file2.txt", "file10.txt"}, true, false)) return false;
+    return true;
+}
 
 ////////////////////////////////////////////////////////////////////////////
 //// ENTRY POINT ///////////////////////////////////////////////////////////
@@ -594,6 +338,8 @@ bool Test_Utils(const std::string& aTest) {
     else IfTestExist(Test_IGFD_Utils_NaturalCompare_3);
     else IfTestExist(Test_IGFD_Utils_NaturalCompare_4);
     else IfTestExist(Test_IGFD_Utils_NaturalCompare_5);
+    else IfTestExist(Test_IGFD_Utils_NaturalCompare_6);
+    else IfTestExist(Test_IGFD_Utils_NaturalCompare_7);
 
     assert(0);
 

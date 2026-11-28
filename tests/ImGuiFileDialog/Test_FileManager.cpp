@@ -100,6 +100,26 @@ public:
     void getFileDateAndSize(const std::string& aFilePathName, const FileType& aFileType, std::string& aoDate, size_t& aoSize) {
         m_fileDialogInternal.fileManager.mp_fileSystem->getFileDateAndSize(aFilePathName, aFileType, aoDate, aoSize);
     }
+
+    // an entry straight in the file list, as a scan would give it
+    void addEntry(const std::string& aFileNameExt, FileType::ContentType aContentType, size_t aFileSize, const std::string& aFileModifDate) {
+        auto infosPtr           = FileInfos::Create();
+        infosPtr->fileNameExt   = aFileNameExt;
+        infosPtr->fileType      = FileType(aContentType, false);
+        infosPtr->fileSize      = aFileSize;
+        infosPtr->fileModifDate = aFileModifDate;
+        infosPtr->finalizeFileTypeParsing(1U);
+        m_fileDialogInternal.fileManager.m_fileList.push_back(infosPtr);
+    }
+
+    // sorts the file list on a field (0 name, 1 type, 2 size, 3 date) in a direction, returns the first entry name
+    std::string sortAndGetFirst(FileManager::SortingFieldEnum aField, size_t aFieldIdx, bool aAscending) {
+        auto& fileManager                        = m_fileDialogInternal.fileManager;
+        fileManager.sortingField                 = aField;
+        fileManager.sortingDirection[aFieldIdx]  = aAscending;
+        fileManager.sortFields(m_fileDialogInternal);
+        return fileManager.m_fileList.empty() ? std::string() : fileManager.m_fileList.front()->fileNameExt;
+    }
 };
 }  // namespace IGFD
 
@@ -305,6 +325,49 @@ bool Test_IGFD_FileManager_GetResultingFilePathName_issue_184() {
     // but we must ensure than the returned file path is TITI/toto.cpp and not the toto.cpp from the current dir
     if (fd.fileManager.getResultingFilePathName(fd, IGFD_ResultMode_AddIfNoFileExt) != existing_path_file) return false;
     return true;
+}
+
+#pragma endregion
+
+#pragma region sortFields
+
+namespace {
+
+// a list whose ".." would never come first by its own name, size or date (natural sort or not)
+void fillParentDirFixture(IGFD::TestFileManager& aoMgr) {
+    aoMgr.addEntry("1", IGFD::FileType::ContentType::Directory, 0U, "2001/01/01 00:00");
+    aoMgr.addEntry("-dir", IGFD::FileType::ContentType::Directory, 0U, "1999/01/01 00:00");
+    aoMgr.addEntry("..", IGFD::FileType::ContentType::Directory, 0U, "2000/01/01 00:00");
+    aoMgr.addEntry("zz", IGFD::FileType::ContentType::Directory, 0U, "2002/01/01 00:00");
+    aoMgr.addEntry("a.txt", IGFD::FileType::ContentType::File, 10U, "1998/01/01 00:00");
+    aoMgr.addEntry("b.cpp", IGFD::FileType::ContentType::File, 20U, "2003/01/01 00:00");
+}
+
+// ".." is the first entry for every sorted field, in both directions
+bool isParentDirAlwaysFirst(ImGuiFileDialogFlags aFlags) {
+    using Field = IGFD::FileManager::SortingFieldEnum;
+    const Field fields[]       = {Field::FIELD_FILENAME, Field::FIELD_TYPE, Field::FIELD_SIZE, Field::FIELD_DATE};
+    for (size_t fieldIdx = 0; fieldIdx < 4U; ++fieldIdx) {
+        for (const bool ascending : {true, false}) {
+            IGFD::TestFileManager mgr;
+            mgr.useFlags(aFlags);
+            fillParentDirFixture(mgr);
+            if (mgr.sortAndGetFirst(fields[fieldIdx], fieldIdx, ascending) != "..") return false;
+        }
+    }
+    return true;
+}
+
+}  // namespace
+
+// ".." stays on top whatever the sort (see issue 223), with the standard sort
+bool Test_IGFD_FileManager_SortFields_ParentDirFirst_0() {
+    return isParentDirAlwaysFirst(ImGuiFileDialogFlags_None);
+}
+
+// ".." stays on top whatever the sort (see issue 223), with the natural sort
+bool Test_IGFD_FileManager_SortFields_ParentDirFirst_1() {
+    return isParentDirAlwaysFirst(ImGuiFileDialogFlags_NaturalSorting);
 }
 
 #pragma endregion
@@ -527,6 +590,8 @@ bool Test_FileManager(const std::string& aTest) {
     IfTestExist(Test_IGFD_FileManager_FileInfos_SearchForExts_0);
     IfTestExist(Test_IGFD_FileManager_GetResultingFilePathName_issue_144);
     IfTestExist(Test_IGFD_FileManager_GetResultingFilePathName_issue_184);
+    IfTestExist(Test_IGFD_FileManager_SortFields_ParentDirFirst_0);
+    IfTestExist(Test_IGFD_FileManager_SortFields_ParentDirFirst_1);
     IfTestExist(Test_IGFD_FileManager_GetFileDateAndSize_Unicode_0);
     IfTestExist(Test_IGFD_FileManager_ConfigureDialog_FilePathName_0);
     IfTestExist(Test_IGFD_FileManager_ConfigureDialog_FilePathName_1);
