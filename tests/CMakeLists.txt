@@ -140,12 +140,12 @@ SetTest(Test_IGFD_FileManager_GetResultingFilePathName_issue_144)
 SetTest(Test_IGFD_FileManager_GetResultingFilePathName_issue_184)
 
 ## Test_IGFD_FileStyle
-##SetTest(Test_IGFD_FileStyle_ByExtention_0)
-##SetTest(Test_IGFD_FileStyle_ByExtention_1)
-##SetTest(Test_IGFD_FileStyle_ByExtention_2)
-##SetTest(Test_IGFD_FileStyle_ByExtention_3)
-##SetTest(Test_IGFD_FileStyle_ByExtention_4)
-##SetTest(Test_IGFD_FileStyle_ByExtention_5)
+SetTest(Test_IGFD_FileStyle_ByExtention_0)
+SetTest(Test_IGFD_FileStyle_ByExtention_1)
+SetTest(Test_IGFD_FileStyle_ByExtention_2)
+SetTest(Test_IGFD_FileStyle_ByExtention_3)
+SetTest(Test_IGFD_FileStyle_ByExtention_4)
+SetTest(Test_IGFD_FileStyle_ByExtention_5)
 
 ## Test_IGFD_Utils -- ReplaceString
 SetTest(Test_IGFD_Utils_ReplaceString_0)

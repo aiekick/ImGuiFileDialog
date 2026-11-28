@@ -1,62 +1,162 @@
 #include "Test_FileStyle.h"
 
 #include <cassert>
+#include <memory>
+#include <string>
 
 #include "ImGuiFileDialog/ImGuiFileDialog.h"
 
 #pragma region Helper
 
-/*class FileStyleTestHelper {
-private:
-    IGFD::FileDialogInternal fd;
-    std::set<std::string> arr;
+namespace {
 
-private:
-    void compute_name_array() {
-        for (const auto& file_ptr : fd.puFileStyle.prFileList) {
-            if (file_ptr) {
-                arr.emplace(file_ptr->fileNameExt);
-            }
-        }
-    }
+// the fixture owns its style, no value is borrowed from the demo app
+const ImVec4 fixtureColor = ImVec4(0.25f, 0.5f, 0.75f, 1.0f);
+const std::string fixtureIcon = "[ICON]";
 
-public:
-    void addFilter(const std::string& vFilter) {
-        fd.filterManager.ParseFilters(vFilter.c_str());
-        fd.filterManager.SetSelectedFilterWithExt(vFilter);
-    }
+// build a file entry the same way the file manager does : set name and type, then parse the extention levels
+std::shared_ptr<IGFD::FileInfos> createEntry(const std::string& vFileNameExt, const IGFD::FileType::ContentType& vContentType, const size_t& vMaxDotToExtract) {
+    auto infosPtr = IGFD::FileInfos::create();
+    infosPtr->fileNameExt = vFileNameExt;
+    infosPtr->fileType = IGFD::FileType(vContentType, false);
+    infosPtr->FinalizeFileTypeParsing(vMaxDotToExtract);
+    return infosPtr;
+}
 
-    void addFile(const std::string& vFile) {
-        fd.puFileStyle.AddFile(fd, ".", vFile, IGFD::FileType(IGFD::FileType::ContentType::File, false));
-    };
+std::shared_ptr<IGFD::FileInfos> createFile(const std::string& vFileNameExt) {
+    return createEntry(vFileNameExt, IGFD::FileType::ContentType::File, 1U);
+}
 
-    void addFiles(const std::vector<std::string>& vFiles) {
-        for (const auto& file : vFiles) {
-            addFile(file);
-        }
-    };
+bool isSameColor(const ImVec4& vColorA, const ImVec4& vColorB) {
+    return (vColorA.x == vColorB.x) && (vColorA.y == vColorB.y) && (vColorA.z == vColorB.z) && (vColorA.w == vColorB.w);
+}
 
+// the entry received the fixture style
+bool hasFixtureStyle(const std::shared_ptr<IGFD::FileInfos>& vInfosPtr) {
+    return (vInfosPtr->fileStyle != nullptr) && isSameColor(vInfosPtr->fileStyle->color, fixtureColor);
+}
 
-    bool isFileExist(const std::string& vFile) {
-        if (arr.empty()) {
-            compute_name_array();
-        }
-        return (arr.find(vFile) != arr.end());
-    }
-};  */
+}  // namespace
 
 #pragma endregion
 
 #pragma region By Extention
 
+// a file whose extention matches the criteria receives the style
 bool Test_IGFD_FileStyle_ByExtention_0() {
-    /* FileStyleTestHelper mgr;
-    mgr.addFilter(".*");
-    mgr.addFiles({"toto.a", "toto.b","titi.c"});
+    IGFD::FilterManager mgr;
+    mgr.SetFileStyle(IGFD_FileStyleByExtention, ".cpp", fixtureColor, "", nullptr);
 
-    if (!mgr.isFileExist("toto.a")) return false;
-    if (!mgr.isFileExist("toto.b")) return false;
-    if (!mgr.isFileExist("titi.c")) return false;*/
+    auto filePtr = createFile("toto.cpp");
+    if (!mgr.FillFileStyle(filePtr)) {
+        return false;
+    }
+    if (!hasFixtureStyle(filePtr)) {
+        return false;
+    }
+
+    return true;
+}
+
+// a file whose extention does not match the criteria stays unstyled
+bool Test_IGFD_FileStyle_ByExtention_1() {
+    IGFD::FilterManager mgr;
+    mgr.SetFileStyle(IGFD_FileStyleByExtention, ".cpp", fixtureColor, "", nullptr);
+
+    auto filePtr = createFile("toto.h");
+    if (mgr.FillFileStyle(filePtr)) {
+        return false;
+    }
+    if (filePtr->fileStyle != nullptr) {
+        return false;
+    }
+
+    return true;
+}
+
+// the icon given with the style is carried to the file entry
+bool Test_IGFD_FileStyle_ByExtention_2() {
+    IGFD::FilterManager mgr;
+    mgr.SetFileStyle(IGFD_FileStyleByExtention, ".png", fixtureColor, fixtureIcon, nullptr);
+
+    auto filePtr = createFile("picture.png");
+    if (!mgr.FillFileStyle(filePtr)) {
+        return false;
+    }
+    if (!hasFixtureStyle(filePtr)) {
+        return false;
+    }
+    if (filePtr->fileStyle->icon != fixtureIcon) {
+        return false;
+    }
+
+    return true;
+}
+
+// a criteria between (( )) is a regex applied on the extention
+bool Test_IGFD_FileStyle_ByExtention_3() {
+    IGFD::FilterManager mgr;
+    mgr.SetFileStyle(IGFD_FileStyleByExtention, "((\\.(cpp|c)$))", fixtureColor, "", nullptr);
+
+    auto cppPtr = createFile("toto.cpp");
+    auto cPtr = createFile("toto.c");
+    auto hPtr = createFile("toto.h");
+    auto cxxPtr = createFile("toto.cxx");
+    mgr.FillFileStyle(cppPtr);
+    mgr.FillFileStyle(cPtr);
+    mgr.FillFileStyle(hPtr);
+    mgr.FillFileStyle(cxxPtr);
+
+    if (!hasFixtureStyle(cppPtr)) {
+        return false;
+    }
+    if (!hasFixtureStyle(cPtr)) {
+        return false;
+    }
+    if (hPtr->fileStyle != nullptr) {
+        return false;
+    }
+    if (cxxPtr->fileStyle != nullptr) {
+        return false;
+    }
+
+    return true;
+}
+
+// a directory is never styled by extention, even if its name ends like the criteria
+bool Test_IGFD_FileStyle_ByExtention_4() {
+    IGFD::FilterManager mgr;
+    mgr.SetFileStyle(IGFD_FileStyleByExtention, ".cpp", fixtureColor, "", nullptr);
+
+    auto dirPtr = createEntry("sources.cpp", IGFD::FileType::ContentType::Directory, 1U);
+    if (mgr.FillFileStyle(dirPtr)) {
+        return false;
+    }
+    if (dirPtr->fileStyle != nullptr) {
+        return false;
+    }
+
+    return true;
+}
+
+// a multi level extention criteria applies when the parsing extracts as many levels
+bool Test_IGFD_FileStyle_ByExtention_5() {
+    IGFD::FilterManager mgr;
+    mgr.SetFileStyle(IGFD_FileStyleByExtention, ".a.b", fixtureColor, "", nullptr);
+
+    auto twoLevelsPtr = createEntry("toto.a.b", IGFD::FileType::ContentType::File, 2U);
+    if (!mgr.FillFileStyle(twoLevelsPtr)) {
+        return false;
+    }
+    if (!hasFixtureStyle(twoLevelsPtr)) {
+        return false;
+    }
+
+    // with one level extracted, the extention is ".b" only, so ".a.b" cannot match
+    auto oneLevelPtr = createEntry("toto.a.b", IGFD::FileType::ContentType::File, 1U);
+    if (mgr.FillFileStyle(oneLevelPtr)) {
+        return false;
+    }
 
     return true;
 }
@@ -70,11 +170,11 @@ bool Test_IGFD_FileStyle_ByExtention_0() {
 
 bool Test_FileStyle(const std::string& vTest) {
     IfTestExist(Test_IGFD_FileStyle_ByExtention_0);
-    //IfTestExist(Test_IGFD_FileStyle_ByExtention_1);
-    //IfTestExist(Test_IGFD_FileStyle_ByExtention_2);
-    //IfTestExist(Test_IGFD_FileStyle_ByExtention_3);
-    //IfTestExist(Test_IGFD_FileStyle_ByExtention_4);
-    //IfTestExist(Test_IGFD_FileStyle_ByExtention_5);
+    else IfTestExist(Test_IGFD_FileStyle_ByExtention_1);
+    else IfTestExist(Test_IGFD_FileStyle_ByExtention_2);
+    else IfTestExist(Test_IGFD_FileStyle_ByExtention_3);
+    else IfTestExist(Test_IGFD_FileStyle_ByExtention_4);
+    else IfTestExist(Test_IGFD_FileStyle_ByExtention_5);
 
     assert(0);
 
