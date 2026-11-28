@@ -319,6 +319,71 @@ bool Test_IGFD_FileManager_ConfigureDialog_FilePathName_0() {
     return true;
 }
 
+namespace {
+
+// opens a dialog on aFilters with aFilePathName and returns the title of the preselected filter
+std::string selectedFilterTitle(const std::string& aFilters, const std::string& aFilePathName, ImGuiFileDialogFlags aFlags) {
+    IGFD::FileDialogConfig config;
+    config.filePathName = aFilePathName;
+    config.flags = aFlags;
+    IGFD::FileDialogInternal fd;
+    fd.configureDialog("key", "title", aFilters.c_str(), config);
+    return fd.filterManager.getSelectedFilter().title;
+}
+
+}  // namespace
+
+// a collection covering the extension of filePathName is preselected
+bool Test_IGFD_FileManager_ConfigureDialog_FilePathName_2() {
+    const std::string collectionTitle = "Sound";
+    const std::string filters = ".cpp," + collectionTitle + "{.sf2,.sfz}";
+    if (selectedFilterTitle(filters, "banks/piano.sfz", ImGuiFileDialogFlags_None) != collectionTitle) return false;
+    return true;
+}
+
+// a regex filter covering the file name of filePathName is preselected
+bool Test_IGFD_FileManager_ConfigureDialog_FilePathName_3() {
+    const std::string regexFilter = "((scene.+[.]gltf))";
+    const std::string filters = ".cpp," + regexFilter;
+    if (selectedFilterTitle(filters, "meshs/scene_01.gltf", ImGuiFileDialogFlags_None) != regexFilter) return false;
+    return true;
+}
+
+// an asterisk filter (it becomes a regex) covering the extension of filePathName is preselected
+bool Test_IGFD_FileManager_ConfigureDialog_FilePathName_4() {
+    const std::string asteriskFilter = ".sf*";
+    const std::string filters = ".cpp," + asteriskFilter;
+    if (selectedFilterTitle(filters, "banks/piano.sfz", ImGuiFileDialogFlags_None) != asteriskFilter) return false;
+    return true;
+}
+
+// a multi level extension filter covering filePathName is preselected
+bool Test_IGFD_FileManager_ConfigureDialog_FilePathName_5() {
+    const std::string multiLevelFilter = ".mesh.gltf";
+    const std::string filters = ".cpp," + multiLevelFilter;
+    if (selectedFilterTitle(filters, "meshs/scene.mesh.gltf", ImGuiFileDialogFlags_None) != multiLevelFilter) return false;
+    return true;
+}
+
+// the case of the extension follows the case insensitive filtering flag
+bool Test_IGFD_FileManager_ConfigureDialog_FilePathName_6() {
+    const std::string firstFilter = ".cpp";
+    const std::string lowerFilter = ".sfz";
+    const std::string filters = firstFilter + "," + lowerFilter;
+    const std::string upperFile = "banks/piano.SFZ";
+    if (selectedFilterTitle(filters, upperFile, ImGuiFileDialogFlags_CaseInsensitiveExtentionFiltering) != lowerFilter) return false;
+    if (selectedFilterTitle(filters, upperFile, ImGuiFileDialogFlags_None) != firstFilter) return false;
+    return true;
+}
+
+// a filePathName covered by no filter falls back to the first filter
+bool Test_IGFD_FileManager_ConfigureDialog_FilePathName_7() {
+    const std::string firstFilter = ".cpp";
+    const std::string filters = firstFilter + ",.h";
+    if (selectedFilterTitle(filters, "meshs/scene.gltf", ImGuiFileDialogFlags_None) != firstFilter) return false;
+    return true;
+}
+
 // without filePathName, the first filter of the list is selected
 bool Test_IGFD_FileManager_ConfigureDialog_FilePathName_1() {
     const std::string filters = ".cpp,.h,.gltf";
@@ -355,6 +420,12 @@ bool Test_FileManager(const std::string& aTest) {
     IfTestExist(Test_IGFD_FileManager_GetResultingFilePathName_issue_184);
     IfTestExist(Test_IGFD_FileManager_ConfigureDialog_FilePathName_0);
     IfTestExist(Test_IGFD_FileManager_ConfigureDialog_FilePathName_1);
+    IfTestExist(Test_IGFD_FileManager_ConfigureDialog_FilePathName_2);
+    IfTestExist(Test_IGFD_FileManager_ConfigureDialog_FilePathName_3);
+    IfTestExist(Test_IGFD_FileManager_ConfigureDialog_FilePathName_4);
+    IfTestExist(Test_IGFD_FileManager_ConfigureDialog_FilePathName_5);
+    IfTestExist(Test_IGFD_FileManager_ConfigureDialog_FilePathName_6);
+    IfTestExist(Test_IGFD_FileManager_ConfigureDialog_FilePathName_7);
     
     assert(0);
 
