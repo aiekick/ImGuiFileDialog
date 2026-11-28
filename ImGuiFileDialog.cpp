@@ -927,6 +927,13 @@ public:
 #include CUSTOM_FILESYSTEM_INCLUDE
 #endif  // USE_CUSTOM_FILESYSTEM
 
+#ifdef USE_THUMBNAILS
+#ifdef CUSTOM_GPU_PROVIDER_INCLUDE
+// the file of the app defining its IGpuProvider and GPU_PROVIDER_OVERRIDE (ex : #define GPU_PROVIDER_OVERRIDE OpenGLGpuProvider)
+#include CUSTOM_GPU_PROVIDER_INCLUDE
+#endif  // CUSTOM_GPU_PROVIDER_INCLUDE
+#endif  // USE_THUMBNAILS
+
 // https://github.com/ocornut/imgui/issues/1720
 bool IGFD::Utils::ImSplitter(bool aSplitVertically, float aThickness, float* apSize1, float* apSize2, float aMinSize1, float aMinSize2, float aSplitterLongAxisSize) {
     auto* window = ImGui::GetCurrentWindow();
@@ -3072,7 +3079,8 @@ IGFD::ThumbnailFeature::~ThumbnailFeature() = default;
 void IGFD::ThumbnailFeature::m_newThumbnailFrame(FileDialogInternal& aoFileDialogInternal) {
 #ifdef USE_THUMBNAILS
     ++m_frameIndex;
-    m_fileSystemPtr = aoFileDialogInternal.fileManager.getFileSystemInstance();
+    m_fileSystemPtr  = aoFileDialogInternal.fileManager.getFileSystemInstance();
+    m_gpuTexturesPtr = &aoFileDialogInternal.gpuTextures;
     if (m_threaded) {
         m_startThumbnailFileDatasExtraction();
     }
@@ -3083,15 +3091,17 @@ void IGFD::ThumbnailFeature::m_newThumbnailFrame(FileDialogInternal& aoFileDialo
 }
 
 void IGFD::ThumbnailFeature::m_endThumbnailFrame(FileDialogInternal& aoFileDialogInternal) {
-    (void)aoFileDialogInternal;
 #ifdef USE_THUMBNAILS
+    m_gpuTexturesPtr = &aoFileDialogInternal.gpuTextures;
     m_evictUnseenThumbnails(false);
+#else
+    (void)aoFileDialogInternal;
 #endif
 }
 
 void IGFD::ThumbnailFeature::m_quitThumbnailFrame(FileDialogInternal& aoFileDialogInternal) {
-    (void)aoFileDialogInternal;
 #ifdef USE_THUMBNAILS
+    m_gpuTexturesPtr = &aoFileDialogInternal.gpuTextures;
     m_stopThumbnailFileDatasExtraction();
     m_evictUnseenThumbnails(true);
     {
@@ -3100,6 +3110,8 @@ void IGFD::ThumbnailFeature::m_quitThumbnailFrame(FileDialogInternal& aoFileDial
     }
     m_countRequested = 0U;
     m_countDone      = 0U;
+#else
+    (void)aoFileDialogInternal;
 #endif
 }
 
@@ -3202,16 +3214,30 @@ void IGFD::ThumbnailFeature::m_applyThumbnailResult(ThumbnailResult& aoResult) {
     }
     auto& thumbnail = aoResult.target->thumbnailInfo;
     // a result for an entry released meanwhile, or asked again since, is stale
-    if (!thumbnail.isLoadingOrLoaded || (thumbnail.requestToken != aoResult.token) || aoResult.pixels.empty()) {
+    if (!thumbnail.isLoadingOrLoaded || (thumbnail.requestToken != aoResult.token) || aoResult.pixels.empty() || (m_gpuTexturesPtr == nullptr)) {
         return;
     }
-    thumbnail.textureFileDatas = new unsigned char[aoResult.pixels.size()];  // the create callback frees it (delete[]) after the upload
-    std::memcpy(thumbnail.textureFileDatas, aoResult.pixels.data(), aoResult.pixels.size());
-    thumbnail.textureWidth    = aoResult.width;
-    thumbnail.textureHeight   = aoResult.height;
-    thumbnail.textureChannels = 4;
-    thumbnail.isReadyToUpload = 1;
-    m_addThumbnailToCreate(aoResult.target);
+    GpuTextureQueue::TextureToCreate texture;
+    texture.owner  = aoResult.target.get();
+    texture.width  = aoResult.width;
+    texture.height = aoResult.height;
+    texture.pixels.swap(aoResult.pixels);
+    const auto targetPtr = aoResult.target;
+    const auto token     = aoResult.token;
+    const auto width     = aoResult.width;
+    const auto height    = aoResult.height;
+    texture.onCreated    = [targetPtr, token, width, height](ImTextureID aTextureId) -> bool {
+        auto& createdThumbnail = targetPtr->thumbnailInfo;
+        if (!createdThumbnail.isLoadingOrLoaded || (createdThumbnail.requestToken != token)) {
+            return false;  // released or asked again meanwhile
+        }
+        createdThumbnail.textureID        = aTextureId;
+        createdThumbnail.textureWidth     = width;
+        createdThumbnail.textureHeight    = height;
+        createdThumbnail.isReadyToDisplay = 1;
+        return true;
+    };
+    m_gpuTexturesPtr->addTextureToCreate(std::move(texture));
 }
 
 void IGFD::ThumbnailFeature::m_applyThumbnailResults() {
@@ -3238,18 +3264,13 @@ void IGFD::ThumbnailFeature::m_releaseThumbnail(const std::shared_ptr<FileInfos>
         m_requests.remove_if([&apFileInfos](const ThumbnailRequest& aRequest) { return aRequest.target == apFileInfos; });
         m_countDone += static_cast<uint32_t>(countBefore - m_requests.size());
     }
-    {
-        // an image decoded but not uploaded yet never reaches the gpu
-        std::lock_guard<std::mutex> createLock(m_thumbnailToCreateMutex);
-        m_thumbnailToCreate.remove(apFileInfos);
+    if (m_gpuTexturesPtr != nullptr) {
+        m_gpuTexturesPtr->dropOwner(apFileInfos.get());  // an image decoded but not uploaded yet never reaches the gpu
+        if (thumbnail.isReadyToDisplay) {
+            m_gpuTexturesPtr->addTextureToDestroy(thumbnail.textureID);
+        }
     }
-    if (thumbnail.isReadyToDisplay) {
-        m_addThumbnailToDestroy(thumbnail);
-    }
-    delete[] thumbnail.textureFileDatas;
-    const auto userDatas      = thumbnail.userDatas;
-    thumbnail                 = IGFD_Thumbnail_Info();
-    thumbnail.userDatas       = userDatas;
+    thumbnail = IGFD_Thumbnail_Info();
 }
 
 void IGFD::ThumbnailFeature::m_evictUnseenThumbnails(bool aEvictAll) {
@@ -3325,26 +3346,6 @@ void IGFD::ThumbnailFeature::m_touchThumbnail(const std::shared_ptr<FileInfos>& 
     }
 }
 
-void IGFD::ThumbnailFeature::m_addThumbnailToCreate(const std::shared_ptr<FileInfos>& apFileInfos) {
-    if (apFileInfos.use_count()) {
-        std::lock_guard<std::mutex> createLock(m_thumbnailToCreateMutex);
-        m_thumbnailToCreate.push_back(apFileInfos);
-    }
-}
-
-void IGFD::ThumbnailFeature::m_addThumbnailToDestroy(const IGFD_Thumbnail_Info& aIGFDThumbnailInfo) {
-    std::lock_guard<std::mutex> destroyLock(m_thumbnailToDestroyMutex);
-    m_thumbnailToDestroy.push_back(aIGFDThumbnailInfo);
-}
-
-void IGFD::ThumbnailFeature::setCreateThumbnailCallback(const CreateThumbnailFun& aCreateThumbnailFun) {
-    m_createThumbnailFun = aCreateThumbnailFun;
-}
-
-void IGFD::ThumbnailFeature::setDestroyThumbnailCallback(const DestroyThumbnailFun& aCreateThumbnailFun) {
-    m_destroyThumbnailFun = aCreateThumbnailFun;
-}
-
 void IGFD::ThumbnailFeature::setThumbnailsThreaded(bool aThreaded) {
     if (!aThreaded) {
         m_stopThumbnailFileDatasExtraction();
@@ -3352,39 +3353,64 @@ void IGFD::ThumbnailFeature::setThumbnailsThreaded(bool aThreaded) {
     m_threaded = aThreaded;
 }
 
-void IGFD::ThumbnailFeature::manageGPUThumbnails() {
+IGFD::GpuTextureQueue::GpuTextureQueue() {
+#ifdef GPU_PROVIDER_OVERRIDE
+    // std::make_unique is not available un cpp11
+    mp_gpuProvider = std::unique_ptr<GPU_PROVIDER_OVERRIDE>(new GPU_PROVIDER_OVERRIDE());
+#endif  // GPU_PROVIDER_OVERRIDE
+}
+
+IGFD::IGpuProvider* IGFD::GpuTextureQueue::getGpuProviderInstance() const {
+    return mp_gpuProvider.get();
+}
+
+void IGFD::GpuTextureQueue::addTextureToCreate(TextureToCreate&& aoTexture) {
+    std::lock_guard<std::mutex> texturesLock(m_texturesMutex);
+    m_texturesToCreate.push_back(std::move(aoTexture));
+}
+
+void IGFD::GpuTextureQueue::dropOwner(const void* aOwner) {
+    std::lock_guard<std::mutex> texturesLock(m_texturesMutex);
+    m_texturesToCreate.remove_if([aOwner](const TextureToCreate& aTexture) { return aTexture.owner == aOwner; });
+}
+
+void IGFD::GpuTextureQueue::addTextureToDestroy(ImTextureID aTextureId) {
+    std::lock_guard<std::mutex> texturesLock(m_texturesMutex);
+    m_texturesToDestroy.push_back(aTextureId);
+}
+
+void IGFD::GpuTextureQueue::manageGPUTextures() {
+    std::list<TextureToCreate> texturesToCreate;
+    std::list<ImTextureID> texturesToDestroy;
     {
-        std::lock_guard<std::mutex> createLock(m_thumbnailToCreateMutex);
-        for (const auto& file : m_thumbnailToCreate) {
-            if (!file.use_count()) {
-                continue;
-            }
-            if (m_createThumbnailFun) {
-                m_createThumbnailFun(&file->thumbnailInfo);
-            } else {
-                // no texture can be made : the pixels are freed, the entry stays without image
-                delete[] file->thumbnailInfo.textureFileDatas;
-                file->thumbnailInfo.textureFileDatas = nullptr;
-                file->thumbnailInfo.isReadyToUpload  = 0;
-                if (!m_missingCreateCallbackTold) {
-                    m_missingCreateCallbackTold = true;
-                    IGFD_COUT << "IGFD : no callback to create the thumbnails textures, see setCreateThumbnailCallback" << std::endl;
-                }
-            }
-        }
-        m_thumbnailToCreate.clear();
+        // the gpu calls run out of the lock : the cpu zone never waits for the gpu
+        std::lock_guard<std::mutex> texturesLock(m_texturesMutex);
+        texturesToCreate.swap(m_texturesToCreate);
+        texturesToDestroy.swap(m_texturesToDestroy);
     }
-    {
-        std::lock_guard<std::mutex> destroyLock(m_thumbnailToDestroyMutex);
-        for (auto& thumbnail : m_thumbnailToDestroy) {
-            if (m_destroyThumbnailFun) {
-                m_destroyThumbnailFun(&thumbnail);
-            } else if (!m_missingDestroyCallbackTold) {
-                m_missingDestroyCallbackTold = true;
-                IGFD_COUT << "IGFD : no callback to destroy the thumbnails textures, see setDestroyThumbnailCallback" << std::endl;
+    auto* gpuProviderPtr = mp_gpuProvider.get();
+    if (gpuProviderPtr == nullptr) {
+        // no texture can be made : the pixels are dropped, the entries stay without image
+        if ((!texturesToCreate.empty() || !texturesToDestroy.empty()) && !m_missingProviderTold) {
+            m_missingProviderTold = true;
+            IGFD_COUT << "IGFD : no gpu provider to create the textures, see CUSTOM_GPU_PROVIDER_INCLUDE" << std::endl;
+        }
+        return;
+    }
+    for (auto& texture : texturesToCreate) {
+        GpuTextureDatas datas;
+        datas.pixels          = texture.pixels.data();
+        datas.width           = texture.width;
+        datas.height          = texture.height;
+        ImTextureID textureId = {};
+        if (gpuProviderPtr->createTexture(datas, textureId)) {
+            if (!texture.onCreated || !texture.onCreated(textureId)) {
+                gpuProviderPtr->destroyTexture(textureId);  // not wanted anymore
             }
         }
-        m_thumbnailToDestroy.clear();
+    }
+    for (const auto& textureId : texturesToDestroy) {
+        gpuProviderPtr->destroyTexture(textureId);
     }
 }
 
@@ -4937,7 +4963,7 @@ void IGFD::FileDialog::m_drawThumbnailsListView(ImVec2 aSize) {
                         const auto& thumbnail = pInfos->thumbnailInfo;
                         if (thumbnail.isReadyToDisplay && thumbnail.textureID && (thumbnail.textureWidth > 0) && (thumbnail.textureHeight > 0)) {
                             // the decoded size is fixed, the zoom scales it into the row square keeping its ratio
-                            ImGui::Image((ImTextureID)thumbnail.textureID, fitInSquare(thumbnail.textureWidth, thumbnail.textureHeight, imageHeight));
+                            ImGui::Image(thumbnail.textureID, fitInSquare(thumbnail.textureWidth, thumbnail.textureHeight, imageHeight));
                         }
                         m_displayFileInfosTooltip(idx, column_id, pInfos);
                     }
@@ -5084,7 +5110,7 @@ void IGFD::FileDialog::m_drawCellsView(ImVec2 aSize) {
                         if (thumbnail.isReadyToDisplay && thumbnail.textureID && (thumbnail.textureWidth > 0) && (thumbnail.textureHeight > 0)) {
                             const ImVec2 imageSize = fitInSquare(thumbnail.textureWidth, thumbnail.textureHeight, iconSize);
                             const ImVec2 imageMin  = iconMin + (ImVec2(iconSize, iconSize) - imageSize) * 0.5f;
-                            drawList->AddImage((ImTextureID)thumbnail.textureID, imageMin, imageMin + imageSize);
+                            drawList->AddImage(thumbnail.textureID, imageMin, imageMin + imageSize);
                             imageDrawn = true;
                         }
                     }
@@ -5235,6 +5261,12 @@ IGFD_DisplayMode IGFD::FileDialog::getDisplayMode() const {
 uint32_t IGFD::FileDialog::getDisplayZoom() const {
     return m_fileDialogInternal.displayZoom;
 }
+
+#ifdef USE_THUMBNAILS
+void IGFD::FileDialog::manageGPUTextures() {
+    m_fileDialogInternal.gpuTextures.manageGPUTextures();
+}
+#endif  // USE_THUMBNAILS
 
 bool IGFD::FileDialog::isOpened() const {
     return m_fileDialogInternal.showDialog;
@@ -5776,21 +5808,9 @@ IGFD_C_API bool IGFD_RemovePlace(ImGuiFileDialog* apContextPtr, const char* aGro
 #endif
 
 #ifdef USE_THUMBNAILS
-IGFD_C_API void setCreateThumbnailCallback(ImGuiFileDialog* apContextPtr, const IGFD_CreateThumbnailFun aCreateThumbnailFun) {
+IGFD_C_API void manageGPUTextures(ImGuiFileDialog* apContextPtr) {
     if (apContextPtr != nullptr) {
-        apContextPtr->setCreateThumbnailCallback(aCreateThumbnailFun);
-    }
-}
-
-IGFD_C_API void setDestroyThumbnailCallback(ImGuiFileDialog* apContextPtr, const IGFD_DestroyThumbnailFun aDestroyThumbnailFun) {
-    if (apContextPtr != nullptr) {
-        apContextPtr->setDestroyThumbnailCallback(aDestroyThumbnailFun);
-    }
-}
-
-IGFD_C_API void manageGPUThumbnails(ImGuiFileDialog* apContextPtr) {
-    if (apContextPtr != nullptr) {
-        apContextPtr->manageGPUThumbnails();
+        apContextPtr->manageGPUTextures();
     }
 }
 #endif  // USE_THUMBNAILS

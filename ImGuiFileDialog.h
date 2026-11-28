@@ -189,28 +189,6 @@ enum IGFD_DisplayMode_ {
 /////////////// STRUCTS ///////////////////////////////////
 ///////////////////////////////////////////////////////////
 
-#ifdef USE_THUMBNAILS
-#ifndef thumbnailsDecodeSize
-#define thumbnailsDecodeSize 256  // the longest side of a decoded thumbnail in px, the views scale it down
-#endif  // thumbnailsDecodeSize
-#ifndef thumbnailsMinDisplaySize
-#define thumbnailsMinDisplaySize 32  // below this icon size in px, the views show the entry icon instead of the image content
-#endif  // thumbnailsMinDisplaySize
-struct IGFD_Thumbnail_Info {
-    int isReadyToDisplay            = 0;  // ready to be rendered, so texture created
-    int isReadyToUpload             = 0;  // ready to upload to gpu
-    int isLoadingOrLoaded           = 0;  // was sent to laoding or loaded
-    int textureWidth                = 0;  // width of the texture to upload
-    int textureHeight               = 0;  // height of the texture to upload
-    int textureChannels             = 0;  // count channels of the texture to upload
-    unsigned char* textureFileDatas = 0;  // file texture datas, will be rested to null after gpu upload
-    void* textureID                 = 0;  // 2d texture id (void* is like ImtextureID type) (GL, DX, VK, Etc..)
-    void* userDatas                 = 0;  // user datas
-    unsigned int lastSeenFrame      = 0;  // internal : the last frame the entry was visible (texture eviction)
-    unsigned int requestToken       = 0;  // internal : the token of the pending decode, a result with another token is stale
-};
-#endif  // USE_THUMBNAILS
-
 // stdint is used for cpp and c apî (cstdint is only for cpp)
 #include <stdint.h>
 
@@ -275,6 +253,24 @@ struct IGFD_Thumbnail_Info {
 #ifndef EXT_MAX_LEVEL
 #define EXT_MAX_LEVEL 10U
 #endif  // EXT_MAX_LEVEL
+
+#ifdef USE_THUMBNAILS
+#ifndef thumbnailsDecodeSize
+#define thumbnailsDecodeSize 256  // the longest side of a decoded thumbnail in px, the views scale it down
+#endif  // thumbnailsDecodeSize
+#ifndef thumbnailsMinDisplaySize
+#define thumbnailsMinDisplaySize 32  // below this icon size in px, the views show the entry icon instead of the image content
+#endif  // thumbnailsMinDisplaySize
+struct IGFD_Thumbnail_Info {
+    int isReadyToDisplay       = 0;   // the texture is created, the image can be drawn
+    int isLoadingOrLoaded      = 0;   // the image was asked (decoding, waiting for the gpu zone, or displayed)
+    int textureWidth           = 0;   // width of the texture
+    int textureHeight          = 0;   // height of the texture
+    ImTextureID textureID      = {};  // the texture given by the IGpuProvider
+    unsigned int lastSeenFrame = 0;   // internal : the last frame the entry was visible (texture eviction)
+    unsigned int requestToken  = 0;   // internal : the token of the pending decode, a result with another token is stale
+};
+#endif  // USE_THUMBNAILS
 
 namespace IGFD {
 
@@ -729,11 +725,61 @@ struct IGFD_API FileDialogConfig {
     UserFileAttributesFun userFileAttributes;                // user file Attibutes callback
 };
 
+#ifdef USE_THUMBNAILS
+// the pixels of a texture to create : rgba8, rows from top to bottom, width * height * 4 bytes
+struct GpuTextureDatas {
+    const uint8_t* pixels = nullptr;
+    int32_t width         = 0;
+    int32_t height        = 0;
+};
+
+// the gpu side of the dialog, implemented by the app for its backend (opengl, vulkan, directx, metal...)
+// chosen at compile time like the IFileSystem : CUSTOM_GPU_PROVIDER_INCLUDE gives the file defining GPU_PROVIDER_OVERRIDE
+// called only from manageGPUTextures(), so in the gpu zone of the app
+class IGpuProvider {
+public:
+    virtual ~IGpuProvider() = default;
+    virtual bool createTexture(const GpuTextureDatas& aDatas, ImTextureID& aoTextureId) = 0;  // false = no texture, the entry stays without image
+    virtual void destroyTexture(ImTextureID aTextureId)                                  = 0;
+};
+
+// the textures waiting for the gpu zone : the cpu zone queues, manageGPUTextures() creates and destroys
+class IGFD_API GpuTextureQueue {
+public:
+    // a texture to create : its id is given to onCreated, which returns false when the texture is not wanted anymore
+    struct TextureToCreate {
+        const void* owner = nullptr;  // the key of dropOwner
+        std::vector<uint8_t> pixels;  // rgba8
+        int32_t width  = 0;
+        int32_t height = 0;
+        std::function<bool(ImTextureID)> onCreated;
+    };
+
+private:
+    std::unique_ptr<IGpuProvider> mp_gpuProvider = nullptr;  // GPU_PROVIDER_OVERRIDE, none without CUSTOM_GPU_PROVIDER_INCLUDE
+    std::list<TextureToCreate> m_texturesToCreate;
+    std::list<ImTextureID> m_texturesToDestroy;
+    std::mutex m_texturesMutex;
+    bool m_missingProviderTold = false;
+
+public:
+    GpuTextureQueue();
+    IGpuProvider* getGpuProviderInstance() const;
+    void addTextureToCreate(TextureToCreate&& aoTexture);
+    void dropOwner(const void* aOwner);  // the textures of aOwner not created yet never reach the gpu
+    void addTextureToDestroy(ImTextureID aTextureId);
+    void manageGPUTextures();  // gpu zone : creates and destroys the queued textures
+};
+#endif  // USE_THUMBNAILS
+
 class IGFD_API FileDialogInternal {
 public:
     FileManager fileManager;      // the file manager
     FilterManager filterManager;  // the filter manager
     SearchManager searchManager;  // the search manager
+#ifdef USE_THUMBNAILS
+    GpuTextureQueue gpuTextures;  // the textures waiting for the gpu zone
+#endif  // USE_THUMBNAILS
 
 public:
     std::string name;                          // the internal dialog name (title + ##word)
@@ -787,10 +833,6 @@ protected:
     void m_quitThumbnailFrame(FileDialogInternal& aoFileDialogInternal);
 
 #ifdef USE_THUMBNAILS
-public:
-    typedef std::function<void(IGFD_Thumbnail_Info*)> CreateThumbnailFun;   // texture 2d creation function binding
-    typedef std::function<void(IGFD_Thumbnail_Info*)> DestroyThumbnailFun;  // texture 2d destroy function binding
-
 private:
     // a decode asked by the ui thread : the decode thread reads the path, never the FileInfos
     struct ThumbnailRequest {
@@ -811,12 +853,11 @@ private:
     std::atomic<bool> m_stopRequested{false};
     bool m_threaded                                           = true;
     IFileSystem* m_fileSystemPtr                              = nullptr;  // observing : the file system of the dialog, it outlives the thread
+    GpuTextureQueue* m_gpuTexturesPtr                         = nullptr;  // observing : the gpu queue of the dialog
     uint32_t m_frameIndex                                     = 0U;
     uint32_t m_nextToken                                      = 0U;
     uint32_t m_countRequested                                 = 0U;
     uint32_t m_countDone                                      = 0U;
-    bool m_missingCreateCallbackTold                          = false;
-    bool m_missingDestroyCallbackTold                         = false;
     std::shared_ptr<std::thread> mp_thumbnailGenerationThread = nullptr;
     std::list<ThumbnailRequest> m_requests;  // ui -> decode thread
     std::mutex m_requestsMutex;
@@ -824,17 +865,11 @@ private:
     std::list<ThumbnailResult> m_results;  // decode thread -> ui
     std::mutex m_resultsMutex;
     std::list<std::shared_ptr<FileInfos> > m_liveThumbnails;  // the entries asked or holding a texture (ui thread only)
-    std::list<std::shared_ptr<FileInfos> > m_thumbnailToCreate;
-    std::mutex m_thumbnailToCreateMutex;
-    std::list<IGFD_Thumbnail_Info> m_thumbnailToDestroy;
-    std::mutex m_thumbnailToDestroyMutex;
-    CreateThumbnailFun m_createThumbnailFun   = nullptr;
-    DestroyThumbnailFun m_destroyThumbnailFun = nullptr;
 
 private:
     void m_variadicProgressBar(float aFraction, const ImVec2& aSizeArg, const char* aFmt, ...);
     static bool m_decodeThumbnail(IFileSystem* apFileSystem, const std::string& aPathFileName, ThumbnailResult& aoResult);  // read + decode + resize
-    void m_applyThumbnailResult(ThumbnailResult& aoResult);  // ui thread : the image goes to its entry and to the gpu upload
+    void m_applyThumbnailResult(ThumbnailResult& aoResult);  // ui thread : the image goes to the gpu queue
     void m_applyThumbnailResults();                          // ui thread : every result handed back by the decode thread
     void m_releaseThumbnail(const std::shared_ptr<FileInfos>& apFileInfos);  // ui thread : texture destroyed, pending work dropped
     void m_evictUnseenThumbnails(bool aEvictAll);            // ui thread : the entries not visible lately lose their texture
@@ -847,16 +882,9 @@ protected:
     void m_drawThumbnailGenerationProgress();                                  // a little progressbar who will display the texture gen status
     void m_touchThumbnail(const std::shared_ptr<FileInfos>& apFileInfos);      // the entry is visible : asks its image once, keeps its texture alive
     static bool m_isThumbnailFile(const FileInfos& aFileInfos);                // an image file the decoder can read
-    void m_addThumbnailToCreate(const std::shared_ptr<FileInfos>& apFileInfos);
-    void m_addThumbnailToDestroy(const IGFD_Thumbnail_Info& aIGFDThumbnailInfo);
 
 public:
-    void setCreateThumbnailCallback(const CreateThumbnailFun& aCreateThumbnailFun);
-    void setDestroyThumbnailCallback(const DestroyThumbnailFun& aCreateThumbnailFun);
     void setThumbnailsThreaded(bool aThreaded);  // false decodes at the request on the ui thread (deterministic, for the tests)
-
-    // must be call in gpu zone (rendering, possibly one rendering thread)
-    void manageGPUThumbnails();  // in gpu rendering zone, whill create or destroy texture
 #endif
 };
 
@@ -1031,6 +1059,9 @@ public:
     void setDisplayMode(IGFD_DisplayMode aMode, uint32_t aZoom);  // change the display mode and its zoom step (clamped)
     IGFD_DisplayMode getDisplayMode() const;                      // the current display mode
     uint32_t getDisplayZoom() const;                              // the current zoom step
+#ifdef USE_THUMBNAILS
+    void manageGPUTextures();  // must be called in the gpu zone (rendering, possibly a rendering thread) : creates / destroys the textures
+#endif  // USE_THUMBNAILS
     std::string getOpenedKey() const;                        // return the dialog key who is opened, return nothing if not opened
 
     // get result
@@ -1171,11 +1202,6 @@ IGFD_C_API void IGFD_Selection_DestroyContent(IGFD_Selection* apSelection);  // 
 IGFD_C_API ImGuiFileDialog* IGFD_Create(void);               // create the filedialog context
 IGFD_C_API void IGFD_Destroy(ImGuiFileDialog* apContextPtr);  // destroy the filedialog context
 
-#ifdef USE_THUMBNAILS
-typedef void (*IGFD_CreateThumbnailFun)(IGFD_Thumbnail_Info*);   // callback function for create thumbnail texture
-typedef void (*IGFD_DestroyThumbnailFun)(IGFD_Thumbnail_Info*);  // callback fucntion for destroy thumbnail texture
-#endif                                                           // USE_THUMBNAILS
-
 IGFD_C_API void IGFD_OpenDialog(                   // open a standard dialog
     ImGuiFileDialog* apContextPtr,                  // ImGuiFileDialog context
     const char* aKey,                              // key dialog
@@ -1310,15 +1336,7 @@ IGFD_C_API bool IGFD_RemovePlace(  // remove a place by code, return true if suc
 #endif
 
 #ifdef USE_THUMBNAILS
-IGFD_C_API void setCreateThumbnailCallback(        // define the callback for create the thumbnails texture
-    ImGuiFileDialog* apContextPtr,                  // ImGuiFileDialog context
-    IGFD_CreateThumbnailFun aCreateThumbnailFun);  // the callback for create the thumbnails texture
-
-IGFD_C_API void setDestroyThumbnailCallback(         // define the callback for destroy the thumbnails texture
-    ImGuiFileDialog* apContextPtr,                    // ImGuiFileDialog context
-    IGFD_DestroyThumbnailFun aDestroyThumbnailFun);  // the callback for destroy the thumbnails texture
-
-IGFD_C_API void manageGPUThumbnails(  // must be call in gpu zone, possibly a thread, will call the callback for create
-                                      // / destroy the textures
-    ImGuiFileDialog* apContextPtr);    // ImGuiFileDialog context
+IGFD_C_API void manageGPUTextures(  // must be call in gpu zone, possibly a thread, will call the callbacks for create
+                                    // / destroy the textures
+    ImGuiFileDialog* apContextPtr);  // ImGuiFileDialog context
 #endif                                // USE_THUMBNAILS

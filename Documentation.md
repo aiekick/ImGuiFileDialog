@@ -671,76 +671,67 @@ The file resize use stb/image so the following files extentions are supported :
  * .ppm (not tested)
  * .pgm (not tested)
 
-Corresponding to your backend (ex : OpenGl) you need to define two callbacks :
-* the first is a callback who will be called by ImGuiFileDialog for create the backend texture
-* the second is a callback who will be called by ImGuiFileDialog for destroy the backend texture
+The textures are made by your backend (OpenGl, Vulkan, DirectX, Metal...) through the interface `IGFD::IGpuProvider`,
+chosen at compile time like the Custom FileSystem :
+* `createTexture(aDatas, aoTextureId)` gets rgba8 pixels (rows from top to bottom) and gives back the `ImTextureID`, false when no texture was made
+* `destroyTexture(aTextureId)` frees a texture
 
-After that you need to call the function who is responsible to create / destroy the textures.
-this function must be called in your GPU Rendering zone for avoid destroying of used texture.
-if you do that at the same place of your imgui code, some backend can crash your app, by ex with vulkan.
+The dialog calls them only from `manageGPUTextures()`, which must be called in your GPU rendering zone,
+so a texture is never destroyed while it is used (some backends crash otherwise, by ex with vulkan).
 
 To Clarify :
 
-This feature is spliited in two zones : 
- - CPU Zone : for load/destroy picture file
- - GPU Zone : for load/destroy gpu textures.
-This modern behavior for avoid destroying of used texture, 
-was needed for vulkan. 
+This feature is splitted in two zones :
+ - CPU Zone : the image files are read and decoded, the textures to create / destroy are queued
+ - GPU Zone : `manageGPUTextures()` creates / destroys the queued textures with your provider
 
-This feature was Successfully tested on my side with Opengl and Vulkan.
-But im sure is perfectly compatible with other modern apis like DirectX and Metal
+2 steps :
 
-ex, for opengl :
+1) create a include file who must contain :
+   - your override of IGFD::IGpuProvider
+   - a define of your class name in GPU_PROVIDER_OVERRIDE (ex : #define GPU_PROVIDER_OVERRIDE OpenGLGpuProvider)
+
+2) define your provider include file path in the preprocessor var "CUSTOM_GPU_PROVIDER_INCLUDE"
+   ex : #define CUSTOM_GPU_PROVIDER_INCLUDE "OpenGLGpuProvider.hpp"
+
+Each dialog creates its own instance. Without provider, no image is displayed.
+
+ex, for opengl (see OpenGLGpuProvider.hpp in the DemoApp) :
 
 ```cpp
-// Create thumbnails texture
-ImGuiFileDialog::Instance()->setCreateThumbnailCallback([](IGFD_Thumbnail_Info *vThumbnail_Info) -> void
-{
-	if (vThumbnail_Info && 
-		vThumbnail_Info->isReadyToUpload && 
-		vThumbnail_Info->textureFileDatas)
-	{
-		GLuint textureId = 0;
-		glGenTextures(1, &textureId);
-		vThumbnail_Info->textureID = (void*)textureId;
+class OpenGLGpuProvider : public IGFD::IGpuProvider {
+public:
+    bool createTexture(const IGFD::GpuTextureDatas& aDatas, ImTextureID& aoTextureId) override {
+        GLuint textureId = 0;
+        glGenTextures(1, &textureId);
+        if (textureId == 0) {
+            return false;
+        }
+        glBindTexture(GL_TEXTURE_2D, textureId);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, (GLsizei)aDatas.width, (GLsizei)aDatas.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, aDatas.pixels);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        aoTextureId = (ImTextureID)(uintptr_t)textureId;
+        return true;
+    }
+    void destroyTexture(ImTextureID aTextureId) override {
+        auto textureId = (GLuint)(uintptr_t)aTextureId;
+        glDeleteTextures(1, &textureId);
+    }
+};
 
-		glBindTexture(GL_TEXTURE_2D, textureId);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA,
-			(GLsizei)vThumbnail_Info->textureWidth, (GLsizei)vThumbnail_Info->textureHeight, 
-			0, GL_RGBA, GL_UNSIGNED_BYTE, vThumbnail_Info->textureFileDatas);
-		glFinish();
-		glBindTexture(GL_TEXTURE_2D, 0);
-
-		delete[] vThumbnail_Info->textureFileDatas;
-		vThumbnail_Info->textureFileDatas = nullptr;
-
-		vThumbnail_Info->isReadyToUpload = false;
-		vThumbnail_Info->isReadyToDisplay = true;
-	}
-});
+#define GPU_PROVIDER_OVERRIDE OpenGLGpuProvider
 ```
 
 ```cpp
-// Destroy thumbnails texture
-ImGuiFileDialog::Instance()->setDestroyThumbnailCallback([](IGFD_Thumbnail_Info* vThumbnail_Info)
-{
-	if (vThumbnail_Info)
-	{
-		GLuint texID = (GLuint)vThumbnail_Info->textureID;
-		glDeleteTextures(1, &texID);
-		glFinish();
-	}
-});
+// GPU Rendering Zone // To call for Create / Destroy Textures
+ImGuiFileDialog::Instance()->manageGPUTextures();
 ```
 
-```cpp
-// GPU Rendering Zone // To call for Create/ Destroy Textures
-ImGuiFileDialog::Instance()->manageGPUThumbnails();
-```
+In the C API, the provider is given the same way, and `manageGPUTextures(context)` is called in the GPU zone.
 
 How the images are loaded :
 - only the visible entries (and a few rows around the view) are decoded, in the order they are shown
