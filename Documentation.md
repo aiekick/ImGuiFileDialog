@@ -61,6 +61,26 @@ A filter is recognized only if it respects theses rules :
 4) the filters cannot integrate these chars '(' ')' '{' '}' ' ' except for a regex with respect to rule 1)
 5) the filters cannot integrate a ',' except for a regex with respect to rule 1)
 
+### Preselected filter
+
+When the dialog opens, the filter selected in the combo is, by priority :
+
+1) `config.defaultFilterIdx` : the index of the item in the filter combo, in the order of the filter string.
+   A collection or a regex is one item. `-1` (the default) means no index.
+   An index out of range is ignored, with a message on `IGFD_COUT`.
+2) the first filter that would display the file of `config.filePathName` (extensions, collections, regex)
+3) the filter selected at the last opening of this dialog instance, if it still exists
+4) the first filter
+
+```cpp
+IGFD::FileDialogConfig config;
+config.path = ".";
+config.defaultFilterIdx = 1; // .sfz
+ImGuiFileDialog::Instance()->openDialog("SoundfontFD", "Choose Soundfont File", ".sf2,.sfz,.SF2,.SFZ", config);
+```
+
+In the C API, `IGFD_FileDialog_Config.defaultFilterIdx` does the same (`IGFD_FileDialog_Config_Get()` sets it to `-1`).
+
 <details open><summary><h2>Singleton Pattern vs. Multiple Instances :</h2></summary><blockquote>
 
 ### Single Dialog :

@@ -420,6 +420,7 @@ public:
     void parseFilters(const char* aFilters);                                                               // Parse filter syntax, detect and parse filter collection
     void setSelectedFilterWithExt(const std::string& aFilter);                                             // Select filter
     void setSelectedFilterCoveringFile(const std::string& aFileNameExt, bool aIsCaseInsensitive);          // Select the first filter that would display this file
+    bool setSelectedFilterAt(int32_t aFilterIdx);                                                          // Select the filter combo item at this index, false if out of range
     bool fillFileStyle(std::shared_ptr<FileInfos> apFileInfos) const;                                       // fill with the good style
     void setFileStyle(const IGFD_FileStyleFlags& aFlags, const char* aCriteria, const FileStyle& aInfos);  // Set FileStyle
     void setFileStyle(const IGFD_FileStyleFlags& aFlags, const char* aCriteria, const ImVec4& aColor, const std::string& aIcon,
@@ -673,6 +674,7 @@ struct IGFD_API FileDialogConfig {
     std::string fileName;                                    // defaut file name
     std::string filePathName;                                // if not empty, the filename and the path will be obtained from filePathName
     int32_t countSelectionMax  = 1;                          // count selection max, 0 for infinite
+    int32_t defaultFilterIdx   = -1;                         // index of the filter combo item to preselect, -1 for none (wins over filePathName)
     UserDatas userDatas        = nullptr;                    // user datas (can be retrieved in pane)
     ImGuiFileDialogFlags flags = ImGuiFileDialogFlags_None;  // ImGuiFileDialogFlags
     PaneFun sidePane;                                        // side pane callback
@@ -1056,6 +1058,7 @@ struct IGFD_FileDialog_Config {
     const char* fileName;        // defaut file name
     const char* filePathName;    // if not empty, the filename and the path will be obtained from filePathName
     int32_t countSelectionMax;   // count selection max
+    int32_t defaultFilterIdx;    // index of the filter combo item to preselect, -1 for none
     void* userDatas;             // user datas (can be retrieved in pane)
     IGFD_PaneFun sidePane;       // side pane callback
     float sidePaneWidth;         // side pane width};

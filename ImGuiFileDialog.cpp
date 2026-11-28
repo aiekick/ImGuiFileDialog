@@ -1520,6 +1520,14 @@ void IGFD::FilterManager::setSelectedFilterCoveringFile(const std::string& aFile
     }
 }
 
+bool IGFD::FilterManager::setSelectedFilterAt(int32_t aFilterIdx) {
+    if ((aFilterIdx >= 0) && (static_cast<size_t>(aFilterIdx) < m_parsedFilters.size())) {
+        m_selectedFilter = m_parsedFilters.at(static_cast<size_t>(aFilterIdx));
+        return true;
+    }
+    return false;
+}
+
 void IGFD::FilterManager::setFileStyle(const IGFD_FileStyleFlags& aFlags, const char* aCriteria, const FileStyle& aInfos) {
     std::string _criteria                  = (aCriteria != nullptr) ? std::string(aCriteria) : "";
     m_filesStyle[aFlags][_criteria]        = std::make_shared<FileStyle>(aInfos);
@@ -2927,6 +2935,12 @@ void IGFD::FileDialogInternal::configureDialog(const std::string& aKey, const st
         filterManager.setSelectedFilterCoveringFile(fileNameToCover, (m_dialogConfig.flags & ImGuiFileDialogFlags_CaseInsensitiveExtentionFiltering) != 0);
     } else {
         filterManager.setSelectedFilterWithExt(filterManager.dialogDefaultExt);
+    }
+    // the explicit combo index wins over filePathName and over the filter remembered from the last opening
+    if ((aFilters != nullptr) && (m_dialogConfig.defaultFilterIdx != -1)) {
+        if (!filterManager.setSelectedFilterAt(m_dialogConfig.defaultFilterIdx)) {
+            IGFD_COUT << "IGFD : defaultFilterIdx " << m_dialogConfig.defaultFilterIdx << " is out of the filter combo range, ignored" << std::endl;
+        }
     }
     fileManager.setCurrentPath(fileManager.dialogPath);
     fileManager.dialogDirectoryMode     = (aFilters == nullptr);
@@ -4918,6 +4932,7 @@ IGFD_C_API IGFD_FileDialog_Config IGFD_FileDialog_Config_Get() {
     res.fileName               = "";
     res.filePathName           = "";
     res.countSelectionMax      = 1;
+    res.defaultFilterIdx       = -1;
     res.userDatas              = nullptr;
     res.sidePane               = nullptr;
     res.sidePaneWidth          = 250.0f;
@@ -4984,6 +4999,7 @@ IGFD_C_API void IGFD_OpenDialog(             // open a standard dialog
         config.fileName          = aConfig.fileName;
         config.filePathName      = aConfig.filePathName;
         config.countSelectionMax = aConfig.countSelectionMax;
+        config.defaultFilterIdx  = aConfig.defaultFilterIdx;
         config.userDatas         = aConfig.userDatas;
         config.flags             = aConfig.flags;
         config.sidePane          = aConfig.sidePane;
