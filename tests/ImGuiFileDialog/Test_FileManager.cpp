@@ -96,6 +96,10 @@ public:
         GetCurrentDir(buffer, 1024);
         return std::string(buffer);
     }
+
+    void getFileDateAndSize(const std::string& aFilePathName, const FileType& aFileType, std::string& aoDate, size_t& aoSize) {
+        m_fileDialogInternal.fileManager.mp_fileSystem->getFileDateAndSize(aFilePathName, aFileType, aoDate, aoSize);
+    }
 };
 }  // namespace IGFD
 
@@ -305,6 +309,22 @@ bool Test_IGFD_FileManager_GetResultingFilePathName_issue_184() {
 
 #pragma endregion
 
+#pragma region getFileDateAndSize
+
+// the date of an entry is read even when its utf8 name holds non-ascii chars (see issue 231)
+bool Test_IGFD_FileManager_GetFileDateAndSize_Unicode_0() {
+    IGFD::TestFileManager mgr;
+    const std::string unicodeDir = "unicode_dir_\xC3\xA9\xE4\xB8\xAD";  // utf8 of "unicode_dir_" + e acute + a cjk char
+    mgr.createDirectoryOnDisk(unicodeDir);
+    std::string date;
+    size_t size = 0U;
+    mgr.getFileDateAndSize(unicodeDir, IGFD::FileType(IGFD::FileType::ContentType::Directory, false), date, size);
+    if (date.empty()) return false;
+    return true;
+}
+
+#pragma endregion
+
 #pragma region configureDialog
 
 // the extension of config.filePathName preselects the matching filter, wherever it is in the list
@@ -507,6 +527,7 @@ bool Test_FileManager(const std::string& aTest) {
     IfTestExist(Test_IGFD_FileManager_FileInfos_SearchForExts_0);
     IfTestExist(Test_IGFD_FileManager_GetResultingFilePathName_issue_144);
     IfTestExist(Test_IGFD_FileManager_GetResultingFilePathName_issue_184);
+    IfTestExist(Test_IGFD_FileManager_GetFileDateAndSize_Unicode_0);
     IfTestExist(Test_IGFD_FileManager_ConfigureDialog_FilePathName_0);
     IfTestExist(Test_IGFD_FileManager_ConfigureDialog_FilePathName_1);
     IfTestExist(Test_IGFD_FileManager_ConfigureDialog_FilePathName_2);

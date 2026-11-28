@@ -139,6 +139,9 @@ SetTest(Test_IGFD_FileManager_FileInfos_SearchForExts_0)
 SetTest(Test_IGFD_FileManager_GetResultingFilePathName_issue_144)
 SetTest(Test_IGFD_FileManager_GetResultingFilePathName_issue_184)
 
+## Test_IGFD_FileManager -- getFileDateAndSize
+SetTest(Test_IGFD_FileManager_GetFileDateAndSize_Unicode_0)
+
 ## Test_IGFD_FileManager -- configureDialog
 SetTest(Test_IGFD_FileManager_ConfigureDialog_FilePathName_0)
 SetTest(Test_IGFD_FileManager_ConfigureDialog_FilePathName_1)
