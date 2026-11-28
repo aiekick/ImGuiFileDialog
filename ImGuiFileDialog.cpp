@@ -547,7 +547,7 @@ public:
             for (auto& entry : arr) {
                 path_name.first = entry;
                 path_name.second.clear();
-                std::wstring wpath = IGFD::Utils::UTF8Decode(entry);
+                std::wstring wpath = IGFD::Utils::UTF8Decode(entry + "\\");  // the volume info needs the root path "X:\"
                 if (GetVolumeInformationW(wpath.c_str(), szVolumeName, 2048, nullptr, nullptr, nullptr, nullptr, 0)) {
                     path_name.second = IGFD::Utils::UTF8Encode(szVolumeName);
                     res.push_back(path_name);
@@ -745,7 +745,7 @@ public:
             for (auto& entry : arr) {
                 path_name.first = entry;
                 path_name.second.clear();
-                std::wstring wpath = IGFD::Utils::UTF8Decode(entry);
+                std::wstring wpath = IGFD::Utils::UTF8Decode(entry + "\\");  // the volume info needs the root path "X:\"
                 if (GetVolumeInformationW(wpath.c_str(), szVolumeName, 2048, nullptr, nullptr, nullptr, nullptr, 0)) {
                     path_name.second = IGFD::Utils::UTF8Encode(szVolumeName);
                     res.push_back(path_name);
