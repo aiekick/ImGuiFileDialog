@@ -3836,7 +3836,6 @@ bool IGFD::PlacesFeature::m_drawPlacesPane(FileDialogInternal& aoFileDialogInter
                                 }
                                 ImVec2 iconMin;
                                 if (iconPtr != nullptr) {
-                                    iconMin = ImGui::GetCursorScreenPos();
                                     // the selectable keeps the whole width, its label is moved after the icon by blank spaces
                                     const float spaceWidth = ImMax(ImGui::CalcTextSize(" ").x, 1.0f);
                                     const auto spaceCount  = static_cast<size_t>(ImCeil((iconSide + ImGui::GetStyle().ItemInnerSpacing.x) / spaceWidth));
@@ -3858,6 +3857,9 @@ bool IGFD::PlacesFeature::m_drawPlacesPane(FileDialogInternal& aoFileDialogInter
                                     ImGui::PopStyleColor();
                                     ImGui::SameLine();
                                 }
+#ifdef USE_SYSTEM_ICONS
+                                iconMin = ImGui::GetCursorScreenPos();  // after the edit button of the editable groups (bookmarks)
+#endif  // USE_SYSTEM_ICONS
                                 if (ImGui::Selectable(place_name.c_str(), current_path == place.path || group_ptr->selectedPlaceForEdition == idx, ImGuiSelectableFlags_AllowDoubleClick)) {  // select if path is current
                                     if (ImGui::IsMouseDoubleClicked(0)) {
                                         group_ptr->selectedPlaceForEdition = -1;  // stop edition
