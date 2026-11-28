@@ -2046,6 +2046,11 @@ void IGFD::FileManager::m_sortFields(const FileDialogInternal& aFileDialogIntern
     }
 #endif  // USE_THUMBNAILS
 
+    // the parent dir ".." stays on top, whatever the sorted field and direction
+    std::stable_partition(aoFileInfosList.begin(), aoFileInfosList.end(), [](const std::shared_ptr<FileInfos>& apInfos) -> bool {  //
+        return apInfos.use_count() && (apInfos->fileNameExt == "..");
+    });
+
     m_applyFilteringOnFileList(aFileDialogInternal, aoFileInfosList, aoFileInfosFilteredList);
 }
 
