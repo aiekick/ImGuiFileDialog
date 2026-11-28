@@ -4,7 +4,7 @@
 
 class CustomDrawReadOnlyCheckBoxFileDialog : public ImGuiFileDialog {
 private:
-    bool m_ReadOnly = false;
+    bool m_readOnly = false;
 
 public:
     static CustomDrawReadOnlyCheckBoxFileDialog* Instance(CustomDrawReadOnlyCheckBoxFileDialog* apCopy = nullptr, bool aForce = false);
@@ -19,11 +19,11 @@ protected:
 
 class DemoDialog {
 private:
-    bool show_demo_window = true;
-    ImGuiFileDialog fileDialog2;
-    ImGuiFileDialog fileDialogEmbedded3;
-    ImGuiFileDialog* cFileDialogPtr = nullptr;
-    CustomDrawReadOnlyCheckBoxFileDialog customFileDialog;
+    bool m_showDemoWindow = true;
+    ImGuiFileDialog m_fileDialog2;
+    ImGuiFileDialog m_fileDialogEmbedded3;
+    ImGuiFileDialog* m_cFileDialogPtr = nullptr;
+    CustomDrawReadOnlyCheckBoxFileDialog m_customFileDialog;
 
 public:
     ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);

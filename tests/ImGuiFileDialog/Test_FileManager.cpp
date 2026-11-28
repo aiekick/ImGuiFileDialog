@@ -20,26 +20,26 @@ namespace IGFD {
 
 class TestFileManager {
 private:
-    FileDialogInternal fd;
-    std::set<std::string> arr;
+    FileDialogInternal m_fileDialogInternal;
+    std::set<std::string> m_fileNames;
 
 private:
     void m_compute_name_array() {
-        for (const auto& file_ptr : fd.fileManager.m_FileList) {
+        for (const auto& file_ptr : m_fileDialogInternal.fileManager.m_fileList) {
             if (file_ptr) {
-                arr.emplace(file_ptr->fileNameExt);
+                m_fileNames.emplace(file_ptr->fileNameExt);
             }
         }
     }
 
 public:
     void addFilter(const std::string& aFilter) {
-        fd.filterManager.ParseFilters(aFilter.c_str());
-        fd.filterManager.SetSelectedFilterWithExt(aFilter);
+        m_fileDialogInternal.filterManager.ParseFilters(aFilter.c_str());
+        m_fileDialogInternal.filterManager.SetSelectedFilterWithExt(aFilter);
     }
 
     void addFile(const std::string& aFile) {
-        fd.fileManager.m_AddFile(fd, ".", aFile, FileType(FileType::ContentType::File, false));
+        m_fileDialogInternal.fileManager.m_AddFile(m_fileDialogInternal, ".", aFile, FileType(FileType::ContentType::File, false));
     };
 
     void addFiles(const std::vector<std::string>& aFiles) {
@@ -49,7 +49,7 @@ public:
     };
 
     void createDirectoryOnDisk(const std::string& aDirectory) {
-        fd.fileManager.m_FileSystemPtr->CreateDirectoryIfNotExist(aDirectory);
+        m_fileDialogInternal.fileManager.mp_fileSystem->CreateDirectoryIfNotExist(aDirectory);
     }
     
     void createFileOnDisk(const std::string& aFile) {
@@ -61,34 +61,34 @@ public:
     }
     
     bool isFileExist(const std::string& aFile) {
-        if (arr.empty()) {
+        if (m_fileNames.empty()) {
             m_compute_name_array();
         }
-        return (arr.find(aFile) != arr.end());
+        return (m_fileNames.find(aFile) != m_fileNames.end());
     }
 
     void useFlags(ImGuiFileDialogFlags aFlags) {
-        fd.getDialogConfigRef().flags = aFlags;
+        m_fileDialogInternal.getDialogConfigRef().flags = aFlags;
     }
     
     FilterInfos getSelectedFilter() const {
-        return fd.filterManager.GetSelectedFilter();
+        return m_fileDialogInternal.filterManager.GetSelectedFilter();
     }
 
     FileDialogInternal& getFileDialogInternal() {
-        return fd;
+        return m_fileDialogInternal;
     }
 
     void setInput(const std::string& aInput) {
         if (!aInput.empty()) {
-            ImFormatString(fd.fileManager.fileNameBuffer, MAX_FILE_DIALOG_NAME_BUFFER, "%s", aInput.c_str());
+            ImFormatString(m_fileDialogInternal.fileManager.fileNameBuffer, MAX_FILE_DIALOG_NAME_BUFFER, "%s", aInput.c_str());
         } else {
-            fd.fileManager.fileNameBuffer[0] = '\0';
+            m_fileDialogInternal.fileManager.fileNameBuffer[0] = '\0';
         }        
     }
 
     void setCurrentPath(const std::string& aPath) {
-        fd.fileManager.m_CurrentPath = aPath;
+        m_fileDialogInternal.fileManager.m_currentPath = aPath;
     }
 
     std::string getCurrentDir() {

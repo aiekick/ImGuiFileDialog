@@ -199,16 +199,16 @@ CustomDrawReadOnlyCheckBoxFileDialog* CustomDrawReadOnlyCheckBoxFileDialog::Inst
 }
 
 void CustomDrawReadOnlyCheckBoxFileDialog::OpenDialog(const std::string& aKey, const std::string& aTitle, const char* aFilters, const IGFD::FileDialogConfig& aConfig) {
-    m_ReadOnly = false;
+    m_readOnly = false;
     ImGuiFileDialog::OpenDialog(aKey, aTitle, aFilters, aConfig);
 }
 
 bool CustomDrawReadOnlyCheckBoxFileDialog::isReadOnly() const {
-    return m_ReadOnly;
+    return m_readOnly;
 }
 
 bool CustomDrawReadOnlyCheckBoxFileDialog::m_DrawFooter() {
-    auto& fdFile = m_FileDialogInternal.fileManager;
+    auto& fdFile = m_fileDialogInternal.fileManager;
 
     float posY = ImGui::GetCursorPos().y;  // height of last bar calc
     ImGui::AlignTextToFramePadding();
@@ -227,33 +227,33 @@ bool CustomDrawReadOnlyCheckBoxFileDialog::m_DrawFooter() {
 
     ImGui::PushItemWidth(width);
     ImGuiInputTextFlags flags = ImGuiInputTextFlags_EnterReturnsTrue;
-    if (m_FileDialogInternal.getDialogConfig().flags & ImGuiFileDialogFlags_ReadOnlyFileNameField) {
+    if (m_fileDialogInternal.getDialogConfig().flags & ImGuiFileDialogFlags_ReadOnlyFileNameField) {
         flags |= ImGuiInputTextFlags_ReadOnly;
     }
     if (ImGui::InputText("##FileName", fdFile.fileNameBuffer, MAX_FILE_DIALOG_NAME_BUFFER, flags)) {
-        m_FileDialogInternal.isOk = true;
+        m_fileDialogInternal.isOk = true;
     }
-    if (ImGui::GetItemID() == ImGui::GetActiveID()) m_FileDialogInternal.fileInputIsActive = true;
+    if (ImGui::GetItemID() == ImGui::GetActiveID()) m_fileDialogInternal.fileInputIsActive = true;
     ImGui::PopItemWidth();
 
     // combobox of filters
-    m_FileDialogInternal.filterManager.DrawFilterComboBox(m_FileDialogInternal);
+    m_fileDialogInternal.filterManager.DrawFilterComboBox(m_fileDialogInternal);
 
     bool res = m_DrawValidationButtons();
 
     ImGui::SameLine();
 
-    if (ImGui::Checkbox("Read-Only", &m_ReadOnly)) {
-        if (m_ReadOnly) {
+    if (ImGui::Checkbox("Read-Only", &m_readOnly)) {
+        if (m_readOnly) {
             // remove confirm overwirte check since we are read only
-            m_FileDialogInternal.getDialogConfigRef().flags &= ~ImGuiFileDialogFlags_ConfirmOverwrite;
+            m_fileDialogInternal.getDialogConfigRef().flags &= ~ImGuiFileDialogFlags_ConfirmOverwrite;
         } else {
             // add confirm overwirte since is what we want in our case
-            m_FileDialogInternal.getDialogConfigRef().flags |= ImGuiFileDialogFlags_ConfirmOverwrite;
+            m_fileDialogInternal.getDialogConfigRef().flags |= ImGuiFileDialogFlags_ConfirmOverwrite;
         }
     }
 
-    m_FileDialogInternal.footerHeight = ImGui::GetCursorPosY() - posY;
+    m_fileDialogInternal.footerHeight = ImGui::GetCursorPosY() - posY;
     return res;
 }
 
@@ -289,7 +289,7 @@ void DemoDialog::init(const float& aFontSize) {
             apThumbnailInfo->isReadyToDisplay = true;
         }
     });
-    fileDialogEmbedded3.SetCreateThumbnailCallback([](IGFD_Thumbnail_Info* apThumbnailInfo) -> void {
+    m_fileDialogEmbedded3.SetCreateThumbnailCallback([](IGFD_Thumbnail_Info* apThumbnailInfo) -> void {
         if (apThumbnailInfo && apThumbnailInfo->isReadyToUpload && apThumbnailInfo->textureFileDatas) {
             GLuint textureId = 0;
             glGenTextures(1, &textureId);
@@ -318,7 +318,7 @@ void DemoDialog::init(const float& aFontSize) {
             glFinish();
         }
     });
-    fileDialogEmbedded3.SetDestroyThumbnailCallback([](IGFD_Thumbnail_Info* apThumbnailInfo) {
+    m_fileDialogEmbedded3.SetDestroyThumbnailCallback([](IGFD_Thumbnail_Info* apThumbnailInfo) {
         if (apThumbnailInfo) {
             auto texID = (GLuint)(size_t)apThumbnailInfo->textureID;
             glDeleteTextures(1, &texID);
@@ -367,22 +367,22 @@ void DemoDialog::init(const float& aFontSize) {
     });
 
     // just for show multi dialog instance behavior (here use for show directory query dialog)
-    fileDialog2.SetFileStyle(IGFD_FileStyleByExtention, ".cpp", ImVec4(1.0f, 1.0f, 0.0f, 0.9f));
-    fileDialog2.SetFileStyle(IGFD_FileStyleByExtention, ".h", ImVec4(0.0f, 1.0f, 0.0f, 0.9f));
-    fileDialog2.SetFileStyle(IGFD_FileStyleByExtention, ".hpp", ImVec4(0.0f, 0.0f, 1.0f, 0.9f));
-    fileDialog2.SetFileStyle(IGFD_FileStyleByExtention, ".md", ImVec4(1.0f, 0.0f, 1.0f, 0.9f));
-    fileDialog2.SetFileStyle(IGFD_FileStyleByExtention, ".png", ImVec4(0.0f, 1.0f, 1.0f, 0.9f), ICON_IGFD_FILE_PIC);  // add an icon for the filter type
-    fileDialog2.SetFileStyle(IGFD_FileStyleByExtention, ".gif", ImVec4(0.0f, 1.0f, 0.5f, 0.9f), "[GIF]");             // add an text for a filter type
-    fileDialog2.SetFileStyle(IGFD_FileStyleByContainedInFullName, ".git", ImVec4(0.9f, 0.2f, 0.0f, 0.9f), ICON_IGFD_BOOKMARK);
+    m_fileDialog2.SetFileStyle(IGFD_FileStyleByExtention, ".cpp", ImVec4(1.0f, 1.0f, 0.0f, 0.9f));
+    m_fileDialog2.SetFileStyle(IGFD_FileStyleByExtention, ".h", ImVec4(0.0f, 1.0f, 0.0f, 0.9f));
+    m_fileDialog2.SetFileStyle(IGFD_FileStyleByExtention, ".hpp", ImVec4(0.0f, 0.0f, 1.0f, 0.9f));
+    m_fileDialog2.SetFileStyle(IGFD_FileStyleByExtention, ".md", ImVec4(1.0f, 0.0f, 1.0f, 0.9f));
+    m_fileDialog2.SetFileStyle(IGFD_FileStyleByExtention, ".png", ImVec4(0.0f, 1.0f, 1.0f, 0.9f), ICON_IGFD_FILE_PIC);  // add an icon for the filter type
+    m_fileDialog2.SetFileStyle(IGFD_FileStyleByExtention, ".gif", ImVec4(0.0f, 1.0f, 0.5f, 0.9f), "[GIF]");             // add an text for a filter type
+    m_fileDialog2.SetFileStyle(IGFD_FileStyleByContainedInFullName, ".git", ImVec4(0.9f, 0.2f, 0.0f, 0.9f), ICON_IGFD_BOOKMARK);
 
-    fileDialogEmbedded3.SetFileStyle(IGFD_FileStyleByExtention, ".cpp", ImVec4(1.0f, 1.0f, 0.0f, 0.9f));
-    fileDialogEmbedded3.SetFileStyle(IGFD_FileStyleByExtention, ".h", ImVec4(0.0f, 1.0f, 0.0f, 0.9f));
-    fileDialogEmbedded3.SetFileStyle(IGFD_FileStyleByExtention, ".hpp", ImVec4(0.0f, 0.0f, 1.0f, 0.9f));
-    fileDialogEmbedded3.SetFileStyle(IGFD_FileStyleByExtention, ".md", ImVec4(1.0f, 0.0f, 1.0f, 0.9f));
-    fileDialogEmbedded3.SetFileStyle(IGFD_FileStyleByExtention, ".png", ImVec4(0.0f, 1.0f, 1.0f, 0.9f), ICON_IGFD_FILE_PIC);  // add an icon for the filter type
-    fileDialogEmbedded3.SetFileStyle(IGFD_FileStyleByExtention, ".gif", ImVec4(0.0f, 1.0f, 0.5f, 0.9f), "[GIF]");             // add an text for a filter type
-    fileDialogEmbedded3.SetFileStyle(IGFD_FileStyleByContainedInFullName, ".git", ImVec4(0.9f, 0.2f, 0.0f, 0.9f), ICON_IGFD_BOOKMARK);
-    fileDialogEmbedded3.SetFileStyle(IGFD_FileStyleByFullName, "doc", ImVec4(0.9f, 0.2f, 0.0f, 0.9f), ICON_IGFD_FILE_PIC);
+    m_fileDialogEmbedded3.SetFileStyle(IGFD_FileStyleByExtention, ".cpp", ImVec4(1.0f, 1.0f, 0.0f, 0.9f));
+    m_fileDialogEmbedded3.SetFileStyle(IGFD_FileStyleByExtention, ".h", ImVec4(0.0f, 1.0f, 0.0f, 0.9f));
+    m_fileDialogEmbedded3.SetFileStyle(IGFD_FileStyleByExtention, ".hpp", ImVec4(0.0f, 0.0f, 1.0f, 0.9f));
+    m_fileDialogEmbedded3.SetFileStyle(IGFD_FileStyleByExtention, ".md", ImVec4(1.0f, 0.0f, 1.0f, 0.9f));
+    m_fileDialogEmbedded3.SetFileStyle(IGFD_FileStyleByExtention, ".png", ImVec4(0.0f, 1.0f, 1.0f, 0.9f), ICON_IGFD_FILE_PIC);  // add an icon for the filter type
+    m_fileDialogEmbedded3.SetFileStyle(IGFD_FileStyleByExtention, ".gif", ImVec4(0.0f, 1.0f, 0.5f, 0.9f), "[GIF]");             // add an text for a filter type
+    m_fileDialogEmbedded3.SetFileStyle(IGFD_FileStyleByContainedInFullName, ".git", ImVec4(0.9f, 0.2f, 0.0f, 0.9f), ICON_IGFD_BOOKMARK);
+    m_fileDialogEmbedded3.SetFileStyle(IGFD_FileStyleByFullName, "doc", ImVec4(0.9f, 0.2f, 0.0f, 0.9f), ICON_IGFD_FILE_PIC);
 
     CustomDrawReadOnlyCheckBoxFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByFullName, "((Custom.+[.]h))", ImVec4(0.1f, 0.9f, 0.1f, 0.9f));  // use a regex
     CustomDrawReadOnlyCheckBoxFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByExtention, ".cpp", ImVec4(1.0f, 1.0f, 0.0f, 0.9f));
@@ -410,16 +410,16 @@ void DemoDialog::init(const float& aFontSize) {
     });
 
     // c interface
-    cFileDialogPtr = IGFD_Create();
-    IGFD_SetFileStyle(cFileDialogPtr, IGFD_FileStyleByExtention, ".cpp", ImVec4(1.0f, 1.0f, 0.0f, 0.9f), "", nullptr);
-    IGFD_SetFileStyle(cFileDialogPtr, IGFD_FileStyleByExtention, ".cpp", ImVec4(1.0f, 1.0f, 0.0f, 0.9f), "", nullptr);
-    IGFD_SetFileStyle(cFileDialogPtr, IGFD_FileStyleByExtention, ".h", ImVec4(0.0f, 1.0f, 0.0f, 0.9f), "", nullptr);
-    IGFD_SetFileStyle(cFileDialogPtr, IGFD_FileStyleByExtention, ".hpp", ImVec4(0.0f, 0.0f, 1.0f, 0.9f), "", nullptr);
-    IGFD_SetFileStyle(cFileDialogPtr, IGFD_FileStyleByExtention, ".md", ImVec4(1.0f, 0.0f, 1.0f, 0.9f), "", nullptr);
-    IGFD_SetFileStyle(cFileDialogPtr, IGFD_FileStyleByExtention, ".png", ImVec4(0.0f, 1.0f, 1.0f, 0.9f), ICON_IGFD_FILE_PIC, nullptr);  // add an icon for the filter type
-    IGFD_SetFileStyle(cFileDialogPtr, IGFD_FileStyleByExtention, ".gif", ImVec4(0.0f, 1.0f, 0.5f, 0.9f), "[GIF]", nullptr);             // add an text for a filter type
-    IGFD_SetFileStyle(cFileDialogPtr, IGFD_FileStyleByFullName, "doc", ImVec4(0.9f, 0.2f, 0.0f, 0.9f), ICON_IGFD_FILE_PIC, nullptr);
-    IGFD_SetFileStyle(cFileDialogPtr, IGFD_FileStyleByTypeDir | IGFD_FileStyleByContainedInFullName, ".git", ImVec4(0.9f, 0.2f, 0.0f, 0.9f), ICON_IGFD_BOOKMARK, nullptr);
+    m_cFileDialogPtr = IGFD_Create();
+    IGFD_SetFileStyle(m_cFileDialogPtr, IGFD_FileStyleByExtention, ".cpp", ImVec4(1.0f, 1.0f, 0.0f, 0.9f), "", nullptr);
+    IGFD_SetFileStyle(m_cFileDialogPtr, IGFD_FileStyleByExtention, ".cpp", ImVec4(1.0f, 1.0f, 0.0f, 0.9f), "", nullptr);
+    IGFD_SetFileStyle(m_cFileDialogPtr, IGFD_FileStyleByExtention, ".h", ImVec4(0.0f, 1.0f, 0.0f, 0.9f), "", nullptr);
+    IGFD_SetFileStyle(m_cFileDialogPtr, IGFD_FileStyleByExtention, ".hpp", ImVec4(0.0f, 0.0f, 1.0f, 0.9f), "", nullptr);
+    IGFD_SetFileStyle(m_cFileDialogPtr, IGFD_FileStyleByExtention, ".md", ImVec4(1.0f, 0.0f, 1.0f, 0.9f), "", nullptr);
+    IGFD_SetFileStyle(m_cFileDialogPtr, IGFD_FileStyleByExtention, ".png", ImVec4(0.0f, 1.0f, 1.0f, 0.9f), ICON_IGFD_FILE_PIC, nullptr);  // add an icon for the filter type
+    IGFD_SetFileStyle(m_cFileDialogPtr, IGFD_FileStyleByExtention, ".gif", ImVec4(0.0f, 1.0f, 0.5f, 0.9f), "[GIF]", nullptr);             // add an text for a filter type
+    IGFD_SetFileStyle(m_cFileDialogPtr, IGFD_FileStyleByFullName, "doc", ImVec4(0.9f, 0.2f, 0.0f, 0.9f), ICON_IGFD_FILE_PIC, nullptr);
+    IGFD_SetFileStyle(m_cFileDialogPtr, IGFD_FileStyleByTypeDir | IGFD_FileStyleByContainedInFullName, ".git", ImVec4(0.9f, 0.2f, 0.0f, 0.9f), ICON_IGFD_BOOKMARK, nullptr);
 
 #ifdef USE_PLACES_FEATURE
     // load place
@@ -435,7 +435,7 @@ void DemoDialog::init(const float& aFontSize) {
     if (docFile_2.is_open()) {
         std::stringstream strStream;
         strStream << docFile_2.rdbuf();  // read the file
-        fileDialog2.DeserializePlaces(strStream.str());
+        m_fileDialog2.DeserializePlaces(strStream.str());
         docFile_2.close();
     }
 
@@ -444,14 +444,14 @@ void DemoDialog::init(const float& aFontSize) {
     if (docFile_c.is_open()) {
         std::stringstream strStream;
         strStream << docFile_c.rdbuf();  // read the file
-        IGFD_DeserializePlaces(cFileDialogPtr, strStream.str().c_str());
+        IGFD_DeserializePlaces(m_cFileDialogPtr, strStream.str().c_str());
         docFile_c.close();
     }
 
     // add places :
     const char* group_name = ICON_IGFD_SHORTCUTS " Places";
     ImGuiFileDialog::Instance()->AddPlacesGroup(group_name, 1, false);
-    IGFD_AddPlacesGroup(cFileDialogPtr, group_name, 1, false);
+    IGFD_AddPlacesGroup(m_cFileDialogPtr, group_name, 1, false);
 
     // Places :
     auto places_ptr = ImGuiFileDialog::Instance()->GetPlacesGroupPtr(group_name);
@@ -466,7 +466,7 @@ void DemoDialog::init(const float& aFontSize) {
             style.icon      = folderIcon;                                                               \
             auto place_path = IGFD::Utils::UTF8Encode(path);                                            \
             places_ptr->AddPlace(folderLabel, place_path, false, style);                                \
-            IGFD_AddPlace(cFileDialogPtr, group_name, folderLabel, place_path.c_str(), false, folderIcon); \
+            IGFD_AddPlace(m_cFileDialogPtr, group_name, folderLabel, place_path.c_str(), false, folderIcon); \
         }                                                                                               \
         CoTaskMemFree(path);                                                                            \
     }
@@ -492,7 +492,7 @@ void DemoDialog::init(const float& aFontSize) {
 
 void DemoDialog::display(const ImVec4& aDisplayRect) {
     // 1. Show the big demo window (Most of the sample code is in ImGui::ShowDemoWindow()! You can browse its code to learn more about Dear ImGui!).
-    if (show_demo_window) ImGui::ShowDemoWindow(&show_demo_window);
+    if (m_showDemoWindow) ImGui::ShowDemoWindow(&m_showDemoWindow);
 
     // 2. Show a simple window that we create ourselves. We use a Begin/End pair to created a named window.
     ImGui::Begin("ImGuiFileDialog Demo");  // Create a window called "Hello, world!" and append into it.
@@ -505,26 +505,26 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
 
         ImGui::ColorEdit3("clear color", (float*)&clear_color);  // Edit 3 floats representing a color
         ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / ImGui::GetIO().Framerate, ImGui::GetIO().Framerate);
-        ImGui::Checkbox("Demo Window", &show_demo_window);  // Edit bools storing our window open/close state
+        ImGui::Checkbox("Demo Window", &m_showDemoWindow);  // Edit bools storing our window open/close state
         if (ImGui::CollapsingHeader("Settings")) {
 #ifdef USE_EXPLORATION_BY_KEYS
             static float flashingAttenuationInSeconds = 1.0f;
             if (ImGui::ContrastedButton("R##resetflashlifetime")) {
                 flashingAttenuationInSeconds = 1.0f;
                 ImGuiFileDialog::Instance()->SetFlashingAttenuationInSeconds(flashingAttenuationInSeconds);
-                fileDialog2.SetFlashingAttenuationInSeconds(flashingAttenuationInSeconds);
+                m_fileDialog2.SetFlashingAttenuationInSeconds(flashingAttenuationInSeconds);
 
                 // c interface
-                IGFD_SetFlashingAttenuationInSeconds(cFileDialogPtr, flashingAttenuationInSeconds);
+                IGFD_SetFlashingAttenuationInSeconds(m_cFileDialogPtr, flashingAttenuationInSeconds);
             }
             ImGui::SameLine();
             ImGui::PushItemWidth(200);
             if (ImGui::SliderFloat("Flash lifetime (s)", &flashingAttenuationInSeconds, 0.01f, 5.0f)) {
                 ImGuiFileDialog::Instance()->SetFlashingAttenuationInSeconds(flashingAttenuationInSeconds);
-                fileDialog2.SetFlashingAttenuationInSeconds(flashingAttenuationInSeconds);
+                m_fileDialog2.SetFlashingAttenuationInSeconds(flashingAttenuationInSeconds);
 
                 // c interface
-                IGFD_SetFlashingAttenuationInSeconds(cFileDialogPtr, flashingAttenuationInSeconds);
+                IGFD_SetFlashingAttenuationInSeconds(m_cFileDialogPtr, flashingAttenuationInSeconds);
             }
             ImGui::PopItemWidth();
 #endif
@@ -753,7 +753,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.path              = ".";
                 config.countSelectionMax = 1;
                 config.flags             = flags;
-                fileDialog2.OpenDialog("ChooseDirDlgKey", ICON_IGFD_FOLDER_OPEN " Choose a Directory", nullptr, config);
+                m_fileDialog2.OpenDialog("ChooseDirDlgKey", ICON_IGFD_FOLDER_OPEN " Choose a Directory", nullptr, config);
             }
             if (ImGui::ContrastedButton(ICON_IGFD_FOLDER_OPEN " Open Directory Dialog with selection of 5 items")) {
                 // set filters be null for open directory chooser
@@ -761,7 +761,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.path              = ".";
                 config.countSelectionMax = 5;
                 config.flags             = flags;
-                fileDialog2.OpenDialog("ChooseDirDlgKey", ICON_IGFD_FOLDER_OPEN " Choose a Directory", nullptr, config);
+                m_fileDialog2.OpenDialog("ChooseDirDlgKey", ICON_IGFD_FOLDER_OPEN " Choose a Directory", nullptr, config);
             }
         }
 
@@ -789,7 +789,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 config.sidePaneWidth          = 350.0f;
                 config.userDatas              = (void*)("SaveFile");
                 config.flags                  = flags;
-                IGFD_OpenDialog(cFileDialogPtr, "ChooseFileDlgKey", ICON_IGFD_SAVE " Choose a File", filters, config);
+                IGFD_OpenDialog(m_cFileDialogPtr, "ChooseFileDlgKey", ICON_IGFD_SAVE " Choose a File", filters, config);
             }
         }
         /////////////////////////////////////////////////////////////////
@@ -804,23 +804,23 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
 #endif                                                                          // USE_PLACES_FEATURE
                            ImGuiFileDialogFlags_DisableCreateDirectoryButton |  // no directory creation button
                            ImGuiFileDialogFlags_ReadOnlyFileNameField;          // file name filed is read only
-            fileDialogEmbedded3.OpenDialog("embedded", "Select File", ".*", config);
+            m_fileDialogEmbedded3.OpenDialog("embedded", "Select File", ".*", config);
             // to note, when embedded only, the aMinSize is the size of the frame, aMaxSize do nothing
-            if (fileDialogEmbedded3.Display("embedded", ImGuiWindowFlags_NoCollapse, ImVec2(0, 350))) {
-                if (fileDialogEmbedded3.IsOk()) {
-                    filePathName = fileDialogEmbedded3.GetFilePathName(resultMode);
-                    filePath     = fileDialogEmbedded3.GetCurrentPath();
-                    filter       = fileDialogEmbedded3.GetCurrentFilter();
+            if (m_fileDialogEmbedded3.Display("embedded", ImGuiWindowFlags_NoCollapse, ImVec2(0, 350))) {
+                if (m_fileDialogEmbedded3.IsOk()) {
+                    filePathName = m_fileDialogEmbedded3.GetFilePathName(resultMode);
+                    filePath     = m_fileDialogEmbedded3.GetCurrentPath();
+                    filter       = m_fileDialogEmbedded3.GetCurrentFilter();
                     // here convert from string because a string was passed as a userDatas, but it can be what you want
-                    if (fileDialogEmbedded3.GetUserDatas()) userDatas = std::string((const char*)fileDialogEmbedded3.GetUserDatas());
-                    auto sel = fileDialogEmbedded3.GetSelection(resultMode);  // multiselection
+                    if (m_fileDialogEmbedded3.GetUserDatas()) userDatas = std::string((const char*)m_fileDialogEmbedded3.GetUserDatas());
+                    auto sel = m_fileDialogEmbedded3.GetSelection(resultMode);  // multiselection
                     selection.clear();
                     for (const auto& s : sel) {
                         selection.emplace_back(s.first, s.second);
                     }
                     // action
                 }
-                fileDialogEmbedded3.Close();
+                m_fileDialogEmbedded3.Close();
             }
         }
 
@@ -899,21 +899,21 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
             ImGuiFileDialog::Instance()->Close();
         }
 
-        if (fileDialog2.Display("ChooseDirDlgKey", ImGuiWindowFlags_NoCollapse, minSize, maxSize)) {
-            if (fileDialog2.IsOk()) {
-                filePathName = fileDialog2.GetFilePathName(resultMode);
-                filePath     = fileDialog2.GetCurrentPath();
-                filter       = fileDialog2.GetCurrentFilter();
+        if (m_fileDialog2.Display("ChooseDirDlgKey", ImGuiWindowFlags_NoCollapse, minSize, maxSize)) {
+            if (m_fileDialog2.IsOk()) {
+                filePathName = m_fileDialog2.GetFilePathName(resultMode);
+                filePath     = m_fileDialog2.GetCurrentPath();
+                filter       = m_fileDialog2.GetCurrentFilter();
                 // here convert from string because a string was passed as a userDatas, but it can be what you want
-                if (fileDialog2.GetUserDatas()) userDatas = std::string((const char*)fileDialog2.GetUserDatas());
-                auto sel = fileDialog2.GetSelection(resultMode);  // multiselection
+                if (m_fileDialog2.GetUserDatas()) userDatas = std::string((const char*)m_fileDialog2.GetUserDatas());
+                auto sel = m_fileDialog2.GetSelection(resultMode);  // multiselection
                 selection.clear();
                 for (const auto& s : sel) {
                     selection.emplace_back(s.first, s.second);
                 }
                 // action
             }
-            fileDialog2.Close();
+            m_fileDialog2.Close();
         }
 
         if (CustomDrawReadOnlyCheckBoxFileDialog::Instance()->Display("ChooseFileDlgKey", ImGuiWindowFlags_NoCollapse, minSize, maxSize)) {
@@ -927,18 +927,18 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
         // C Interface
         /////////////////////////////////////////////////////////////////
 
-        if (IGFD_DisplayDialog(cFileDialogPtr, "ChooseFileDlgKey", ImGuiWindowFlags_NoCollapse, minSize, maxSize)) {
-            if (IGFD_IsOk(cFileDialogPtr)) {
-                char* cfilePathName = IGFD_GetFilePathName(cFileDialogPtr, IGFD_ResultMode_AddIfNoFileExt);
+        if (IGFD_DisplayDialog(m_cFileDialogPtr, "ChooseFileDlgKey", ImGuiWindowFlags_NoCollapse, minSize, maxSize)) {
+            if (IGFD_IsOk(m_cFileDialogPtr)) {
+                char* cfilePathName = IGFD_GetFilePathName(m_cFileDialogPtr, IGFD_ResultMode_AddIfNoFileExt);
                 if (cfilePathName) filePathName = cfilePathName;
-                char* cfilePath = IGFD_GetCurrentPath(cFileDialogPtr);
+                char* cfilePath = IGFD_GetCurrentPath(m_cFileDialogPtr);
                 if (cfilePath) filePath = cfilePath;
-                char* cfilter = IGFD_GetCurrentFilter(cFileDialogPtr);
+                char* cfilter = IGFD_GetCurrentFilter(m_cFileDialogPtr);
                 if (cfilter) filter = cfilter;
                 // here convert from string because a string was passed as a userDatas, but it can be what you want
-                void* cdatas = IGFD_GetUserDatas(cFileDialogPtr);
+                void* cdatas = IGFD_GetUserDatas(m_cFileDialogPtr);
                 if (cdatas) userDatas = (const char*)cdatas;
-                IGFD_Selection csel = IGFD_GetSelection(cFileDialogPtr, IGFD_ResultMode_KeepInputFile);  // multiselection
+                IGFD_Selection csel = IGFD_GetSelection(m_cFileDialogPtr, IGFD_ResultMode_KeepInputFile);  // multiselection
 
                 selection.clear();
                 for (size_t i = 0; i < csel.count; i++) {
@@ -953,7 +953,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
                 free(cfilter);
                 IGFD_Selection_DestroyContent(&csel);
             }
-            IGFD_CloseDialog(cFileDialogPtr);
+            IGFD_CloseDialog(m_cFileDialogPtr);
         }
     }
     ImGui::End();
@@ -962,7 +962,7 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
 void DemoDialog::manageGPU() {
 #ifdef USE_THUMBNAILS
     ImGuiFileDialog::Instance()->ManageGPUThumbnails();
-    fileDialogEmbedded3.ManageGPUThumbnails();
+    m_fileDialogEmbedded3.ManageGPUThumbnails();
 #endif
 }
 
@@ -981,13 +981,13 @@ void DemoDialog::unit() {
     // save place dialog 2
     std::ofstream configFileWriter_2("places_2.conf", std::ios::out);
     if (!configFileWriter_2.bad()) {
-        configFileWriter_2 << fileDialog2.SerializePlaces();
+        configFileWriter_2 << m_fileDialog2.SerializePlaces();
         configFileWriter_2.close();
     }
     // save place dialog c interface
     std::ofstream configFileWriter_c("places_c.conf", std::ios::out);
     if (!configFileWriter_c.bad()) {
-        char* s = IGFD_SerializePlaces(cFileDialogPtr, true);
+        char* s = IGFD_SerializePlaces(m_cFileDialogPtr, true);
         if (s) {
             configFileWriter_c << std::string(s);
             configFileWriter_c.close();
@@ -996,5 +996,5 @@ void DemoDialog::unit() {
 #endif
 
     // c interface
-    IGFD_Destroy(cFileDialogPtr);
+    IGFD_Destroy(m_cFileDialogPtr);
 }

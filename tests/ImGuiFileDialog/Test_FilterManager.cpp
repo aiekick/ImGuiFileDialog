@@ -22,10 +22,10 @@ public:
         m_mgr.ParseFilters(aFilters);
     }
     std::vector<IGFD::FilterInfos>& getFiltersRef() {
-        return m_mgr.m_ParsedFilters;
+        return m_mgr.m_parsedFilters;
     }
     FilterInfos& getSelectedFilterRef() {
-        return m_mgr.m_SelectedFilter;
+        return m_mgr.m_selectedFilter;
     }
     IGFD::FilterManager& getMGRRef() {
         return m_mgr;
