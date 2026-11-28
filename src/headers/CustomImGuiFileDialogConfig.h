@@ -38,6 +38,8 @@
 // #define thumbnailsMinDisplaySize 32
 // the textures are made by the opengl provider of the demo
 #define CUSTOM_GPU_PROVIDER_INCLUDE "OpenGLGpuProvider.hpp"
+// the icons of the system replace the font icons in the file views
+#define USE_SYSTEM_ICONS
 // #define tableHeaderFileThumbnailsString " Thumbnails"
 // the display modes combo labels
 // #define displayModeExtraLargeIconsString "Extra large icons"

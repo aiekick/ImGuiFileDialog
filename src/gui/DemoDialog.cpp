@@ -487,6 +487,10 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
 #ifdef USE_THUMBNAILS
                 ImGui::RadioButtonLabeled_BitWize<ImGuiFileDialogFlags>(0.0f, "Disable thumbnails mode", "Disable thumbnails display in dialo", &flags, ImGuiFileDialogFlags_DisableThumbnailMode);
 #endif  // USE_THUMBNAILS
+#ifdef USE_SYSTEM_ICONS
+                ImGui::SameLine();
+                ImGui::RadioButtonLabeled_BitWize<ImGuiFileDialogFlags>(0.0f, "Disable system icons", "Keep the font icons in the file views", &flags, ImGuiFileDialogFlags_DisableSystemIcons);
+#endif  // USE_SYSTEM_ICONS
 #ifdef USE_PLACES_FEATURE
                 ImGui::SameLine();
                 ImGui::RadioButtonLabeled_BitWize<ImGuiFileDialogFlags>(0.0f, "Disable place mode", "Disable place display in dialo", &flags, ImGuiFileDialogFlags_DisablePlaceMode);
@@ -936,9 +940,16 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
 }
 
 void DemoDialog::manageGPU() {
-#ifdef USE_THUMBNAILS
+#ifdef IGFD_USE_GPU_TEXTURES
+    // every dialog of the demo : their thumbnails and system icons are made here
     ImGuiFileDialog::Instance()->manageGPUTextures();
+    CustomDrawReadOnlyCheckBoxFileDialog::Instance()->manageGPUTextures();
+    m_fileDialog2.manageGPUTextures();
     m_fileDialogEmbedded3.manageGPUTextures();
+    m_customFileDialog.manageGPUTextures();
+    if (m_cFileDialogPtr != nullptr) {
+        manageGPUTextures(m_cFileDialogPtr);
+    }
 #endif
 }
 
