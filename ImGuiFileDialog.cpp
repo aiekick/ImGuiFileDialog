@@ -1105,88 +1105,67 @@ std::pair<std::string, std::string> IGFD::Utils::FormatFileSize(size_t aByteSize
     return {"0", fileSizeBytes};
 }
 
-// https://cplusplus.com/reference/cstdlib/strtod
-bool IGFD::Utils::m_isAValidCharExt(const char& aChar) {
-    return aChar == '.' ||            // .5
-           aChar == '-' || aChar == '+';  // -2.5 or +2.5;
-}
-
-// https://cplusplus.com/reference/cstdlib/strtod
-bool IGFD::Utils::m_isAValidCharSuffix(const char& aChar) {
-    return aChar == 'e' || aChar == 'E' ||  // 1e5 or 1E5
-           aChar == 'x' || aChar == 'X' ||  // 0x14 or 0X14
-           aChar == 'p' || aChar == 'P';    // 6.2p2 or 3.2P-5
-}
-
-bool IGFD::Utils::m_extractNumFromStringAtPos(const std::string& aStr, size_t& aoPos, double& aoNum) {
-    if (!aStr.empty() && aoPos < aStr.size()) {
-        const char fc = aStr.at(aoPos);  // first char
-        // if the first char is not possible for a number we quit
-        if (std::isdigit(fc) || m_isAValidCharExt(fc)) {
-            static constexpr size_t COUNT_CHAR = 64;
-            char buf[COUNT_CHAR + 1];
-            size_t buf_p        = 0;
-            bool is_last_digit  = false;
-            bool is_last_suffix = false;
-            const auto& ss      = aStr.size();
-            while (ss > 1 && aoPos < ss && buf_p < COUNT_CHAR) {
-                const char& character = aStr.at(aoPos);
-                // a suffix must be after a number
-                if (is_last_digit && m_isAValidCharSuffix(character)) {
-                    is_last_suffix = true;
-                    buf[buf_p++]   = character;
-                } else if (std::isdigit(character)) {
-                    is_last_suffix = false;
-                    is_last_digit  = true;
-                    buf[buf_p++]   = character;
-                } else if (m_isAValidCharExt(character)) {
-                    is_last_digit = false;
-                    buf[buf_p++]  = character;
-                } else {
-                    break;
-                }
-                ++aoPos;
-            }
-            // if the last char is a suffix so its not a number
-            if (buf_p != 0 && !is_last_suffix) {
-                buf[buf_p] = '\0';
-                char* endPtr;
-                aoNum = strtod(buf, &endPtr);
-                // the edge cases for numbers will be next filtered by strtod
-                if (endPtr != buf) {
-                    return true;
-                }
-            }
-        }
+bool IGFD::Utils::m_extractNumFromStringAtPos(const std::string& aStr, size_t& aoPos, std::string& aoDigits) {
+    // a number is a complete run of digits : no sign, no decimal point, no exponent
+    if ((aoPos >= aStr.size()) || !std::isdigit(static_cast<unsigned char>(aStr[aoPos]))) {
+        return false;  // the position does not move when there is no number
     }
-    return false;
+    size_t end = aoPos;
+    while ((end < aStr.size()) && std::isdigit(static_cast<unsigned char>(aStr[end]))) {
+        ++end;
+    }
+    size_t first = aoPos;
+    while ((first + 1U < end) && (aStr[first] == '0')) {
+        ++first;  // the leading zeros do not count in the value, a lone zero stays
+    }
+    aoDigits = aStr.substr(first, end - first);
+    aoPos    = end;
+    return true;
 }
 
-// Fonction de comparaison naturelle entre deux cha�nes
 bool IGFD::Utils::NaturalCompare(const std::string& aA, const std::string& aB, bool aInsensitiveCase, bool aDescending) {
-    std::size_t ia = 0, ib = 0;
-    double nA, nB;
-    const auto& as = aA.size();
-    const auto& bs = aB.size();
-    while (ia < as && ib < bs) {
-        const char& ca = aInsensitiveCase ? std::tolower(aA[ia]) : aA[ia];
-        const char& cb = aInsensitiveCase ? std::tolower(aB[ib]) : aB[ib];
-        // we cannot start a number extraction from suffixs
-        const auto rA = m_extractNumFromStringAtPos(aA, ia, nA);
-        const auto rB = m_extractNumFromStringAtPos(aB, ib, nB);
-        if (rA && rB) {
-            if (nA != nB) {
-                return aDescending ? nA > nB : nA < nB;
+    // the complete numbers are compared by value, every other char as a char ; so "1.9" < "1.10"
+    // the result is -1 when aA goes before aB in ascending order, 1 after, 0 equal
+    int32_t result = 0;
+    size_t posA    = 0U;
+    size_t posB    = 0U;
+    std::string digitsA;
+    std::string digitsB;
+    while ((result == 0) && (posA < aA.size()) && (posB < aB.size())) {
+        const auto isNumA = std::isdigit(static_cast<unsigned char>(aA[posA])) != 0;
+        const auto isNumB = std::isdigit(static_cast<unsigned char>(aB[posB])) != 0;
+        if (isNumA && isNumB) {
+            m_extractNumFromStringAtPos(aA, posA, digitsA);
+            m_extractNumFromStringAtPos(aB, posB, digitsB);
+            // without leading zeros, the longer run is the greater number, else the digits decide
+            if (digitsA.size() != digitsB.size()) {
+                result = (digitsA.size() < digitsB.size()) ? -1 : 1;
+            } else if (digitsA != digitsB) {
+                result = (digitsA < digitsB) ? -1 : 1;
             }
         } else {
-            if (ca != cb) {
-                return aDescending ? ca > cb : ca < cb;
+            const auto charA = aInsensitiveCase ? std::tolower(static_cast<unsigned char>(aA[posA])) : static_cast<unsigned char>(aA[posA]);
+            const auto charB = aInsensitiveCase ? std::tolower(static_cast<unsigned char>(aB[posB])) : static_cast<unsigned char>(aB[posB]);
+            if (charA != charB) {
+                result = (charA < charB) ? -1 : 1;
             }
-            ++ia;
-            ++ib;
+            ++posA;
+            ++posB;
         }
     }
-    return aDescending ? as > bs : as < bs;  // toto1 < toto1+
+    if (result == 0) {
+        // a name that is the start of the other one comes first
+        const auto restA = aA.size() - posA;
+        const auto restB = aB.size() - posB;
+        if (restA != restB) {
+            result = (restA < restB) ? -1 : 1;
+        }
+    }
+    if ((result == 0) && (aA != aB)) {
+        // same values written otherwise ("1.05" and "1.5") : the raw names decide, the order stays total
+        result = (aA < aB) ? -1 : 1;
+    }
+    return aDescending ? (result > 0) : (result < 0);
 }
 
 IGFD::FileStyle::FileStyle() : color(0, 0, 0, 0) {

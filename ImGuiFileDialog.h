@@ -341,12 +341,10 @@ public:
     static std::string GetPathSeparator();                                                                              // return the slash for any OS ( \\ win, / unix)
     static std::string RoundNumber(double aValue, int aDecimals);                                                               // custom rounding number
     static std::pair<std::string, std::string> FormatFileSize(size_t aByteSize);                                        // format file size field. return pair(number, unit)
-    static bool NaturalCompare(const std::string& aA, const std::string& aB, bool aInsensitiveCase, bool aDescending);  // natural sorting
+    static bool NaturalCompare(const std::string& aA, const std::string& aB, bool aInsensitiveCase, bool aDescending);  // natural sorting : complete numbers, 1.9 < 1.10
 
 private:
-    static bool m_isAValidCharExt(const char& aChar);
-    static bool m_isAValidCharSuffix(const char& aChar);
-    static bool m_extractNumFromStringAtPos(const std::string& aStr, size_t& aoPos, double& aoNum);
+    static bool m_extractNumFromStringAtPos(const std::string& aStr, size_t& aoPos, std::string& aoDigits);  // the run of digits at aoPos, without its leading zeros
 };
 
 class IGFD_API FileStyle {
