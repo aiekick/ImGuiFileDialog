@@ -269,11 +269,11 @@ public:
     size_t size() const {
         return m_Array.size();
     }
-    T& operator[](const size_t& vIdx) {
-        return m_Array[vIdx];
+    T& operator[](const size_t& aIdx) {
+        return m_Array[aIdx];
     }
-    T& at(const size_t& vIdx) {
-        return m_Array.at(vIdx);
+    T& at(const size_t& aIdx) {
+        return m_Array.at(aIdx);
     }
     typename std::vector<T>::iterator begin() {
         return m_Array.begin();
@@ -288,26 +288,26 @@ public:
         return m_Array.end();
     }
 
-    bool try_add(T vKey) {
-        if (!exist(vKey)) {
-            m_Dico[vKey] = m_Array.size();
-            m_Array.push_back(vKey);
+    bool try_add(T aKey) {
+        if (!exist(aKey)) {
+            m_Dico[aKey] = m_Array.size();
+            m_Array.push_back(aKey);
             return true;
         }
         return false;
     }
 
-    bool try_set_existing(T vKey) {
-        if (exist(vKey)) {
-            auto row     = m_Dico.at(vKey);
-            m_Array[row] = vKey;
+    bool try_set_existing(T aKey) {
+        if (exist(aKey)) {
+            auto row     = m_Dico.at(aKey);
+            m_Array[row] = aKey;
             return true;
         }
         return false;
     }
 
-    bool exist(const std::string& vKey) const {
-        return (m_Dico.find(vKey) != m_Dico.end());
+    bool exist(const std::string& aKey) const {
+        return (m_Dico.find(aKey) != m_Dico.end());
     }
 };
 
@@ -326,27 +326,27 @@ public:
     };
 
 public:
-    static bool ImSplitter(bool split_vertically, float thickness, float* size1, float* size2, float min_size1, float min_size2, float splitter_long_axis_size = -1.0f);
-    static bool ReplaceString(std::string& str, const std::string& oldStr, const std::string& newStr, const size_t& vMaxRecursion = 10U);
-    static void AppendToBuffer(char* vBuffer, size_t vBufferLen, const std::string& vStr);
-    static void ResetBuffer(char* vBuffer);
-    static void SetBuffer(char* vBuffer, size_t vBufferLen, const std::string& vStr);
-    static std::string UTF8Encode(const std::wstring& wstr);
-    static std::wstring UTF8Decode(const std::string& str);
-    static std::vector<std::string> SplitStringToVector(const std::string& vText, const std::string& vDelimiterPattern, const bool vPushEmpty);
-    static std::vector<std::string> SplitStringToVector(const std::string& vText, const char& vDelimiter, const bool vPushEmpty);
-    static std::string LowerCaseString(const std::string& vString);  // turn all text in lower case for search facilitie
-    static size_t GetCharCountInString(const std::string& vString, const char& vChar);
-    static size_t GetLastCharPosWithMinCharCount(const std::string& vString, const char& vChar, const size_t& vMinCharCount);
+    static bool ImSplitter(bool aSplitVertically, float aThickness, float* apSize1, float* apSize2, float aMinSize1, float aMinSize2, float aSplitterLongAxisSize = -1.0f);
+    static bool ReplaceString(std::string& aoStr, const std::string& aOldStr, const std::string& aNewStr, const size_t& aMaxRecursion = 10U);
+    static void AppendToBuffer(char* aBuffer, size_t aBufferLen, const std::string& aStr);
+    static void ResetBuffer(char* aBuffer);
+    static void SetBuffer(char* aBuffer, size_t aBufferLen, const std::string& aStr);
+    static std::string UTF8Encode(const std::wstring& aWstr);
+    static std::wstring UTF8Decode(const std::string& aStr);
+    static std::vector<std::string> SplitStringToVector(const std::string& aText, const std::string& aDelimiterPattern, const bool aPushEmpty);
+    static std::vector<std::string> SplitStringToVector(const std::string& aText, const char& aDelimiter, const bool aPushEmpty);
+    static std::string LowerCaseString(const std::string& aString);  // turn all text in lower case for search facilitie
+    static size_t GetCharCountInString(const std::string& aString, const char& aChar);
+    static size_t GetLastCharPosWithMinCharCount(const std::string& aString, const char& aChar, const size_t& aMinCharCount);
     static std::string GetPathSeparator();                                                                              // return the slash for any OS ( \\ win, / unix)
-    static std::string RoundNumber(double vvalue, int n);                                                               // custom rounding number
-    static std::pair<std::string, std::string> FormatFileSize(size_t vByteSize);                                        // format file size field. return pair(number, unit)
-    static bool NaturalCompare(const std::string& vA, const std::string& vB, bool vInsensitiveCase, bool vDescending);  // natural sorting
+    static std::string RoundNumber(double aValue, int n);                                                               // custom rounding number
+    static std::pair<std::string, std::string> FormatFileSize(size_t aByteSize);                                        // format file size field. return pair(number, unit)
+    static bool NaturalCompare(const std::string& aA, const std::string& aB, bool aInsensitiveCase, bool aDescending);  // natural sorting
 
 private:
     static bool M_IsAValidCharExt(const char& c);
     static bool M_IsAValidCharSuffix(const char& c);
-    static bool M_ExtractNumFromStringAtPos(const std::string& str, size_t& pos, double& vOutNum);
+    static bool M_ExtractNumFromStringAtPos(const std::string& aStr, size_t& aoPos, double& aoNum);
 };
 
 class IGFD_API FileStyle {
@@ -361,8 +361,8 @@ public:
 
 public:
     FileStyle();
-    FileStyle(const FileStyle& vStyle);
-    FileStyle(const ImVec4& vColor, const std::string& vIcon = "", ImFont* vFont = nullptr);
+    FileStyle(const FileStyle& aStyle);
+    FileStyle(const ImVec4& aColor, const std::string& aIcon = "", ImFont* apFont = nullptr);
 };
 
 class IGFD_API SearchManager {
@@ -373,7 +373,7 @@ public:
 
 public:
     void Clear();                                                 // clear datas
-    void DrawSearchBar(FileDialogInternal& vFileDialogInternal);  // draw the search bar
+    void DrawSearchBar(FileDialogInternal& aoFileDialogInternal);  // draw the search bar
 };
 
 class IGFD_API FilterInfos {
@@ -394,12 +394,12 @@ public:
     void clear();                                                                        // clear the datas
     bool empty() const;                                                                  // is filter empty
     const std::string& getFirstFilter() const;                                           // get the first filter
-    bool regexExist(const std::string& vFilter) const;                                   // is regex filter exist
-    bool exist(const FileInfos& vFileInfos, bool vIsCaseInsensitive) const;              // is filter exist
-    void setCollectionTitle(const std::string& vTitle);                                  // set the collection title
-    void addFilter(const std::string& vFilter, const bool vIsRegex);                    // add a filter
-    void addCollectionFilter(const std::string& vFilter, const bool vIsRegex);          // add a filter in collection
-    static std::string transformAsteriskBasedFilterToRegex(const std::string& vFilter);  // will transform a filter who contain * to a regex
+    bool regexExist(const std::string& aFilter) const;                                   // is regex filter exist
+    bool exist(const FileInfos& aFileInfos, bool aIsCaseInsensitive) const;              // is filter exist
+    void setCollectionTitle(const std::string& aTitle);                                  // set the collection title
+    void addFilter(const std::string& aFilter, const bool aIsRegex);                    // add a filter
+    void addCollectionFilter(const std::string& aFilter, const bool aIsRegex);          // add a filter in collection
+    static std::string transformAsteriskBasedFilterToRegex(const std::string& aFilter);  // will transform a filter who contain * to a regex
 };
 
 class IGFD_API FilterManager {
@@ -417,22 +417,22 @@ public:
 
 public:
     const FilterInfos& GetSelectedFilter() const;
-    void ParseFilters(const char* vFilters);                                                               // Parse filter syntax, detect and parse filter collection
-    void SetSelectedFilterWithExt(const std::string& vFilter);                                             // Select filter
-    bool FillFileStyle(std::shared_ptr<FileInfos> vFileInfos) const;                                       // fill with the good style
-    void SetFileStyle(const IGFD_FileStyleFlags& vFlags, const char* vCriteria, const FileStyle& vInfos);  // Set FileStyle
-    void SetFileStyle(const IGFD_FileStyleFlags& vFlags, const char* vCriteria, const ImVec4& vColor, const std::string& vIcon,
-                      ImFont* vFont);                         // link file style to Color and Icon and Font
-    void SetFileStyle(FileStyle::FileStyleFunctor vFunctor);  // lambda functor for set file style.
-    bool GetFileStyle(const IGFD_FileStyleFlags& vFlags, const std::string& vCriteria, ImVec4* vOutColor, std::string* vOutIcon,
-                      ImFont** vOutFont);  // Get Color and Icon for Filter
+    void ParseFilters(const char* aFilters);                                                               // Parse filter syntax, detect and parse filter collection
+    void SetSelectedFilterWithExt(const std::string& aFilter);                                             // Select filter
+    bool FillFileStyle(std::shared_ptr<FileInfos> apFileInfos) const;                                       // fill with the good style
+    void SetFileStyle(const IGFD_FileStyleFlags& aFlags, const char* aCriteria, const FileStyle& aInfos);  // Set FileStyle
+    void SetFileStyle(const IGFD_FileStyleFlags& aFlags, const char* aCriteria, const ImVec4& aColor, const std::string& aIcon,
+                      ImFont* apFont);                         // link file style to Color and Icon and Font
+    void SetFileStyle(FileStyle::FileStyleFunctor aFunctor);  // lambda functor for set file style.
+    bool GetFileStyle(const IGFD_FileStyleFlags& aFlags, const std::string& aCriteria, ImVec4* aoColor, std::string* aoIcon,
+                      ImFont** aoFont);  // Get Color and Icon for Filter
     void ClearFilesStyle();                // clear m_FileStyle
-    bool IsCoveredByFilters(const FileInfos& vFileInfos,
-                            bool vIsCaseInsensitive) const;            // check if current file extention (vExt) is covered by current filter, or by regex (vNameExt)
+    bool IsCoveredByFilters(const FileInfos& aFileInfos,
+                            bool aIsCaseInsensitive) const;            // check if current file extention (aExt) is covered by current filter, or by regex (aNameExt)
     float GetFilterComboBoxWidth() const;                              // will return the current combo box widget width
-    bool DrawFilterComboBox(FileDialogInternal& vFileDialogInternal);  // draw the filter combobox 	// get the current selected filter
-    std::string ReplaceExtentionWithCurrentFilterIfNeeded(const std::string& vFileName,
-                                                          IGFD_ResultMode vFlag) const;  // replace the extention of the current file by the selected filter
+    bool DrawFilterComboBox(FileDialogInternal& aoFileDialogInternal);  // draw the filter combobox 	// get the current selected filter
+    std::string ReplaceExtentionWithCurrentFilterIfNeeded(const std::string& aFileName,
+                                                          IGFD_ResultMode aFlag) const;  // replace the extention of the current file by the selected filter
     void SetDefaultFilterIfNotDefined();                                                 // define the first filter if no filter is selected
 };
 
@@ -452,10 +452,10 @@ private:
 
 public:
     FileType();
-    FileType(const ContentType& vContentType, const bool vIsSymlink);
+    FileType(const ContentType& aContentType, const bool aIsSymlink);
 
-    void SetContent(const ContentType& vContentType);
-    void SetSymLink(const bool vIsSymlink);
+    void SetContent(const ContentType& aContentType);
+    void SetSymLink(const bool aIsSymlink);
 
     bool isValid() const;
     bool isDir() const;
@@ -467,7 +467,7 @@ public:
     bool operator==(const FileType& rhs) const;
     bool operator!=(const FileType& rhs) const;
     bool operator<(const FileType& rhs) const;
-    bool operator>(const FileType& rhs) const;
+    bool operator>(const FileType& aRhs) const;
 };
 
 class IGFD_API FileInfos {
@@ -500,12 +500,12 @@ public:
 #endif                                  // USE_THUMBNAILS
 
 public:
-    bool SearchForTag(const std::string& vTag) const;  // will search a tag in fileNameExt and fileNameExt_optimized
-    bool SearchForExt(const std::string& vExt, const bool vIsCaseInsensitive,
-                      const size_t& vMaxLevel = EXT_MAX_LEVEL) const;  // will check the fileExtLevels levels for vExt, until vMaxLevel
-    bool SearchForExts(const std::string& vComaSepExts, const bool vIsCaseInsensitive,
-                       const size_t& vMaxLevel = EXT_MAX_LEVEL) const;  // will check the fileExtLevels levels for vExts (ext are coma separated), until vMaxLevel
-    bool FinalizeFileTypeParsing(const size_t& vMaxDotToExtract);       // finalize the parsing the file (only a file or link to file. no dir)
+    bool SearchForTag(const std::string& aTag) const;  // will search a tag in fileNameExt and fileNameExt_optimized
+    bool SearchForExt(const std::string& aExt, const bool aIsCaseInsensitive,
+                      const size_t& aMaxLevel = EXT_MAX_LEVEL) const;  // will check the fileExtLevels levels for aExt, until aMaxLevel
+    bool SearchForExts(const std::string& aComaSepExts, const bool aIsCaseInsensitive,
+                       const size_t& aMaxLevel = EXT_MAX_LEVEL) const;  // will check the fileExtLevels levels for aExts (ext are coma separated), until aMaxLevel
+    bool FinalizeFileTypeParsing(const size_t& aMaxDotToExtract);       // finalize the parsing the file (only a file or link to file. no dir)
 };
 
 typedef std::pair<std::string, std::string> PathDisplayedName;
@@ -514,23 +514,23 @@ class IFileSystem {
 public:
     virtual ~IFileSystem() = default;
     // say if a directory can be openened or for any reason locked
-    virtual bool IsDirectoryCanBeOpened(const std::string& vName) = 0;
+    virtual bool IsDirectoryCanBeOpened(const std::string& aName) = 0;
     // say if a directory exist
-    virtual bool IsDirectoryExist(const std::string& vName) = 0;
+    virtual bool IsDirectoryExist(const std::string& aName) = 0;
     // say if a file exist
-    virtual bool IsFileExist(const std::string& vName) = 0;
-    // say if a directory was created, return false if vName is invalid or alreayd exist
-    virtual bool CreateDirectoryIfNotExist(const std::string& vName) = 0;
+    virtual bool IsFileExist(const std::string& aName) = 0;
+    // say if a directory was created, return false if aName is invalid or alreayd exist
+    virtual bool CreateDirectoryIfNotExist(const std::string& aName) = 0;
     // extract the component of a file path name, like path, name, ext
-    virtual IGFD::Utils::PathStruct ParsePathFileName(const std::string& vPathFileName) = 0;
+    virtual IGFD::Utils::PathStruct ParsePathFileName(const std::string& aPathFileName) = 0;
     // will return a list of files inside a path
-    virtual std::vector<IGFD::FileInfos> ScanDirectory(const std::string& vPath) = 0;
+    virtual std::vector<IGFD::FileInfos> ScanDirectory(const std::string& aPath) = 0;
     // say if the path is well a directory
-    virtual bool IsDirectory(const std::string& vFilePathName) = 0;
+    virtual bool IsDirectory(const std::string& aFilePathName) = 0;
     // return a device list (<path, device name>) on windows, but can be used on other platforms for give to the user a list of devices paths.
     virtual std::vector<IGFD::PathDisplayedName> GetDevicesList() = 0;
     // return via argument the date and the size of a file (for solve issue regarding apis and widechars)
-    virtual void GetFileDateAndSize(const std::string& vFilePathName, const IGFD::FileType& vFileType, std::string& voDate, size_t& voSize) = 0;
+    virtual void GetFileDateAndSize(const std::string& aFilePathName, const IGFD::FileType& aFileType, std::string& aoDate, size_t& aoSize) = 0;
 };
 
 class IGFD_API FileManager {
@@ -590,25 +590,25 @@ public:
     std::string fsRoot;
 
 private:
-    void m_CompleteFileInfos(const std::shared_ptr<FileInfos>& vInfos);                    // set time and date infos of a file (detail view mode)
-    void m_RemoveFileNameInSelection(const std::string& vFileName);                               // selection : remove a file name
-    void m_AddFileNameInSelection(const std::string& vFileName, bool vSetLastSelectionFileName);  // selection : add a file name
-    void m_AddFile(const FileDialogInternal& vFileDialogInternal, const std::string& vPath, const std::string& vFileName,
-                   const FileType& vFileType);  // add file called by scandir
-    void m_AddPath(const FileDialogInternal& vFileDialogInternal, const std::string& vPath, const std::string& vFileName,
-                   const FileType& vFileType);  // add file called by scandir
-    void m_ScanDirForPathSelection(const FileDialogInternal& vFileDialogInternal,
-                                   const std::string& vPath);  // scan the directory for retrieve the path list
-    void m_OpenPathPopup(const FileDialogInternal& vFileDialogInternal,
-                         std::vector<std::string>::iterator vPathIter);   // open the popup list of paths
-    void m_SetCurrentPath(std::vector<std::string>::iterator vPathIter);  // set the current path, update the path bar
-    void m_ApplyFilteringOnFileList(const FileDialogInternal& vFileDialogInternal, std::vector<std::shared_ptr<FileInfos> >& vFileInfosList, std::vector<std::shared_ptr<FileInfos> >& vFileInfosFilteredList);
-    static bool M_SortStrings(const FileDialogInternal& vFileDialogInternal,             //
-                              const bool vInsensitiveCase, const bool vDescendingOrder,  //
-                              const std::string& vA, const std::string& vB);
-    void m_SortFields(const FileDialogInternal& vFileDialogInternal, std::vector<std::shared_ptr<FileInfos> >& vFileInfosList,
-                      std::vector<std::shared_ptr<FileInfos> >& vFileInfosFilteredList);  // will sort a column
-    bool m_CompleteFileInfosWithUserFileAttirbutes(const FileDialogInternal& vFileDialogInternal, const std::shared_ptr<FileInfos>& vInfos);
+    void m_CompleteFileInfos(const std::shared_ptr<FileInfos>& apInfos);                    // set time and date infos of a file (detail view mode)
+    void m_RemoveFileNameInSelection(const std::string& aFileName);                               // selection : remove a file name
+    void m_AddFileNameInSelection(const std::string& aFileName, bool aSetLastSelectionFileName);  // selection : add a file name
+    void m_AddFile(const FileDialogInternal& aFileDialogInternal, const std::string& aPath, const std::string& aFileName,
+                   const FileType& aFileType);  // add file called by scandir
+    void m_AddPath(const FileDialogInternal& aFileDialogInternal, const std::string& aPath, const std::string& aFileName,
+                   const FileType& aFileType);  // add file called by scandir
+    void m_ScanDirForPathSelection(const FileDialogInternal& aFileDialogInternal,
+                                   const std::string& aPath);  // scan the directory for retrieve the path list
+    void m_OpenPathPopup(const FileDialogInternal& aFileDialogInternal,
+                         std::vector<std::string>::iterator aPathIter);   // open the popup list of paths
+    void m_SetCurrentPath(std::vector<std::string>::iterator aPathIter);  // set the current path, update the path bar
+    void m_ApplyFilteringOnFileList(const FileDialogInternal& aFileDialogInternal, std::vector<std::shared_ptr<FileInfos> >& aoFileInfosList, std::vector<std::shared_ptr<FileInfos> >& aoFileInfosFilteredList);
+    static bool M_SortStrings(const FileDialogInternal& aFileDialogInternal,             //
+                              const bool aInsensitiveCase, const bool aDescendingOrder,  //
+                              const std::string& aA, const std::string& aB);
+    void m_SortFields(const FileDialogInternal& aFileDialogInternal, std::vector<std::shared_ptr<FileInfos> >& aoFileInfosList,
+                      std::vector<std::shared_ptr<FileInfos> >& aoFileInfosFilteredList);  // will sort a column
+    bool m_CompleteFileInfosWithUserFileAttirbutes(const FileDialogInternal& aFileDialogInternal, const std::shared_ptr<FileInfos>& apInfos);
 
 public:
     FileManager();
@@ -619,42 +619,42 @@ public:
     bool IsFilteredListEmpty() const;
     bool IsPathFilteredListEmpty() const;
     size_t GetFullFileListSize() const;
-    std::shared_ptr<FileInfos> GetFullFileAt(size_t vIdx);
+    std::shared_ptr<FileInfos> GetFullFileAt(size_t aIdx);
     size_t GetFilteredListSize() const;
     size_t GetPathFilteredListSize() const;
-    std::shared_ptr<FileInfos> GetFilteredFileAt(size_t vIdx);
-    std::shared_ptr<FileInfos> GetFilteredPathAt(size_t vIdx);
+    std::shared_ptr<FileInfos> GetFilteredFileAt(size_t aIdx);
+    std::shared_ptr<FileInfos> GetFilteredPathAt(size_t aIdx);
     std::vector<std::string>::iterator GetCurrentPopupComposedPath() const;
-    bool IsFileNameSelected(const std::string& vFileName);
+    bool IsFileNameSelected(const std::string& aFileName);
     std::string GetBack();
     void ClearComposer();
     void ClearFileLists();  // clear file list, will destroy thumbnail textures
     void ClearPathLists();  // clear path list, will destroy thumbnail textures
     void ClearAll();
-    void ApplyFilteringOnFileList(const FileDialogInternal& vFileDialogInternal);
-    void SortFields(const FileDialogInternal& vFileDialogInternal);        // will sort a column
-    void OpenCurrentPath(const FileDialogInternal& vFileDialogInternal);   // set the path of the dialog, will launch the scandir for populate the file listview
+    void ApplyFilteringOnFileList(const FileDialogInternal& aFileDialogInternal);
+    void SortFields(const FileDialogInternal& aFileDialogInternal);        // will sort a column
+    void OpenCurrentPath(const FileDialogInternal& aFileDialogInternal);   // set the path of the dialog, will launch the scandir for populate the file listview
     bool GetDevices();                                                     // list devices
-    bool CreateDir(const std::string& vPath);                              // create a directory on the file system
-    std::string ComposeNewPath(std::vector<std::string>::iterator vIter);  // compose a path from the compose path widget
+    bool CreateDir(const std::string& aPath);                              // create a directory on the file system
+    std::string ComposeNewPath(std::vector<std::string>::iterator aIter);  // compose a path from the compose path widget
     bool SetPathOnParentDirectoryIfAny();                                  // compose paht on parent directory
     std::string GetCurrentPath();                                          // get the current path
-    void SetCurrentPath(const std::string& vCurrentPath);                  // set the current path
-    void SetDefaultFileName(const std::string& vFileName);
-    bool SelectDirectory(const std::shared_ptr<FileInfos>& vInfos);  // enter directory
+    void SetCurrentPath(const std::string& aCurrentPath);                  // set the current path
+    void SetDefaultFileName(const std::string& aFileName);
+    bool SelectDirectory(const std::shared_ptr<FileInfos>& apInfos);  // enter directory
     void SelectAllFileNames();
-    void SelectFileName(const std::shared_ptr<FileInfos>& vInfos);            // add a filename in selection
-    void SelectOrDeselectFileName(const FileDialogInternal& vFileDialogInternal, const std::shared_ptr<FileInfos>& vInfos);  // add/remove a filename in selection
-    void SetCurrentDir(const std::string& vPath);                                                                            // define current directory for scan
-    void ScanDir(const FileDialogInternal& vFileDialogInternal,
-                 const std::string& vPath);  // scan the directory for retrieve the file list
+    void SelectFileName(const std::shared_ptr<FileInfos>& apInfos);            // add a filename in selection
+    void SelectOrDeselectFileName(const FileDialogInternal& aFileDialogInternal, const std::shared_ptr<FileInfos>& apInfos);  // add/remove a filename in selection
+    void SetCurrentDir(const std::string& aPath);                                                                            // define current directory for scan
+    void ScanDir(const FileDialogInternal& aFileDialogInternal,
+                 const std::string& aPath);  // scan the directory for retrieve the file list
     std::string GetResultingPath();
-    std::string GetResultingFileName(FileDialogInternal& vFileDialogInternal, IGFD_ResultMode vFlag);
-    std::string GetResultingFilePathName(FileDialogInternal& vFileDialogInternal, IGFD_ResultMode vFlag);
-    std::map<std::string, std::string> GetResultingSelection(FileDialogInternal& vFileDialogInternal, IGFD_ResultMode vFlag);
+    std::string GetResultingFileName(FileDialogInternal& aoFileDialogInternal, IGFD_ResultMode aFlag);
+    std::string GetResultingFilePathName(FileDialogInternal& aoFileDialogInternal, IGFD_ResultMode aFlag);
+    std::map<std::string, std::string> GetResultingSelection(FileDialogInternal& aoFileDialogInternal, IGFD_ResultMode aFlag);
 
-    void DrawDirectoryCreation(const FileDialogInternal& vFileDialogInternal);  // draw directory creation widget
-    void DrawPathComposer(const FileDialogInternal& vFileDialogInternal);
+    void DrawDirectoryCreation(const FileDialogInternal& aFileDialogInternal);  // draw directory creation widget
+    void DrawPathComposer(const FileDialogInternal& aFileDialogInternal);
 
     IFileSystem* GetFileSystemInstance() const {
         return m_FileSystemPtr.get();
@@ -714,10 +714,10 @@ public:
     void ResetForNewDialog();  // reset what is needed to reset for the openging of a new dialog
 
     void configureDialog(                  // open simple dialog
-        const std::string& vKey,           // key dialog
-        const std::string& vTitle,         // title
-        const char* vFilters,              // filters, if null, will display only directories
-        const FileDialogConfig& vConfig);  // FileDialogConfig
+        const std::string& aKey,           // key dialog
+        const std::string& aTitle,         // title
+        const char* aFilters,              // filters, if null, will display only directories
+        const FileDialogConfig& aConfig);  // FileDialogConfig
     const FileDialogConfig& getDialogConfig() const;
     FileDialogConfig& getDialogConfigRef();
 };
@@ -727,9 +727,9 @@ protected:
     ThumbnailFeature();
     ~ThumbnailFeature();
 
-    void m_NewThumbnailFrame(FileDialogInternal& vFileDialogInternal);
-    void m_EndThumbnailFrame(FileDialogInternal& vFileDialogInternal);
-    void m_QuitThumbnailFrame(FileDialogInternal& vFileDialogInternal);
+    void m_NewThumbnailFrame(FileDialogInternal& aoFileDialogInternal);
+    void m_EndThumbnailFrame(FileDialogInternal& aoFileDialogInternal);
+    void m_QuitThumbnailFrame(FileDialogInternal& aoFileDialogInternal);
 
 #ifdef USE_THUMBNAILS
 public:
@@ -758,7 +758,7 @@ protected:
     DisplayModeEnum m_DisplayMode = DisplayModeEnum::FILE_LIST;
 
 private:
-    void m_VariadicProgressBar(float fraction, const ImVec2& size_arg, const char* fmt, ...);
+    void m_VariadicProgressBar(float aFraction, const ImVec2& aSizeArg, const char* aFmt, ...);
 
 protected:
     // will be call in cpu zone (imgui computations, will call a texture file retrieval thread)
@@ -766,15 +766,15 @@ protected:
     bool m_StopThumbnailFileDatasExtraction();                                // stop the thread who will get byte buffer from image files
     void m_ThreadThumbnailFileDatasExtractionFunc();                          // the thread who will get byte buffer from image files
     void m_DrawThumbnailGenerationProgress();                                 // a little progressbar who will display the texture gen status
-    void m_AddThumbnailToLoad(const std::shared_ptr<FileInfos>& vFileInfos);  // add texture to load in the thread
-    void m_AddThumbnailToCreate(const std::shared_ptr<FileInfos>& vFileInfos);
-    void m_AddThumbnailToDestroy(const IGFD_Thumbnail_Info& vIGFD_Thumbnail_Info);
+    void m_AddThumbnailToLoad(const std::shared_ptr<FileInfos>& apFileInfos);  // add texture to load in the thread
+    void m_AddThumbnailToCreate(const std::shared_ptr<FileInfos>& apFileInfos);
+    void m_AddThumbnailToDestroy(const IGFD_Thumbnail_Info& aIGFDThumbnailInfo);
     void m_DrawDisplayModeToolBar();  // draw display mode toolbar (file list, thumbnails list, small thumbnails grid, big thumbnails grid)
-    void m_ClearThumbnails(FileDialogInternal& vFileDialogInternal);
+    void m_ClearThumbnails(FileDialogInternal& aoFileDialogInternal);
 
 public:
-    void SetCreateThumbnailCallback(const CreateThumbnailFun& vCreateThumbnailFun);
-    void SetDestroyThumbnailCallback(const DestroyThumbnailFun& vCreateThumbnailFun);
+    void SetCreateThumbnailCallback(const CreateThumbnailFun& aCreateThumbnailFun);
+    void SetDestroyThumbnailCallback(const DestroyThumbnailFun& aCreateThumbnailFun);
 
     // must be call in gpu zone (rendering, possibly one rendering thread)
     void ManageGPUThumbnails();  // in gpu rendering zone, whill create or destroy texture
@@ -808,13 +808,13 @@ private:
         std::string name;                   // the group name, will be displayed
         std::vector<PlaceStruct> places;    // the places (name + path)
         bool AddPlace(                      // add a place by code
-            const std::string& vPlaceName,  // place name
-            const std::string& vPlacePath,  // place path
-            const bool vCanBeSaved,        // prevent serialization
-            const FileStyle& vStyle = {});  // style
-        void AddPlaceSeparator(const float& vThickness = 1.0f);
+            const std::string& aPlaceName,  // place name
+            const std::string& aPlacePath,  // place path
+            const bool aCanBeSaved,        // prevent serialization
+            const FileStyle& aStyle = {});  // style
+        void AddPlaceSeparator(const float& aThickness = 1.0f);
         bool RemovePlace(                    // remove a place by code, return true if succeed
-            const std::string& vPlaceName);  // place name to remove
+            const std::string& aPlaceName);  // place name to remove
     };
 
 private:
@@ -826,22 +826,22 @@ protected:
     bool m_PlacesPaneShown  = false;
 
 protected:
-    void m_InitPlaces(FileDialogInternal& vFileDialogInternal);
+    void m_InitPlaces(FileDialogInternal& aoFileDialogInternal);
     void m_DrawPlacesButton();                                                            // draw place button
-    bool m_DrawPlacesPane(FileDialogInternal& vFileDialogInternal, const ImVec2& vSize);  // draw place Pane
+    bool m_DrawPlacesPane(FileDialogInternal& aoFileDialogInternal, const ImVec2& aSize);  // draw place Pane
 
 public:
     std::string SerializePlaces(                                    // serialize place : return place buffer to save in a file
-        const bool vForceSerialisationForAll = true);              // for avoid serialization of places with flag 'canBeSaved to false'
+        const bool aForceSerialisationForAll = true);              // for avoid serialization of places with flag 'canBeSaved to false'
     void DeserializePlaces(                                         // deserialize place : load place buffer to load in the dialog (saved from
-        const std::string& vPlaces);                                // previous use with SerializePlaces()) place buffer to load
+        const std::string& aPlaces);                                // previous use with SerializePlaces()) place buffer to load
     bool AddPlacesGroup(                                            // add a group
-        const std::string& vGroupName,                              // the group name
-        const size_t& vDisplayOrder,                                // the display roder of the group
-        const bool vCanBeEdited     = false,                       // let the user add/remove place in the group
-        const bool vOpenedByDefault = true);                       // hte group is opened by default
-    bool RemovePlacesGroup(const std::string& vGroupName);          // remove the group
-    GroupStruct* GetPlacesGroupPtr(const std::string& vGroupName);  // get the group, if not existed, will be created
+        const std::string& aGroupName,                              // the group name
+        const size_t& aDisplayOrder,                                // the display roder of the group
+        const bool aCanBeEdited     = false,                       // let the user add/remove place in the group
+        const bool aOpenedByDefault = true);                       // hte group is opened by default
+    bool RemovePlacesGroup(const std::string& aGroupName);          // remove the group
+    GroupStruct* GetPlacesGroupPtr(const std::string& aGroupName);  // get the group, if not existed, will be created
 #endif                                                              // USE_PLACES_FEATURE
 };
 
@@ -861,20 +861,20 @@ private:
     size_t m_LocateFileByInputChar_lastFileIdx           = 0;
 
 protected:
-    void m_LocateByInputKey(FileDialogInternal& vFileDialogInternal);  // select a file line in listview according to char key
-    bool m_LocateItem_Loop(FileDialogInternal& vFileDialogInternal,
-                           ImWchar vC);  // restrat for start of list view if not found a corresponding file
-    void m_ExploreWithkeys(FileDialogInternal& vFileDialogInternal,
-                           ImGuiID vListViewID);  // select file/directory line in listview accroding to up/down enter/backspace keys
-    void m_StartFlashItem(size_t vIdx);           // define than an item must be flashed
-    bool m_BeginFlashItem(size_t vIdx);           // start the flashing of a line in lsit view
+    void m_LocateByInputKey(FileDialogInternal& aoFileDialogInternal);  // select a file line in listview according to char key
+    bool m_LocateItem_Loop(FileDialogInternal& aoFileDialogInternal,
+                           ImWchar aC);  // restrat for start of list view if not found a corresponding file
+    void m_ExploreWithkeys(FileDialogInternal& aoFileDialogInternal,
+                           ImGuiID aListViewID);  // select file/directory line in listview accroding to up/down enter/backspace keys
+    void m_StartFlashItem(size_t aIdx);           // define than an item must be flashed
+    bool m_BeginFlashItem(size_t aIdx);           // start the flashing of a line in lsit view
     static void m_EndFlashItem();                 // end the fleshing accrdoin to var m_FlashAlphaAttenInSecs
-    static bool m_FlashableSelectable(const char* label, bool selected = false, ImGuiSelectableFlags flags = 0, bool vFlashing = false,
-                                      const ImVec2& size = ImVec2(0, 0));  // custom flashing selectable widgets, for flash the selected line in a short time
+    static bool m_FlashableSelectable(const char* aLabel, bool aSelected = false, ImGuiSelectableFlags aFlags = 0, bool aFlashing = false,
+                                      const ImVec2& aSize = ImVec2(0, 0));  // custom flashing selectable widgets, for flash the selected line in a short time
 
 public:
     void SetFlashingAttenuationInSeconds(  // set the flashing time of the line in file list when use exploration keys
-        float vAttenValue);                // set the attenuation (from flashed to not flashed) in seconds
+        float aAttenValue);                // set the attenuation (from flashed to not flashed) in seconds
 #endif                                     // USE_EXPLORATION_BY_KEYS
 };
 
@@ -889,12 +889,12 @@ protected:
 public:
 #ifndef NEW_SINGLETON
     // Singleton for easier accces form anywhere but only one dialog at a time
-    // vCopy or vForce can be used for share a memory pointer in a new memory space like a dll module
-    static FileDialog* Instance(FileDialog* vCopy = nullptr, bool vForce = false) {
+    // apCopy or aForce can be used for share a memory pointer in a new memory space like a dll module
+    static FileDialog* Instance(FileDialog* apCopy = nullptr, bool aForce = false) {
         static FileDialog _instance;
         static FileDialog* _instance_copy = nullptr;
-        if (vCopy || vForce) {
-            _instance_copy = vCopy;
+        if (apCopy || aForce) {
+            _instance_copy = apCopy;
         }
         if (_instance_copy) {
             return _instance_copy;
@@ -902,12 +902,12 @@ public:
         return &_instance;
     }
 #else   // NEW_SINGLETON
-    static std::unique_ptr<FileDialog>& initSingleton(FileDialog* vCopy = nullptr, bool vForce = false) {
+    static std::unique_ptr<FileDialog>& initSingleton(FileDialog* apCopy = nullptr, bool aForce = false) {
         static auto mp_instance = std::unique_ptr<FileDialog>(new FileDialog());
         static std::unique_ptr<FileDialog> mp_instance_copy;
-        if (vCopy != nullptr || vForce) {
-            if (vCopy != nullptr) {
-                mp_instance_copy = std::unique_ptr<FileDialog>(vCopy);
+        if (apCopy != nullptr || aForce) {
+            if (apCopy != nullptr) {
+                mp_instance_copy = std::unique_ptr<FileDialog>(apCopy);
             } else {
                 mp_instance_copy.release();  // frees the internal borrowed pointer without deletion
             }
@@ -930,62 +930,62 @@ public:
 
     //  standard dialog
     virtual void OpenDialog(                    // open simple dialog
-        const std::string& vKey,                // key dialog
-        const std::string& vTitle,              // title
-        const char* vFilters,                   // filters, if null, will display only directories
-        const FileDialogConfig& vConfig = {});  // FileDialogConfig
+        const std::string& aKey,                // key dialog
+        const std::string& aTitle,              // title
+        const char* aFilters,                   // filters, if null, will display only directories
+        const FileDialogConfig& aConfig = {});  // FileDialogConfig
 
     // Display / Close dialog form
     bool Display(                                               // Display the dialog. return true if a result was obtained (Ok or not)
-        const std::string& vKey,                                // key dialog to display (if not the same key as defined by OpenDialog => no opening)
-        ImGuiWindowFlags vFlags = ImGuiWindowFlags_NoCollapse,  // ImGuiWindowFlags
-        ImVec2 vMinSize         = ImVec2(0, 0),                 // mininmal size contraint for the ImGuiWindow
-        ImVec2 vMaxSize         = ImVec2(FLT_MAX, FLT_MAX));    // maximal size contraint for the ImGuiWindow
+        const std::string& aKey,                                // key dialog to display (if not the same key as defined by OpenDialog => no opening)
+        ImGuiWindowFlags aFlags = ImGuiWindowFlags_NoCollapse,  // ImGuiWindowFlags
+        ImVec2 aMinSize         = ImVec2(0, 0),                 // mininmal size contraint for the ImGuiWindow
+        ImVec2 aMaxSize         = ImVec2(FLT_MAX, FLT_MAX));    // maximal size contraint for the ImGuiWindow
 
     void Close();  // close dialog
 
     // queries
-    bool WasOpenedThisFrame(const std::string& vKey) const;  // say if the dialog key was already opened this frame
+    bool WasOpenedThisFrame(const std::string& aKey) const;  // say if the dialog key was already opened this frame
     bool WasOpenedThisFrame() const;                         // say if the dialog was already opened this frame
-    bool IsOpened(const std::string& vKey) const;            // say if the key is opened
+    bool IsOpened(const std::string& aKey) const;            // say if the key is opened
     bool IsOpened() const;                                   // say if the dialog is opened somewhere
     std::string GetOpenedKey() const;                        // return the dialog key who is opened, return nothing if not opened
 
     // get result
     bool IsOk() const;                                                                                       // true => Dialog Closed with Ok result / false : Dialog closed with cancel result
-    std::map<std::string, std::string> GetSelection(IGFD_ResultMode vFlag = IGFD_ResultMode_KeepInputFile);  // Open File behavior : will return selection via a
+    std::map<std::string, std::string> GetSelection(IGFD_ResultMode aFlag = IGFD_ResultMode_KeepInputFile);  // Open File behavior : will return selection via a
                                                                                                              // map<FileName, FilePathName>
-    std::string GetFilePathName(IGFD_ResultMode vFlag = IGFD_ResultMode_AddIfNoFileExt);                     // Save File behavior : will return the current file path name
-    std::string GetCurrentFileName(IGFD_ResultMode vFlag = IGFD_ResultMode_AddIfNoFileExt);                  // Save File behavior : will return the content file name
+    std::string GetFilePathName(IGFD_ResultMode aFlag = IGFD_ResultMode_AddIfNoFileExt);                     // Save File behavior : will return the current file path name
+    std::string GetCurrentFileName(IGFD_ResultMode aFlag = IGFD_ResultMode_AddIfNoFileExt);                  // Save File behavior : will return the content file name
     std::string GetCurrentPath();                                                                            // will return current file path
     std::string GetCurrentFilter();                                                                          // will return current filter
     UserDatas GetUserDatas() const;                                                                          // will return user datas send with Open Dialog
 
     // file style by extentions
     void SetFileStyle(                                        // SetExtention datas for have custom display of particular file type
-        const IGFD_FileStyleFlags& vFlags,                    // file style
-        const char* vCriteria,                                // extention filter to tune
-        const FileStyle& vInfos);                             // Filter Extention Struct who contain Color and Icon/Text for the display of the
+        const IGFD_FileStyleFlags& aFlags,                    // file style
+        const char* aCriteria,                                // extention filter to tune
+        const FileStyle& aInfos);                             // Filter Extention Struct who contain Color and Icon/Text for the display of the
                                                               // file with extention filter
     void SetFileStyle(                                        // SetExtention datas for have custom display of particular file type
-        const IGFD_FileStyleFlags& vFlags,                    // file style
-        const char* vCriteria,                                // extention filter to tune
-        const ImVec4& vColor,                                 // wanted color for the display of the file with extention filter
-        const std::string& vIcon = "",                        // wanted text or icon of the file with extention filter
-        ImFont* vFont            = nullptr);                             // wanted font
-    void SetFileStyle(FileStyle::FileStyleFunctor vFunctor);  // set file style via lambda function
+        const IGFD_FileStyleFlags& aFlags,                    // file style
+        const char* aCriteria,                                // extention filter to tune
+        const ImVec4& aColor,                                 // wanted color for the display of the file with extention filter
+        const std::string& aIcon = "",                        // wanted text or icon of the file with extention filter
+        ImFont* apFont            = nullptr);                             // wanted font
+    void SetFileStyle(FileStyle::FileStyleFunctor aFunctor);  // set file style via lambda function
     bool GetFileStyle(                                        // GetExtention datas. return true is extention exist
-        const IGFD_FileStyleFlags& vFlags,                    // file style
-        const std::string& vCriteria,                         // extention filter (same as used in SetExtentionInfos)
-        ImVec4* vOutColor,                                    // color to retrieve
-        std::string* vOutIcon = nullptr,                      // icon or text to retrieve
-        ImFont** vOutFont     = nullptr);                         // font to retreive
+        const IGFD_FileStyleFlags& aFlags,                    // file style
+        const std::string& aCriteria,                         // extention filter (same as used in SetExtentionInfos)
+        ImVec4* aoColor,                                    // color to retrieve
+        std::string* aoIcon = nullptr,                      // icon or text to retrieve
+        ImFont** aoFont     = nullptr);                         // font to retreive
     void ClearFilesStyle();                                   // clear extentions setttings
 
     void SetLocales(                      // set locales to use before and after the dialog display
-        const int& vLocaleCategory,       // set local category
-        const std::string& vLocaleBegin,  // locale to use at begining of the dialog display
-        const std::string& vLocaleEnd);   // locale to use at the end of the dialog display
+        const int& aLocaleCategory,       // set local category
+        const std::string& aLocaleBegin,  // locale to use at begining of the dialog display
+        const std::string& aLocaleEnd);   // locale to use at the end of the dialog display
 
 protected:
     void m_NewFrame();   // new frame just at begining of display
@@ -993,7 +993,7 @@ protected:
     void m_QuitFrame();  // quit frame when qui quit the dialog
 
     // others
-    bool m_Confirm_Or_OpenOverWriteFileDialog_IfNeeded(bool vLastAction, ImGuiWindowFlags vFlags);  // treatment of the result, start the confirm to overwrite dialog
+    bool m_Confirm_Or_OpenOverWriteFileDialog_IfNeeded(bool aLastAction, ImGuiWindowFlags aFlags);  // treatment of the result, start the confirm to overwrite dialog
                                                                                                     // if needed (if defined with flag)
 
     // dialog parts
@@ -1002,31 +1002,31 @@ protected:
     virtual bool m_DrawFooter();   // draw footer part of the dialog (file field, fitler combobox, ok/cancel btn's)
 
     // widgets components
-    virtual void m_DisplayPathPopup(ImVec2 vSize);  // draw path popup when click on a \ or /
+    virtual void m_DisplayPathPopup(ImVec2 aSize);  // draw path popup when click on a \ or /
     virtual bool m_DrawValidationButtons();         // draw validations btns, ok, cancel buttons
     virtual bool m_DrawOkButton();                  // draw ok button
     virtual bool m_DrawCancelButton();              // draw cancel button
-    virtual void m_DrawSidePane(float vHeight);     // draw side pane
-    virtual bool m_Selectable(int vRowIdx, const char* vLabel, bool vSelected, ImGuiSelectableFlags vFlags, const ImVec2& vSizeArg);
-    virtual void m_SelectableItem(int vRowIdx, std::shared_ptr<FileInfos> vInfos, bool vSelected, const char* vFmt, ...);  // draw a custom selectable behavior item
-    virtual void m_drawColumnText(int vColIdx, const char* vFmt, const char* vLabel, bool vSelected, bool vHovered);
-    virtual void m_rightAlignText(const char* text, const char* maxWidthText);  // align a text on right
-    virtual void m_DrawFileListView(ImVec2 vSize);  // draw file list view (default mode)
+    virtual void m_DrawSidePane(float aHeight);     // draw side pane
+    virtual bool m_Selectable(int aRowIdx, const char* aLabel, bool aSelected, ImGuiSelectableFlags aFlags, const ImVec2& aSizeArg);
+    virtual void m_SelectableItem(int aRowIdx, std::shared_ptr<FileInfos> apInfos, bool aSelected, const char* aFmt, ...);  // draw a custom selectable behavior item
+    virtual void m_drawColumnText(int aColIdx, const char* aFmt, const char* aLabel, bool aSelected, bool aHovered);
+    virtual void m_rightAlignText(const char* aText, const char* aMaxWidthText);  // align a text on right
+    virtual void m_DrawFileListView(ImVec2 aSize);  // draw file list view (default mode)
 
 #ifdef USE_THUMBNAILS
-    virtual void m_DrawThumbnailsListView(ImVec2 vSize);  // draw file list view with small thumbnails on the same line
-    virtual void m_DrawThumbnailsGridView(ImVec2 vSize);  // draw a grid of small thumbnails
+    virtual void m_DrawThumbnailsListView(ImVec2 aSize);  // draw file list view with small thumbnails on the same line
+    virtual void m_DrawThumbnailsGridView(ImVec2 aSize);  // draw a grid of small thumbnails
 #endif
 
     // to be called only by these function and theirs overrides
     // - m_DrawFileListView
     // - m_DrawThumbnailsListView
     // - m_DrawThumbnailsGridView
-    void m_BeginFileColorIconStyle(std::shared_ptr<FileInfos> vFileInfos, bool& vOutShowColor, std::string& vOutStr,
-                                   ImFont** vOutFont);                    // begin style apply of filter with color an icon if any
-    void m_EndFileColorIconStyle(const bool vShowColor, ImFont* vFont);  // end style apply of filter
+    void m_BeginFileColorIconStyle(std::shared_ptr<FileInfos> apFileInfos, bool& aoShowColor, std::string& aoStr,
+                                   ImFont** aoFont);                    // begin style apply of filter with color an icon if any
+    void m_EndFileColorIconStyle(const bool aShowColor, ImFont* apFont);  // end style apply of filter
 
-    void m_DisplayFileInfosTooltip(const int32_t& vRowIdx, const int32_t& vColumnIdx, std::shared_ptr<FileInfos> vFileInfos);
+    void m_DisplayFileInfosTooltip(const int32_t& aRowIdx, const int32_t& aColumnIdx, std::shared_ptr<FileInfos> apFileInfos);
 };
 
 }  // namespace IGFD
@@ -1069,7 +1069,7 @@ struct IGFD_Selection_Pair {
 };
 
 IGFD_C_API IGFD_Selection_Pair IGFD_Selection_Pair_Get();                                  // return an initialized IGFD_Selection_Pair
-IGFD_C_API void IGFD_Selection_Pair_DestroyContent(IGFD_Selection_Pair* vSelection_Pair);  // destroy the content of a IGFD_Selection_Pair
+IGFD_C_API void IGFD_Selection_Pair_DestroyContent(IGFD_Selection_Pair* apSelectionPair);  // destroy the content of a IGFD_Selection_Pair
 
 struct IGFD_Selection {
     IGFD_Selection_Pair* table;  // 0
@@ -1077,11 +1077,11 @@ struct IGFD_Selection {
 };
 
 IGFD_C_API IGFD_Selection IGFD_Selection_Get();                             // return an initialized IGFD_Selection
-IGFD_C_API void IGFD_Selection_DestroyContent(IGFD_Selection* vSelection);  // destroy the content of a IGFD_Selection
+IGFD_C_API void IGFD_Selection_DestroyContent(IGFD_Selection* apSelection);  // destroy the content of a IGFD_Selection
 
 // constructor / destructor
 IGFD_C_API ImGuiFileDialog* IGFD_Create(void);               // create the filedialog context
-IGFD_C_API void IGFD_Destroy(ImGuiFileDialog* vContextPtr);  // destroy the filedialog context
+IGFD_C_API void IGFD_Destroy(ImGuiFileDialog* apContextPtr);  // destroy the filedialog context
 
 #ifdef USE_THUMBNAILS
 typedef void (*IGFD_CreateThumbnailFun)(IGFD_Thumbnail_Info*);   // callback function for create thumbnail texture
@@ -1089,148 +1089,148 @@ typedef void (*IGFD_DestroyThumbnailFun)(IGFD_Thumbnail_Info*);  // callback fuc
 #endif                                                           // USE_THUMBNAILS
 
 IGFD_C_API void IGFD_OpenDialog(                   // open a standard dialog
-    ImGuiFileDialog* vContextPtr,                  // ImGuiFileDialog context
-    const char* vKey,                              // key dialog
-    const char* vTitle,                            // title
-    const char* vFilters,                          // filters/filter collections. set it to null for directory mode
-    const struct IGFD_FileDialog_Config vConfig);  // config
+    ImGuiFileDialog* apContextPtr,                  // ImGuiFileDialog context
+    const char* aKey,                              // key dialog
+    const char* aTitle,                            // title
+    const char* aFilters,                          // filters/filter collections. set it to null for directory mode
+    const struct IGFD_FileDialog_Config aConfig);  // config
 
 IGFD_C_API bool IGFD_DisplayDialog(  // Display the dialog
-    ImGuiFileDialog* vContextPtr,    // ImGuiFileDialog context
-    const char* vKey,                // key dialog to display (if not the same key as defined by OpenDialog => no opening)
-    ImGuiWindowFlags vFlags,         // ImGuiWindowFlags
-    ImVec2 vMinSize,                 // mininmal size contraint for the ImGuiWindow
-    ImVec2 vMaxSize);                // maximal size contraint for the ImGuiWindow
+    ImGuiFileDialog* apContextPtr,    // ImGuiFileDialog context
+    const char* aKey,                // key dialog to display (if not the same key as defined by OpenDialog => no opening)
+    ImGuiWindowFlags aFlags,         // ImGuiWindowFlags
+    ImVec2 aMinSize,                 // mininmal size contraint for the ImGuiWindow
+    ImVec2 aMaxSize);                // maximal size contraint for the ImGuiWindow
 
 IGFD_C_API void IGFD_CloseDialog(   // Close the dialog
-    ImGuiFileDialog* vContextPtr);  // ImGuiFileDialog context
+    ImGuiFileDialog* apContextPtr);  // ImGuiFileDialog context
 
 IGFD_C_API bool IGFD_IsOk(          // true => Dialog Closed with Ok result / false : Dialog closed with cancel result
-    ImGuiFileDialog* vContextPtr);  // ImGuiFileDialog context
+    ImGuiFileDialog* apContextPtr);  // ImGuiFileDialog context
 
 IGFD_C_API bool IGFD_WasKeyOpenedThisFrame(  // say if the dialog key was already opened this frame
-    ImGuiFileDialog* vContextPtr,            // ImGuiFileDialog context
-    const char* vKey);
+    ImGuiFileDialog* apContextPtr,            // ImGuiFileDialog context
+    const char* aKey);
 
 IGFD_C_API bool IGFD_WasOpenedThisFrame(  // say if the dialog was already opened this frame
-    ImGuiFileDialog* vContextPtr);        // ImGuiFileDialog context
+    ImGuiFileDialog* apContextPtr);        // ImGuiFileDialog context
 
 IGFD_C_API bool IGFD_IsKeyOpened(    // say if the dialog key is opened
-    ImGuiFileDialog* vContextPtr,    // ImGuiFileDialog context
-    const char* vCurrentOpenedKey);  // the dialog key
+    ImGuiFileDialog* apContextPtr,    // ImGuiFileDialog context
+    const char* aCurrentOpenedKey);  // the dialog key
 
 IGFD_C_API bool IGFD_IsOpened(      // say if the dialog is opened somewhere
-    ImGuiFileDialog* vContextPtr);  // ImGuiFileDialog context
+    ImGuiFileDialog* apContextPtr);  // ImGuiFileDialog context
 
 IGFD_C_API IGFD_Selection IGFD_GetSelection(  // Open File behavior : will return selection via a map<FileName, FilePathName>
-    ImGuiFileDialog* vContextPtr,             // user datas (can be retrieved in pane)
-    IGFD_ResultMode vMode);                   // Result Mode
+    ImGuiFileDialog* apContextPtr,             // user datas (can be retrieved in pane)
+    IGFD_ResultMode aMode);                   // Result Mode
 
 IGFD_C_API char* IGFD_GetFilePathName(  // Save File behavior : will always return the content of the field with current
                                         // filter extention and current path, WARNINGS you are responsible to free it
-    ImGuiFileDialog* vContextPtr,       // ImGuiFileDialog context
-    IGFD_ResultMode vMode);             // Result Mode
+    ImGuiFileDialog* apContextPtr,       // ImGuiFileDialog context
+    IGFD_ResultMode aMode);             // Result Mode
 
 IGFD_C_API char* IGFD_GetCurrentFileName(  // Save File behavior : will always return the content of the field with
                                            // current filter extention, WARNINGS you are responsible to free it
-    ImGuiFileDialog* vContextPtr,          // ImGuiFileDialog context
-    IGFD_ResultMode vMode);                // Result Mode
+    ImGuiFileDialog* apContextPtr,          // ImGuiFileDialog context
+    IGFD_ResultMode aMode);                // Result Mode
 
 IGFD_C_API char* IGFD_GetCurrentPath(  // will return current path, WARNINGS you are responsible to free it
-    ImGuiFileDialog* vContextPtr);     // ImGuiFileDialog context
+    ImGuiFileDialog* apContextPtr);     // ImGuiFileDialog context
 
 IGFD_C_API char* IGFD_GetCurrentFilter(  // will return selected filter, WARNINGS you are responsible to free it
-    ImGuiFileDialog* vContextPtr);       // ImGuiFileDialog context
+    ImGuiFileDialog* apContextPtr);       // ImGuiFileDialog context
 
 IGFD_C_API void* IGFD_GetUserDatas(  // will return user datas send with Open Dialog
-    ImGuiFileDialog* vContextPtr);   // ImGuiFileDialog context
+    ImGuiFileDialog* apContextPtr);   // ImGuiFileDialog context
 
 IGFD_C_API void IGFD_SetFileStyle(        // SetExtention datas for have custom display of particular file type
-    ImGuiFileDialog* vContextPtr,         // ImGuiFileDialog context
-    IGFD_FileStyleFlags vFileStyleFlags,  // file style type
-    const char* vFilter,                  // extention filter to tune
-    ImVec4 vColor,                        // wanted color for the display of the file with extention filter
-    const char* vIconText,                // wanted text or icon of the file with extention filter (can be sued with font icon)
-    ImFont* vFont);                       // wanted font pointer
+    ImGuiFileDialog* apContextPtr,         // ImGuiFileDialog context
+    IGFD_FileStyleFlags aFileStyleFlags,  // file style type
+    const char* aFilter,                  // extention filter to tune
+    ImVec4 aColor,                        // wanted color for the display of the file with extention filter
+    const char* aIconText,                // wanted text or icon of the file with extention filter (can be sued with font icon)
+    ImFont* apFont);                       // wanted font pointer
 
 IGFD_C_API void IGFD_SetFileStyle2(       // SetExtention datas for have custom display of particular file type
-    ImGuiFileDialog* vContextPtr,         // ImGuiFileDialog context
-    IGFD_FileStyleFlags vFileStyleFlags,  // file style type
-    const char* vFilter,                  // extention filter to tune
-    float vR, float vG, float vB,
-    float vA,               // wanted color channels RGBA for the display of the file with extention filter
-    const char* vIconText,  // wanted text or icon of the file with extention filter (can be sued with font icon)
-    ImFont* vFont);         // wanted font pointer
+    ImGuiFileDialog* apContextPtr,         // ImGuiFileDialog context
+    IGFD_FileStyleFlags aFileStyleFlags,  // file style type
+    const char* aFilter,                  // extention filter to tune
+    float aR, float aG, float aB,
+    float aA,               // wanted color channels RGBA for the display of the file with extention filter
+    const char* aIconText,  // wanted text or icon of the file with extention filter (can be sued with font icon)
+    ImFont* apFont);         // wanted font pointer
 
-IGFD_C_API bool IGFD_GetFileStyle(ImGuiFileDialog* vContextPtr,         // ImGuiFileDialog context
-                                  IGFD_FileStyleFlags vFileStyleFlags,  // file style type
-                                  const char* vFilter,                  // extention filter (same as used in SetExtentionInfos)
-                                  ImVec4* vOutColor,                    // color to retrieve
-                                  char** vOutIconText,                  // icon or text to retrieve, WARNINGS you are responsible to free it
-                                  ImFont** vOutFont);                   // font pointer to retrived
+IGFD_C_API bool IGFD_GetFileStyle(ImGuiFileDialog* apContextPtr,         // ImGuiFileDialog context
+                                  IGFD_FileStyleFlags aFileStyleFlags,  // file style type
+                                  const char* aFilter,                  // extention filter (same as used in SetExtentionInfos)
+                                  ImVec4* aoColor,                    // color to retrieve
+                                  char** aoIconText,                  // icon or text to retrieve, WARNINGS you are responsible to free it
+                                  ImFont** aoFont);                   // font pointer to retrived
 
 IGFD_C_API void IGFD_ClearFilesStyle(  // clear extentions setttings
-    ImGuiFileDialog* vContextPtr);     // ImGuiFileDialog context
+    ImGuiFileDialog* apContextPtr);     // ImGuiFileDialog context
 
 IGFD_C_API void SetLocales(        // set locales to use before and after display
-    ImGuiFileDialog* vContextPtr,  // ImGuiFileDialog context
-    const int vCategory,           // set local category
-    const char* vBeginLocale,      // locale to use at begining of the dialog display
-    const char* vEndLocale);       // locale to set at end of the dialog display
+    ImGuiFileDialog* apContextPtr,  // ImGuiFileDialog context
+    const int aCategory,           // set local category
+    const char* aBeginLocale,      // locale to use at begining of the dialog display
+    const char* aEndLocale);       // locale to set at end of the dialog display
 
 #ifdef USE_EXPLORATION_BY_KEYS
 IGFD_C_API void IGFD_SetFlashingAttenuationInSeconds(  // set the flashing time of the line in file list when use
                                                        // exploration keys
-    ImGuiFileDialog* vContextPtr,                      // ImGuiFileDialog context
-    float vAttenValue);                                // set the attenuation (from flashed to not flashed) in seconds
+    ImGuiFileDialog* apContextPtr,                      // ImGuiFileDialog context
+    float aAttenValue);                                // set the attenuation (from flashed to not flashed) in seconds
 #endif
 
 #ifdef USE_PLACES_FEATURE
 IGFD_C_API char* IGFD_SerializePlaces(    // serialize place : return place buffer to save in a file, WARNINGS
                                           // you are responsible to free it
-    ImGuiFileDialog* vContextPtr,         // ImGuiFileDialog context
-    bool vDontSerializeCodeBasedPlaces);  // for avoid serialization of place added by code
+    ImGuiFileDialog* apContextPtr,         // ImGuiFileDialog context
+    bool aDontSerializeCodeBasedPlaces);  // for avoid serialization of place added by code
 
 IGFD_C_API void IGFD_DeserializePlaces(  // deserialize place : load bookmar buffer to load in the dialog (saved
                                          // from previous use with SerializePlaces())
-    ImGuiFileDialog* vContextPtr,        // ImGuiFileDialog context
-    const char* vPlaces);                // place buffer to load
+    ImGuiFileDialog* apContextPtr,        // ImGuiFileDialog context
+    const char* aPlaces);                // place buffer to load
 
 IGFD_C_API bool IGFD_AddPlacesGroup(  // add a places group by code
-    ImGuiFileDialog* vContextPtr,     // ImGuiFileDialog context
-    const char* vGroupName,           // the group name
-    size_t vDisplayOrder,             // the display roder of the group
-    bool vCanBeEdited);               // let the user add/remove place in the group
+    ImGuiFileDialog* apContextPtr,     // ImGuiFileDialog context
+    const char* aGroupName,           // the group name
+    size_t aDisplayOrder,             // the display roder of the group
+    bool aCanBeEdited);               // let the user add/remove place in the group
 
 IGFD_C_API bool IGFD_RemovePlacesGroup(  // remove a place group by code, return true if succeed
-    ImGuiFileDialog* vContextPtr,        // ImGuiFileDialog context
-    const char* vGroupName);             // place name to remove
+    ImGuiFileDialog* apContextPtr,        // ImGuiFileDialog context
+    const char* aGroupName);             // place name to remove
 
 IGFD_C_API bool IGFD_AddPlace(     // add a place by code
-    ImGuiFileDialog* vContextPtr,  // ImGuiFileDialog context
-    const char* vGroupName,        // the group name
-    const char* vPlaceName,        // place name
-    const char* vPlacePath,        // place path
-    bool vCanBeSaved,              // place can be saved
-    const char* vIconText);        // wanted text or icon of the file with extention filter (can be used with font icon)
+    ImGuiFileDialog* apContextPtr,  // ImGuiFileDialog context
+    const char* aGroupName,        // the group name
+    const char* aPlaceName,        // place name
+    const char* aPlacePath,        // place path
+    bool aCanBeSaved,              // place can be saved
+    const char* aIconText);        // wanted text or icon of the file with extention filter (can be used with font icon)
 
 IGFD_C_API bool IGFD_RemovePlace(  // remove a place by code, return true if succeed
-    ImGuiFileDialog* vContextPtr,  // ImGuiFileDialog context
-    const char* vGroupName,        // the group name
-    const char* vPlaceName);       // place name to remove
+    ImGuiFileDialog* apContextPtr,  // ImGuiFileDialog context
+    const char* aGroupName,        // the group name
+    const char* aPlaceName);       // place name to remove
 
 #endif
 
 #ifdef USE_THUMBNAILS
 IGFD_C_API void SetCreateThumbnailCallback(        // define the callback for create the thumbnails texture
-    ImGuiFileDialog* vContextPtr,                  // ImGuiFileDialog context
-    IGFD_CreateThumbnailFun vCreateThumbnailFun);  // the callback for create the thumbnails texture
+    ImGuiFileDialog* apContextPtr,                  // ImGuiFileDialog context
+    IGFD_CreateThumbnailFun aCreateThumbnailFun);  // the callback for create the thumbnails texture
 
 IGFD_C_API void SetDestroyThumbnailCallback(         // define the callback for destroy the thumbnails texture
-    ImGuiFileDialog* vContextPtr,                    // ImGuiFileDialog context
-    IGFD_DestroyThumbnailFun vDestroyThumbnailFun);  // the callback for destroy the thumbnails texture
+    ImGuiFileDialog* apContextPtr,                    // ImGuiFileDialog context
+    IGFD_DestroyThumbnailFun aDestroyThumbnailFun);  // the callback for destroy the thumbnails texture
 
 IGFD_C_API void ManageGPUThumbnails(  // must be call in gpu zone, possibly a thread, will call the callback for create
                                       // / destroy the textures
-    ImGuiFileDialog* vContextPtr);    // ImGuiFileDialog context
+    ImGuiFileDialog* apContextPtr);    // ImGuiFileDialog context
 #endif                                // USE_THUMBNAILS
