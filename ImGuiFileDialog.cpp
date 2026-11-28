@@ -2883,6 +2883,7 @@ void IGFD::FileDialogInternal::configureDialog(const std::string& aKey, const st
         }
         fileManager.setCurrentPath(m_dialogConfig.path);
         fileManager.setDefaultFileName(m_dialogConfig.fileName);
+        filterManager.dialogDefaultExt.clear();
     } else {
         auto ps = fileManager.getFileSystemInstance()->parsePathFileName(m_dialogConfig.filePathName);
         if (ps.isOk) {
@@ -2896,7 +2897,6 @@ void IGFD::FileDialogInternal::configureDialog(const std::string& aKey, const st
         }
     }
 
-    filterManager.dialogDefaultExt.clear();
     filterManager.parseFilters(aFilters);
     filterManager.setSelectedFilterWithExt(filterManager.dialogDefaultExt);
     fileManager.setCurrentPath(fileManager.dialogPath);
