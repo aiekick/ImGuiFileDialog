@@ -9,6 +9,7 @@ on:
     - '.github/**'
     - 'doc/**'
     - 'samples/**'
+  workflow_dispatch:
 
 jobs:
   Osx_Clang:
