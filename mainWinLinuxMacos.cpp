@@ -10,6 +10,10 @@
 #include "imgui_internal.h"
 
 #include <src/gui/DemoDialog.h>
+#ifdef USE_DEMO_MCP
+#include <ezlibs/ezArgs.hpp>
+#include <src/mcp/DemoMcp.h>
+#endif  // USE_DEMO_MCP
 
 #include "3rdparty/imgui/backends/imgui_impl_opengl3.h"
 #include "3rdparty/imgui/backends/imgui_impl_glfw.h"
@@ -48,7 +52,18 @@ static void glfwErrorCallback(int aError, const char* aDescription) {
     fprintf(stderr, "Glfw Error %d: %s\n", aError, aDescription);
 }
 
-int main(int, char**) {
+int main(int argc, char** argv) {
+#ifdef USE_DEMO_MCP
+    // the MCP server, started by the command line : --mcp <port> [--mcp-token <token|auto>]
+    ez::Args args("ImGuiFileDialog_DemoApp");
+    args.addOptional("--mcp").delimiter(' ').help("starts the MCP server on this port of 127.0.0.1", "port");
+    args.addOptional("--mcp-token").delimiter(' ').help("the bearer token of the MCP server (auto : a fresh one)", "token");
+    args.parse(static_cast<int32_t>(argc), argv);
+#else
+    (void)argc;
+    (void)argv;
+#endif  // USE_DEMO_MCP
+
 #ifdef _MSC_VER
     // active memory leak detector
     _CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF);
@@ -117,7 +132,21 @@ int main(int, char**) {
     ImGui_ImplOpenGL3_Init(glsl_version);
 
     DemoDialog demoDialog;
-    demoDialog.init(15.0f);   
+    demoDialog.init(15.0f);
+
+#ifdef USE_DEMO_MCP
+    DemoMcp demoMcp;
+    demoMcp.init();
+    if (args.isPresent("--mcp")) {
+        const auto port = std::atoi(args.getValue<std::string>("--mcp").c_str());
+        if ((port > 0) && (port <= 65535)) {
+            demoMcp.start(static_cast<uint16_t>(port), args.isPresent("--mcp-token") ? args.getValue<std::string>("--mcp-token") : std::string("auto"));
+        } else {
+            std::cout << "MCP : the port must be in [1, 65535]" << std::endl;
+        }
+    }
+#endif  // USE_DEMO_MCP
+   
 
     ImVec4 viewportRect;
 
@@ -133,6 +162,10 @@ int main(int, char**) {
         glfwPollEvents();
 
         glfwGetFramebufferSize(window, &display_w, &display_h);
+
+#ifdef USE_DEMO_MCP
+        demoMcp.beginFrame();  // the calls of the clients run here, on the app thread
+#endif  // USE_DEMO_MCP
 
         // Start the Dear ImGui frame
         ImGui_ImplOpenGL3_NewFrame();
@@ -163,6 +196,10 @@ int main(int, char**) {
             assert(0);
         }
 
+#ifdef USE_DEMO_MCP
+        demoMcp.drawPanel();
+#endif  // USE_DEMO_MCP
+
         // Cpu Zone : prepare
         ImGui::Render();
 
@@ -177,6 +214,10 @@ int main(int, char**) {
         glClear(GL_COLOR_BUFFER_BIT);
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
+#ifdef USE_DEMO_MCP
+        demoMcp.endFrame(display_w, display_h);  // the main window is rendered and not swapped yet : the captures read it
+#endif  // USE_DEMO_MCP
+
 #ifdef IMGUI_HAS_VIEWPORT
         // Update and Render additional Platform Windows
         // (Platform functions may change the current OpenGL context, so we save/restore it to make it easier to paste this code elsewhere.
@@ -190,6 +231,10 @@ int main(int, char**) {
 #endif
         glfwSwapBuffers(window);
     }
+
+#ifdef USE_DEMO_MCP
+    demoMcp.unit();
+#endif  // USE_DEMO_MCP
 
     demoDialog.unit();
 

@@ -14,6 +14,7 @@ option(USE_BOOST_FILESYSTEM "Enable the demo of custom filesystem here with boos
 
 option(USE_CXX_STANDARD_20 "Enable cxx standard 20 for test forward-compatibilty" OFF)
 
+option(USE_DEMO_MCP "Enable the MCP server of the demo (ezMcp of ezlibs) : an MCP client sees and drives the demo" OFF)
 option(USE_CODE_COVERAGE "Enable the LLVM code coverage of ImGuiFileDialog (clang only, ezlibs coverage module)" OFF)
 
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
@@ -184,6 +185,15 @@ endif()
 
 target_compile_definitions(ImGuiFileDialog PRIVATE -DCUSTOM_IMGUIFILEDIALOG_CONFIG="${CMAKE_CURRENT_SOURCE_DIR}/src/headers/CustomImGuiFileDialogConfig.h")
 target_compile_definitions(${PROJECT} PRIVATE -DCUSTOM_IMGUIFILEDIALOG_CONFIG="${CMAKE_CURRENT_SOURCE_DIR}/src/headers/CustomImGuiFileDialogConfig.h")
+
+if (USE_DEMO_MCP)
+	# the MCP server of the demo (src/mcp) : ezMcp and ezArgs from ezlibs, the system sockets
+	target_compile_definitions(${PROJECT} PRIVATE USE_DEMO_MCP)
+	target_include_directories(${PROJECT} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/ezlibs/include)
+	if (WIN32)
+		target_link_libraries(${PROJECT} PRIVATE ws2_32)
+	endif()
+endif()
 
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
