@@ -1497,6 +1497,29 @@ void IGFD::FilterManager::setSelectedFilterWithExt(const std::string& aFilter) {
     }
 }
 
+void IGFD::FilterManager::setSelectedFilterCoveringFile(const std::string& aFileNameExt, bool aIsCaseInsensitive) {
+    if (!m_parsedFilters.empty()) {
+        if (!aFileNameExt.empty()) {
+            // the same test as the file list filtering : plain extensions, collections, multi levels, regex
+            for (const auto& infos : m_parsedFilters) {
+                auto fileInfosPtr                   = FileInfos::Create();
+                fileInfosPtr->fileNameExt          = aFileNameExt;
+                fileInfosPtr->fileNameExtOptimized = Utils::LowerCaseString(aFileNameExt);
+                fileInfosPtr->fileType             = FileType(FileType::ContentType::File, false);
+                fileInfosPtr->finalizeFileTypeParsing(infos.countDots);
+                if (infos.exist(*fileInfosPtr, aIsCaseInsensitive) || infos.regexExist(aFileNameExt)) {
+                    m_selectedFilter = infos;
+                    return;
+                }
+            }
+        }
+
+        if (m_selectedFilter.empty()) {
+            m_selectedFilter = *m_parsedFilters.begin();
+        }
+    }
+}
+
 void IGFD::FilterManager::setFileStyle(const IGFD_FileStyleFlags& aFlags, const char* aCriteria, const FileStyle& aInfos) {
     std::string _criteria                  = (aCriteria != nullptr) ? std::string(aCriteria) : "";
     m_filesStyle[aFlags][_criteria]        = std::make_shared<FileStyle>(aInfos);
@@ -2875,6 +2898,7 @@ void IGFD::FileDialogInternal::configureDialog(const std::string& aKey, const st
         m_dialogConfig.sidePaneWidth = 0.0f;
     }
 
+    std::string fileNameToCover;  // the file of filePathName, its covering filter is preselected
     if (m_dialogConfig.filePathName.empty()) {
         if (m_dialogConfig.path.empty()) {
             fileManager.dialogPath = fileManager.getCurrentPath();
@@ -2890,6 +2914,7 @@ void IGFD::FileDialogInternal::configureDialog(const std::string& aKey, const st
             fileManager.dialogPath = ps.path;
             fileManager.setDefaultFileName(ps.name);
             filterManager.dialogDefaultExt = "." + ps.ext;
+            fileNameToCover                = ps.ext.empty() ? ps.name : ps.name + "." + ps.ext;
         } else {
             fileManager.dialogPath = fileManager.getCurrentPath();
             fileManager.setDefaultFileName("");
@@ -2898,7 +2923,11 @@ void IGFD::FileDialogInternal::configureDialog(const std::string& aKey, const st
     }
 
     filterManager.parseFilters(aFilters);
-    filterManager.setSelectedFilterWithExt(filterManager.dialogDefaultExt);
+    if (!fileNameToCover.empty()) {
+        filterManager.setSelectedFilterCoveringFile(fileNameToCover, (m_dialogConfig.flags & ImGuiFileDialogFlags_CaseInsensitiveExtentionFiltering) != 0);
+    } else {
+        filterManager.setSelectedFilterWithExt(filterManager.dialogDefaultExt);
+    }
     fileManager.setCurrentPath(fileManager.dialogPath);
     fileManager.dialogDirectoryMode     = (aFilters == nullptr);
     fileManager.clearAll();

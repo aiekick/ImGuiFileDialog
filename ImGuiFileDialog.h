@@ -419,6 +419,7 @@ public:
     const FilterInfos& getSelectedFilter() const;
     void parseFilters(const char* aFilters);                                                               // Parse filter syntax, detect and parse filter collection
     void setSelectedFilterWithExt(const std::string& aFilter);                                             // Select filter
+    void setSelectedFilterCoveringFile(const std::string& aFileNameExt, bool aIsCaseInsensitive);          // Select the first filter that would display this file
     bool fillFileStyle(std::shared_ptr<FileInfos> apFileInfos) const;                                       // fill with the good style
     void setFileStyle(const IGFD_FileStyleFlags& aFlags, const char* aCriteria, const FileStyle& aInfos);  // Set FileStyle
     void setFileStyle(const IGFD_FileStyleFlags& aFlags, const char* aCriteria, const ImVec4& aColor, const std::string& aIcon,
