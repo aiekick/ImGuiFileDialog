@@ -31,14 +31,14 @@ solutions.
 - Custom places (bookmarks, system devices, whatever you want)
 - Directory manual entry (right click on any path element)
 - Optional 'Confirm to Overwrite" dialog if file exists
-- Thumbnails Display (agnostic way for compatibility with any backend, sucessfully tested with OpenGl and Vulkan)
+- Thumbnails display (agnostic way for compatibility with any backend, sucessfully tested with OpenGl and Vulkan)
 - The dialog can be embedded in another user frame than the standard or modal dialog
 - Can tune validation buttons (placements, widths, inversion)
 - Can quick select a parrallel directory of a path, in the path composer (when you clikc on a / you have a popup)
 - regex support for filters, collection of filters and filestyle (the regex is recognized when between (( and )) in a filter)
 - multi layer extentions like : .a.b.c .json.cpp .vcxproj.filters etc..
 - advanced behavior regarding asterisk based filter. like : .* .*.* .vcx.* .*.filters .vcs*.filt.* etc.. (internally regex is used)
-- result modes GetFilePathName, GetFileName and GetSelection (overwrite file ext, keep file, add ext if no user ext exist)
+- result modes GetFilePathName, GetFileName and getSelection (overwrite file ext, keep file, add ext if no user ext exist)
 - you can use your own FileSystem Api
     - by default Api Dirent and std::filesystem are defined
 	- you can override GetDrieveList for specify by ex on android other fs, like local and SDCards
@@ -93,21 +93,21 @@ void drawGui() {
   if (ImGui::Begin("##OpenDialogCommand")) {
 	  if (ImGui::Button("Open File Dialog")) {
 		IGFD::FileDialogConfig config;config.path = ".";
-		ImGuiFileDialog::Instance()->OpenDialog("ChooseFileDlgKey", "Choose File", ".cpp,.h,.hpp", config);
+		ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", "Choose File", ".cpp,.h,.hpp", config);
 	  }
   )
   ImGui::End();
   
   // display
-  if (ImGuiFileDialog::Instance()->Display("ChooseFileDlgKey")) { // => will show a dialog
-    if (ImGuiFileDialog::Instance()->IsOk()) { // action if OK
-      std::string filePathName = ImGuiFileDialog::Instance()->GetFilePathName();
-      std::string filePath = ImGuiFileDialog::Instance()->GetCurrentPath();
+  if (ImGuiFileDialog::Instance()->display("ChooseFileDlgKey")) { // => will show a dialog
+    if (ImGuiFileDialog::Instance()->isOk()) { // action if OK
+      std::string filePathName = ImGuiFileDialog::Instance()->getFilePathName();
+      std::string filePath = ImGuiFileDialog::Instance()->getCurrentPath();
       // action
     }
     
     // close
-    ImGuiFileDialog::Instance()->Close();
+    ImGuiFileDialog::Instance()->close();
   }
 }
 ```
@@ -132,7 +132,7 @@ IGFD::FileDialogConfig config;
 config.path = ".";
 config.countSelectionMax = 1;
 config.flags = ImGuiFileDialogFlags_Modal;
-ImGuiFileDialog::Instance()->OpenDialog("ChooseFileDlgKey", "Choose File", ".cpp,.h,.hpp", config);
+ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", "Choose File", ".cpp,.h,.hpp", config);
 ```
 
 </blockquote></details>
@@ -144,7 +144,7 @@ To have a directory chooser, set the file extension filter to nullptr:
 ```cpp
 IGFD::FileDialogConfig config;
 config.path = ".";
-ImGuiFileDialog::Instance()->OpenDialog("ChooseDirDlgKey", "Choose a Directory", nullptr, config);
+ImGuiFileDialog::Instance()->openDialog("ChooseDirDlgKey", "Choose a Directory", nullptr, config);
 ```
 
 In this mode you can select any directory with one click and open a directory with a double-click.
@@ -173,7 +173,7 @@ void(const char *vFilter, void* vUserDatas, bool *vCantContinue)
 
 ```cpp
 static bool canValidateDialog = false;
-inline void InfosPane(cosnt char *vFilter, IGFDUserDatas vUserDatas, bool *vCantContinue) // if vCantContinue is false, the user cant validate the dialog
+inline void infosPane(cosnt char *vFilter, IGFDUserDatas vUserDatas, bool *vCantContinue) // if vCantContinue is false, the user cant validate the dialog
 {
     ImGui::TextColored(ImVec4(0, 1, 1, 1), "Infos Pane");
     ImGui::Text("Selected Filter : %s", vFilter.c_str());
@@ -196,29 +196,29 @@ void drawGui()
 		config.sidePaneWidth = 350.0f;
 		config.useDatas = UserDatas("InfosPane");
 		config.flags = ImGuiFileDialogFlags_Modal;
-		ImGuiFileDialog::Instance()->OpenDialog("ChooseFileDlgKey", "Choose File", ".cpp,.h,.hpp", config); 
+		ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", "Choose File", ".cpp,.h,.hpp", config); 
 	  }
   }
   ImGui::End();
 
   // display and action if ok
-  if (ImGuiFileDialog::Instance()->Display("ChooseFileDlgKey")) // => will show a dialog
+  if (ImGuiFileDialog::Instance()->display("ChooseFileDlgKey")) // => will show a dialog
   {
-    if (ImGuiFileDialog::Instance()->IsOk())
+    if (ImGuiFileDialog::Instance()->isOk())
     {
-        std::string filePathName = ImGuiFileDialog::Instance()->GetFilePathName();
-        std::string filePath = ImGuiFileDialog::Instance()->GetCurrentPath();
-        std::string filter = ImGuiFileDialog::Instance()->GetCurrentFilter();
+        std::string filePathName = ImGuiFileDialog::Instance()->getFilePathName();
+        std::string filePath = ImGuiFileDialog::Instance()->getCurrentPath();
+        std::string filter = ImGuiFileDialog::Instance()->getCurrentFilter();
         // here convert from string because a string was passed as a userDatas, but it can be what you want
         std::string userDatas;
-        if (ImGuiFileDialog::Instance()->GetUserDatas())
-            userDatas = std::string((const char*)ImGuiFileDialog::Instance()->GetUserDatas()); 
-        auto selection = ImGuiFileDialog::Instance()->GetSelection(); // multiselection
+        if (ImGuiFileDialog::Instance()->getUserDatas())
+            userDatas = std::string((const char*)ImGuiFileDialog::Instance()->getUserDatas()); 
+        auto selection = ImGuiFileDialog::Instance()->getSelection(); // multiselection
 
         // action
     }
     // close
-    ImGuiFileDialog::Instance()->Close();
+    ImGuiFileDialog::Instance()->close();
   }
 }
 ```
@@ -235,7 +235,7 @@ the style can be colors, icons and fonts
 
 the general form is :
 ```cpp
-ImGuiFileDialog::Instance()->SetFileStyle(styleType, criteria, color, icon, font);
+ImGuiFileDialog::Instance()->setFileStyle(styleType, criteria, color, icon, font);
 ```
 
 ### Predefined Form :
@@ -265,7 +265,7 @@ this lambda input a FileInfos and output a FileStyle
 return true if a FileStyle was defined
 
 ```cpp
-ImGuiFileDialog::Instance()->SetFileStyle([](const IGFD::FileInfos& vFile, IGFD::FileStyle &vOutStyle) -> bool {
+ImGuiFileDialog::Instance()->setFileStyle([](const IGFD::FileInfos& vFile, IGFD::FileStyle &vOutStyle) -> bool {
 	if (!vFile.fileNameExt.empty() && vFile.fileNameExt[0] == '.') { 
 		vOutStyle = IGFD::FileStyle(ImVec4(0.0f, 0.9f, 0.9f, 1.0f), ICON_IGFD_REMOVE); 
 		return true;
@@ -290,43 +290,43 @@ samples :
 
 ```cpp
 // define style by file extention and Add an icon for .png files
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByExtention, ".png", ImVec4(0.0f, 1.0f, 1.0f, 0.9f), ICON_IGFD_FILE_PIC, font1);
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByExtention, ".gif", ImVec4(0.0f, 1.0f, 0.5f, 0.9f), "[GIF]");
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByExtention, ".png", ImVec4(0.0f, 1.0f, 1.0f, 0.9f), ICON_IGFD_FILE_PIC, font1);
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByExtention, ".gif", ImVec4(0.0f, 1.0f, 0.5f, 0.9f), "[GIF]");
 
 // define style for all directories
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByTypeDir, "", ImVec4(0.5f, 1.0f, 0.9f, 0.9f), ICON_IGFD_FOLDER);
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByTypeDir, "", ImVec4(0.5f, 1.0f, 0.9f, 0.9f), ICON_IGFD_FOLDER);
 // can be for a specific directory
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByTypeDir, ".git", ImVec4(0.5f, 1.0f, 0.9f, 0.9f), ICON_IGFD_FOLDER);
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByTypeDir, ".git", ImVec4(0.5f, 1.0f, 0.9f, 0.9f), ICON_IGFD_FOLDER);
 
 // define style for all files
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByTypeFile, "", ImVec4(0.5f, 1.0f, 0.9f, 0.9f), ICON_IGFD_FILE);
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByTypeFile, "", ImVec4(0.5f, 1.0f, 0.9f, 0.9f), ICON_IGFD_FILE);
 // can be for a specific file
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByTypeFile, ".git", ImVec4(0.5f, 1.0f, 0.9f, 0.9f), ICON_IGFD_FILE);
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByTypeFile, ".git", ImVec4(0.5f, 1.0f, 0.9f, 0.9f), ICON_IGFD_FILE);
 
 // define style for all links
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByTypeLink, "", ImVec4(0.5f, 1.0f, 0.9f, 0.9f));
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByTypeLink, "", ImVec4(0.5f, 1.0f, 0.9f, 0.9f));
 // can be for a specific link
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByTypeLink, "Readme.md", ImVec4(0.5f, 1.0f, 0.9f, 0.9f));
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByTypeLink, "Readme.md", ImVec4(0.5f, 1.0f, 0.9f, 0.9f));
 
 // define style for any files/dirs/links by fullname
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByFullName, "doc", ImVec4(0.9f, 0.2f, 0.0f, 0.9f), ICON_IGFD_FILE_PIC);
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByFullName, "doc", ImVec4(0.9f, 0.2f, 0.0f, 0.9f), ICON_IGFD_FILE_PIC);
 
 // define style by file who are containing this string
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByContainedInFullName, ".git", ImVec4(0.9f, 0.2f, 0.0f, 0.9f), ICON_IGFD_BOOKMARK);
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByContainedInFullName, ".git", ImVec4(0.9f, 0.2f, 0.0f, 0.9f), ICON_IGFD_BOOKMARK);
 
 all of theses can be miwed with IGFD_FileStyleByTypeDir / IGFD_FileStyleByTypeFile / IGFD_FileStyleByTypeLink
 like theses by ex :
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByTypeDir | IGFD_FileStyleByContainedInFullName, ".git", ImVec4(0.9f, 0.2f, 0.0f, 0.9f), ICON_IGFD_BOOKMARK);
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByTypeFile | IGFD_FileStyleByFullName, "cmake", ImVec4(0.5f, 0.8f, 0.5f, 0.9f), ICON_IGFD_SAVE);
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByTypeDir | IGFD_FileStyleByContainedInFullName, ".git", ImVec4(0.9f, 0.2f, 0.0f, 0.9f), ICON_IGFD_BOOKMARK);
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByTypeFile | IGFD_FileStyleByFullName, "cmake", ImVec4(0.5f, 0.8f, 0.5f, 0.9f), ICON_IGFD_SAVE);
 
 // for all these,s you can use a regex
 // ex for color files like Custom*.h
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByFullName, "((Custom.+[.]h))", ImVec4(0.0f, 1.0f, 1.0f, 0.9f), ICON_IGFD_FILE_PIC, font1);
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByFullName, "((Custom.+[.]h))", ImVec4(0.0f, 1.0f, 1.0f, 0.9f), ICON_IGFD_FILE_PIC, font1);
 
 // lambda function
 // set file style with a lambda function
 // return true is a file style was defined
-ImGuiFileDialog::Instance()->SetFileStyle([](const IGFD::FileInfos& vFile, IGFD::FileStyle &vOutStyle) -> bool {
+ImGuiFileDialog::Instance()->setFileStyle([](const IGFD::FileInfos& vFile, IGFD::FileStyle &vOutStyle) -> bool {
 	if (!vFile.fileNameExt.empty() && vFile.fileNameExt[0] == '.') { 
 		vOutStyle = IGFD::FileStyle(ImVec4(0.0f, 0.9f, 0.9f, 1.0f), ICON_IGFD_REMOVE); 
 		return true;
@@ -338,17 +338,17 @@ ImGuiFileDialog::Instance()->SetFileStyle([](const IGFD::FileInfos& vFile, IGFD:
 this sample code of [master/main.cpp](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/main.cpp) produce the picture above :
 
 ```cpp
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByExtention, ".cpp", ImVec4(1.0f, 1.0f, 0.0f, 0.9f));
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByExtention, ".h", ImVec4(0.0f, 1.0f, 0.0f, 0.9f));
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByExtention, ".hpp", ImVec4(0.0f, 0.0f, 1.0f, 0.9f));
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByExtention, ".md", ImVec4(1.0f, 0.0f, 1.0f, 0.9f));
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByExtention, ".png", ImVec4(0.0f, 1.0f, 1.0f, 0.9f), ICON_IGFD_FILE_PIC); // add an icon for the filter type
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByExtention, ".gif", ImVec4(0.0f, 1.0f, 0.5f, 0.9f), "[GIF]"); // add an text for a filter type
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByTypeDir, nullptr, ImVec4(0.5f, 1.0f, 0.9f, 0.9f), ICON_IGFD_FOLDER); // for all dirs
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByTypeFile, "CMakeLists.txt", ImVec4(0.1f, 0.5f, 0.5f, 0.9f), ICON_IGFD_ADD);
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByFullName, "doc", ImVec4(0.9f, 0.2f, 0.0f, 0.9f), ICON_IGFD_FILE_PIC);
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByTypeDir | IGFD_FileStyleByContainedInFullName, ".git", ImVec4(0.9f, 0.2f, 0.0f, 0.9f), ICON_IGFD_BOOKMARK);
-ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByTypeFile | IGFD_FileStyleByContainedInFullName, ".git", ImVec4(0.5f, 0.8f, 0.5f, 0.9f), ICON_IGFD_SAVE);
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByExtention, ".cpp", ImVec4(1.0f, 1.0f, 0.0f, 0.9f));
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByExtention, ".h", ImVec4(0.0f, 1.0f, 0.0f, 0.9f));
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByExtention, ".hpp", ImVec4(0.0f, 0.0f, 1.0f, 0.9f));
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByExtention, ".md", ImVec4(1.0f, 0.0f, 1.0f, 0.9f));
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByExtention, ".png", ImVec4(0.0f, 1.0f, 1.0f, 0.9f), ICON_IGFD_FILE_PIC); // add an icon for the filter type
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByExtention, ".gif", ImVec4(0.0f, 1.0f, 0.5f, 0.9f), "[GIF]"); // add an text for a filter type
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByTypeDir, nullptr, ImVec4(0.5f, 1.0f, 0.9f, 0.9f), ICON_IGFD_FOLDER); // for all dirs
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByTypeFile, "CMakeLists.txt", ImVec4(0.1f, 0.5f, 0.5f, 0.9f), ICON_IGFD_ADD);
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByFullName, "doc", ImVec4(0.9f, 0.2f, 0.0f, 0.9f), ICON_IGFD_FILE_PIC);
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByTypeDir | IGFD_FileStyleByContainedInFullName, ".git", ImVec4(0.9f, 0.2f, 0.0f, 0.9f), ICON_IGFD_BOOKMARK);
+ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByTypeFile | IGFD_FileStyleByContainedInFullName, ".git", ImVec4(0.5f, 0.8f, 0.5f, 0.9f), ICON_IGFD_SAVE);
 ```
 
 ![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/color_filter.png)
@@ -374,7 +374,7 @@ this code :
 const char *filters = "Source files (*.cpp *.h *.hpp){.cpp,.h,.hpp},Image files (*.png *.gif *.jpg *.jpeg){.png,.gif,.jpg,.jpeg},.md";
 IGFD::FileDialogConfig config;
 config.path = ".";
-ImGuiFileDialog::Instance()->OpenDialog("ChooseFileDlgKey", ICON_IMFDLG_FOLDER_OPEN " Choose a File", filters, config);
+ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", ICON_IMFDLG_FOLDER_OPEN " Choose a File", filters, config);
 ```
 
 will produce :
@@ -395,22 +395,22 @@ See the define at the end of these funcs after path.
 ```cpp
 IGFD::FileDialogConfig config; config.path = ".";
 
-ImGuiFileDialog::Instance()->OpenDialog("ChooseFileDlgKey", "Choose File", ".*,.cpp,.h,.hpp", config);
+ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", "Choose File", ".*,.cpp,.h,.hpp", config);
 
 config.countSelectionMax = 1;
-ImGuiFileDialog::Instance()->OpenDialog("ChooseFileDlgKey", "Choose 1 File", ".*,.cpp,.h,.hpp", config);
+ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", "Choose 1 File", ".*,.cpp,.h,.hpp", config);
 
 config.countSelectionMax = 5;
-ImGuiFileDialog::Instance()->OpenDialog("ChooseFileDlgKey", "Choose 5 File", ".*,.cpp,.h,.hpp", config);
+ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", "Choose 5 File", ".*,.cpp,.h,.hpp", config);
 
 config.countSelectionMax = 0;
-ImGuiFileDialog::Instance()->OpenDialog("ChooseFileDlgKey", "Choose many File", ".*,.cpp,.h,.hpp", config);
+ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", "Choose many File", ".*,.cpp,.h,.hpp", config);
 
 config.countSelectionMax = 1;
 config.sidePane = std::bind(&InfosPane, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3);
 config.sidePaneWidth = 350.0f;
 config.useDatas = UserDatas("SaveFile");
-ImGuiFileDialog::Instance()->OpenDialog("ChooseFileDlgKey", "Choose File", ".png,.jpg", config); // 1 file
+ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", "Choose File", ".png,.jpg", config); // 1 file
 ```
 
 ![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/multiSelection.gif)
@@ -424,7 +424,7 @@ You can set the minimum and/or maximum size of the dialog:
 ```cpp
 ImVec2 maxSize = ImVec2((float)display_w, (float)display_h);  // The full display area
 ImVec2 minSize = maxSize * 0.5f;  // Half the display area
-ImGuiFileDialog::Instance()->Display("ChooseFileDlgKey", ImGuiWindowFlags_NoCollapse, minSize, maxSize);
+ImGuiFileDialog::Instance()->display("ChooseFileDlgKey", ImGuiWindowFlags_NoCollapse, minSize, maxSize);
 ```
 
 ![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/dialog_constraints.gif)
@@ -450,7 +450,7 @@ You can also jump to a point in the file list by pressing the corresponding key 
 As you see the current item is flashed by default for 1 second. You can define the flashing lifetime with the function
 
 ```cpp
-ImGuiFileDialog::Instance()->SetFlashingAttenuationInSeconds(1.0f);
+ImGuiFileDialog::Instance()->setFlashingAttenuationInSeconds(1.0f);
 ```
 
 </blockquote></details>
@@ -485,16 +485,16 @@ You must add a group first, then add a place to it :
 // you must add a group first, specifu display order, and say : 
 // if the user can add or remove palce like (bookmarks)
 // if the group is opened by default
-ImGuiFileDialog::Instance()->AddPlacesGroup(group_name, display_order, can_be_user_edited, opened_by_default);
+ImGuiFileDialog::Instance()->addPlacesGroup(group_name, display_order, can_be_user_edited, opened_by_default);
 // then you must get the group
-auto places_ptr = ImGuiFileDialog::Instance()->GetPlacesGroupPtr(group_name);
+auto places_ptr = ImGuiFileDialog::Instance()->getPlacesGroupPtr(group_name);
 if (places_ptr != nullptr) {
 	// then add a place to the group
 	// you msut specify the place name, the palce path, say if the palce can be serialized, and sepcify the style
 	// for the moment the style support only the icon, can be extended if user needed in futur
-	places_ptr->AddPlace(place_name, place_path, can_be_saved, style);
+	places_ptr->addPlace(place_name, place_path, can_be_saved, style);
 	// you can also add a separator
-	places_ptr->AddPlaceSeparator(separator_thickness); 
+	places_ptr->addPlaceSeparator(separator_thickness); 
 }
 ```
 
@@ -506,8 +506,8 @@ for editable group :
 
 You can also serialize/deserialize groups and places (for example to load/save from/to a file):
 ```cpp
-Load => ImGuiFileDialog::Instance()->DeserializePlaces(placesString);
-Save => std::string placesString = ImGuiFileDialog::Instance()->SerializePlaces();
+Load => ImGuiFileDialog::Instance()->deserializePlaces(placesString);
+Save => std::string placesString = ImGuiFileDialog::Instance()->serializePlaces();
 ```
 
 (please see DemoApp branch for details)
@@ -541,7 +541,7 @@ Example code For Standard Dialog :
 IGFD::FileDialogConfig config; 
 config.path = ".";
 config.flags = ImGuiFileDialogFlags_ConfirmOverwrite;
-ImGuiFileDialog::Instance()->OpenDialog("ChooseFileDlgKey",
+ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey",
     ICON_IGFD_SAVE " Choose a File", filters, config);
 ```
 
@@ -551,10 +551,10 @@ Example code For Modal Dialog :
 IGFD::FileDialogConfig config; 
 config.path = ".";
 config.flags = ImGuiFileDialogFlags_Modal | ImGuiFileDialogFlags_ConfirmOverwrite;
-ImGuiFileDialog::Instance()->OpenDialog("ChooseFileDlgKey", ICON_IGFD_SAVE " Choose a File", filters, config);
+ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", ICON_IGFD_SAVE " Choose a File", filters, config);
 ```
 
-This dialog will only verify the file in the file field, not with `GetSelection()`.
+This dialog will only verify the file in the file field, not with `getSelection()`.
 
 The confirmation dialog will be a non-movable modal (input blocking) dialog displayed in the middle of the current
 ImGuiFileDialog window.
@@ -584,17 +584,17 @@ data return functions depending on what the dialog is doing.
 When selecting an existing file (for example, a Load or Open dialog), use
 
 ```cpp
-std::map<std::string, std::string> GetSelection(); // Returns selection via a map<FileName, FilePathName>
-UserDatas GetUserDatas();                          // Get user data provided by the Open dialog
+std::map<std::string, std::string> getSelection(); // Returns selection via a map<FileName, FilePathName>
+UserDatas getUserDatas();                          // Get user data provided by the Open dialog
 ```
 
 To selecting a new file (for example, a Save As... dialog), use:
 
 ```cpp
-std::string GetFilePathName();                     // Returns the content of the selection field with current file extension and current path
-std::string GetCurrentFileName();                  // Returns the content of the selection field with current file extension but no path
-std::string GetCurrentPath();                      // Returns current path only
-std::string GetCurrentFilter();                    // The file extension
+std::string getFilePathName();                     // Returns the content of the selection field with current file extension and current path
+std::string getCurrentFileName();                  // Returns the content of the selection field with current file extension but no path
+std::string getCurrentPath();                      // Returns current path only
+std::string getCurrentFilter();                    // The file extension
 ```
 
 </blockquote></details>
@@ -640,7 +640,7 @@ ex, for opengl :
 
 ```cpp
 // Create thumbnails texture
-ImGuiFileDialog::Instance()->SetCreateThumbnailCallback([](IGFD_Thumbnail_Info *vThumbnail_Info) -> void
+ImGuiFileDialog::Instance()->setCreateThumbnailCallback([](IGFD_Thumbnail_Info *vThumbnail_Info) -> void
 {
 	if (vThumbnail_Info && 
 		vThumbnail_Info->isReadyToUpload && 
@@ -672,7 +672,7 @@ ImGuiFileDialog::Instance()->SetCreateThumbnailCallback([](IGFD_Thumbnail_Info *
 
 ```cpp
 // Destroy thumbnails texture
-ImGuiFileDialog::Instance()->SetDestroyThumbnailCallback([](IGFD_Thumbnail_Info* vThumbnail_Info)
+ImGuiFileDialog::Instance()->setDestroyThumbnailCallback([](IGFD_Thumbnail_Info* vThumbnail_Info)
 {
 	if (vThumbnail_Info)
 	{
@@ -685,7 +685,7 @@ ImGuiFileDialog::Instance()->SetDestroyThumbnailCallback([](IGFD_Thumbnail_Info*
 
 ```cpp
 // GPU Rendering Zone // To call for Create/ Destroy Textures
-ImGuiFileDialog::Instance()->ManageGPUThumbnails();
+ImGuiFileDialog::Instance()->manageGPUThumbnails();
 ```
 
 </blockquote></details>
@@ -710,10 +710,10 @@ config.flags = ImGuiFileDialogFlags_NoDialog |
 	ImGuiFileDialogFlags_DisableBookmarkMode | 
 	ImGuiFileDialogFlags_DisableCreateDirectoryButton | 
 	ImGuiFileDialogFlags_ReadOnlyFileNameField);
-fileDialog.OpenDialog("embedded", "Select File", ".*", config);
+fileDialog.openDialog("embedded", "Select File", ".*", config);
 // then display, here 
 // to note, when embedded the ImVec2(0,350) (MinSize) is the frame size, (MaxSize) do nothing
-fileDialog.Display("embedded", ImGuiWindowFlags_NoCollapse, ImVec2(0,350)))
+fileDialog.display("embedded", ImGuiWindowFlags_NoCollapse, ImVec2(0,350)))
 ```
 the result :
 
@@ -830,26 +830,26 @@ use cases :
 
 * Simple filter :
 ```cpp
-OpenDialog("toto", "Choose File", "((Custom.+[.]h))");
+openDialog("toto", "Choose File", "((Custom.+[.]h))");
 ```
 
 * Collections filter :
 for this one the filter is between "{" and "}", so you can use the "(" and ")" outside
 
 ```cpp
-OpenDialog("toto", "Choose File", "Source files (*.cpp *.h *.hpp){((Custom.+[.]h)),.h,.hpp}");
+openDialog("toto", "Choose File", "Source files (*.cpp *.h *.hpp){((Custom.+[.]h)),.h,.hpp}");
 ```
 
 * file coloring :
 this one will colorized all files who start by the word "Common" and finish by ".h"
 ```cpp
-SetFileStyle(IGFD_FileStyleByFullName, "((Custom.+[.]h))", ImVec4(1.0f, 1.0f, 0.0f, 0.9f));
+setFileStyle(IGFD_FileStyleByFullName, "((Custom.+[.]h))", ImVec4(1.0f, 1.0f, 0.0f, 0.9f));
 ```
 
 * with this feature you can by ex filter and colorize render frame pictures who have ext like .000, .001, .002, etc..
 ```cpp
-OpenDialog("toto", "Choose File", "(([.][0-9]{3}))");
-SetFileStyle(IGFD_FileStyleByFullName, "(([.][0-9]{3}))", ImVec4(1.0f, 1.0f, 0.0f, 0.9f));
+openDialog("toto", "Choose File", "(([.][0-9]{3}))");
+setFileStyle(IGFD_FileStyleByFullName, "(([.][0-9]{3}))", ImVec4(1.0f, 1.0f, 0.0f, 0.9f));
 ```
 
 </blockquote></details>
@@ -870,7 +870,7 @@ you can add have various behavior when you get the file results at dialog end
 you can specify a result mode to thoses function :
 
 ```cpp
-GetFilePathName(IGFD_ResultMode = IGFD_ResultMode_AddIfNoFileExt)
+getFilePathName(IGFD_ResultMode = IGFD_ResultMode_AddIfNoFileExt)
 GetFileName(IGFD_ResultMode = IGFD_ResultMode_AddIfNoFileExt)
 GetFileSelection(IGFD_ResultMode = IGFD_ResultMode_KeepInputFile)
 ```
@@ -991,7 +991,7 @@ syntax :
 config.userFileAttributes = [](IGFD::FileInfos* vFileInfosPtr, IGFD::UserDatas vUserDatas) -> bool {
     if (vFileInfosPtr != nullptr) {
         // this demo not take into account .gltf who have data insise. besauce keepd easy just for demo
-        if (vFileInfosPtr->SearchForExt(".gltf", true)) {
+        if (vFileInfosPtr->searchForExt(".gltf", true)) {
             auto bin_file_path_name = vFileInfosPtr->filePath + IGFD::Utils::GetPathSeparator() + vFileInfosPtr->fileNameLevels[0] + ".bin";
             struct stat statInfos   = {};
             char timebuf[100];
