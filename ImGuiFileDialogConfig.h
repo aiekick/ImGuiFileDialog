@@ -41,7 +41,10 @@
 // so uncomment these line for prevent the creation of implementation of these libs again
 // #define DONT_DEFINE_AGAIN__STB_IMAGE_IMPLEMENTATION
 // #define DONT_DEFINE_AGAIN__STB_IMAGE_RESIZE_IMPLEMENTATION
-// #define DisplayMode_ThumbailsList_ImageHeight 32.0f
+// the longest side in px of a decoded thumbnail (the views scale it down)
+// #define thumbnailsDecodeSize 256
+// below this icon size in px, the views show the entry icon instead of the image content
+// #define thumbnailsMinDisplaySize 32
 // #define tableHeaderFileThumbnailsString "Thumbnails"
 // the display modes combo labels
 // #define displayModeExtraLargeIconsString "Extra large icons"

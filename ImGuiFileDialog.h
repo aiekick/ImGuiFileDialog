@@ -190,6 +190,12 @@ enum IGFD_DisplayMode_ {
 ///////////////////////////////////////////////////////////
 
 #ifdef USE_THUMBNAILS
+#ifndef thumbnailsDecodeSize
+#define thumbnailsDecodeSize 256  // the longest side of a decoded thumbnail in px, the views scale it down
+#endif  // thumbnailsDecodeSize
+#ifndef thumbnailsMinDisplaySize
+#define thumbnailsMinDisplaySize 32  // below this icon size in px, the views show the entry icon instead of the image content
+#endif  // thumbnailsMinDisplaySize
 struct IGFD_Thumbnail_Info {
     int isReadyToDisplay            = 0;  // ready to be rendered, so texture created
     int isReadyToUpload             = 0;  // ready to upload to gpu
@@ -200,6 +206,8 @@ struct IGFD_Thumbnail_Info {
     unsigned char* textureFileDatas = 0;  // file texture datas, will be rested to null after gpu upload
     void* textureID                 = 0;  // 2d texture id (void* is like ImtextureID type) (GL, DX, VK, Etc..)
     void* userDatas                 = 0;  // user datas
+    unsigned int lastSeenFrame      = 0;  // internal : the last frame the entry was visible (texture eviction)
+    unsigned int requestToken       = 0;  // internal : the token of the pending decode, a result with another token is stale
 };
 #endif  // USE_THUMBNAILS
 
@@ -226,6 +234,7 @@ struct IGFD_Thumbnail_Info {
 #include <mutex>
 #include <condition_variable>
 #include <thread>
+#include <atomic>
 #include <cfloat>
 #include <memory>
 #include <string>
@@ -548,6 +557,13 @@ public:
     virtual std::vector<IGFD::PathDisplayedName> getDevicesList() = 0;
     // return via argument the date and the size of a file (for solve issue regarding apis and widechars)
     virtual void getFileDateAndSize(const std::string& aFilePathName, const IGFD::FileType& aFileType, std::string& aoDate, size_t& aoSize) = 0;
+    // read the whole file content in aoBytes (cleared first) ; false when unreadable or not supported (the default).
+    // the thumbnails read the images through it, from their own thread : an implementation must be thread safe
+    virtual bool readFileBytes(const std::string& aPathFileName, std::vector<uint8_t>& aoBytes) {
+        (void)aPathFileName;
+        aoBytes.clear();
+        return false;
+    }
 };
 
 class IGFD_API FileManager {
@@ -760,6 +776,8 @@ public:
 };
 
 class IGFD_API ThumbnailFeature {
+    friend class TestThumbnails;
+
 protected:
     ThumbnailFeature();
     ~ThumbnailFeature();
@@ -774,37 +792,68 @@ public:
     typedef std::function<void(IGFD_Thumbnail_Info*)> DestroyThumbnailFun;  // texture 2d destroy function binding
 
 private:
-    uint32_t m_countFiles                                    = 0U;
-    bool m_isWorking                                         = false;
-    std::shared_ptr<std::thread> mp_thumbnailGenerationThread = nullptr;
-    std::list<std::shared_ptr<FileInfos> > m_thumbnailFileDatasToGet;  // base container
-    std::mutex m_thumbnailFileDatasToGetMutex;
-    std::condition_variable m_thumbnailFileDatasToGetCv;
-    std::list<std::shared_ptr<FileInfos> > m_thumbnailToCreate;  // base container
-    std::mutex m_thumbnailToCreateMutex;
-    std::list<IGFD_Thumbnail_Info> m_thumbnailToDestroy;  // base container
-    std::mutex m_thumbnailToDestroyMutex;
+    // a decode asked by the ui thread : the decode thread reads the path, never the FileInfos
+    struct ThumbnailRequest {
+        std::shared_ptr<FileInfos> target;
+        std::string filePathName;
+        uint32_t token = 0U;
+    };
+    // a decoded image handed back to the ui thread, which alone writes the FileInfos
+    struct ThumbnailResult {
+        std::shared_ptr<FileInfos> target;
+        uint32_t token = 0U;
+        std::vector<uint8_t> pixels;  // rgba8, empty when the decode failed
+        int32_t width  = 0;
+        int32_t height = 0;
+    };
 
+private:
+    std::atomic<bool> m_stopRequested{false};
+    bool m_threaded                                           = true;
+    IFileSystem* m_fileSystemPtr                              = nullptr;  // observing : the file system of the dialog, it outlives the thread
+    uint32_t m_frameIndex                                     = 0U;
+    uint32_t m_nextToken                                      = 0U;
+    uint32_t m_countRequested                                 = 0U;
+    uint32_t m_countDone                                      = 0U;
+    bool m_missingCreateCallbackTold                          = false;
+    bool m_missingDestroyCallbackTold                         = false;
+    std::shared_ptr<std::thread> mp_thumbnailGenerationThread = nullptr;
+    std::list<ThumbnailRequest> m_requests;  // ui -> decode thread
+    std::mutex m_requestsMutex;
+    std::condition_variable m_requestsCv;
+    std::list<ThumbnailResult> m_results;  // decode thread -> ui
+    std::mutex m_resultsMutex;
+    std::list<std::shared_ptr<FileInfos> > m_liveThumbnails;  // the entries asked or holding a texture (ui thread only)
+    std::list<std::shared_ptr<FileInfos> > m_thumbnailToCreate;
+    std::mutex m_thumbnailToCreateMutex;
+    std::list<IGFD_Thumbnail_Info> m_thumbnailToDestroy;
+    std::mutex m_thumbnailToDestroyMutex;
     CreateThumbnailFun m_createThumbnailFun   = nullptr;
     DestroyThumbnailFun m_destroyThumbnailFun = nullptr;
 
 private:
     void m_variadicProgressBar(float aFraction, const ImVec2& aSizeArg, const char* aFmt, ...);
+    static bool m_decodeThumbnail(IFileSystem* apFileSystem, const std::string& aPathFileName, ThumbnailResult& aoResult);  // read + decode + resize
+    void m_applyThumbnailResult(ThumbnailResult& aoResult);  // ui thread : the image goes to its entry and to the gpu upload
+    void m_applyThumbnailResults();                          // ui thread : every result handed back by the decode thread
+    void m_releaseThumbnail(const std::shared_ptr<FileInfos>& apFileInfos);  // ui thread : texture destroyed, pending work dropped
+    void m_evictUnseenThumbnails(bool aEvictAll);            // ui thread : the entries not visible lately lose their texture
 
 protected:
     // will be call in cpu zone (imgui computations, will call a texture file retrieval thread)
-    void m_startThumbnailFileDatasExtraction();                               // start the thread who will get byte buffer from image files
-    bool m_stopThumbnailFileDatasExtraction();                                // stop the thread who will get byte buffer from image files
-    void m_threadThumbnailFileDatasExtractionFunc();                          // the thread who will get byte buffer from image files
-    void m_drawThumbnailGenerationProgress();                                 // a little progressbar who will display the texture gen status
-    void m_addThumbnailToLoad(const std::shared_ptr<FileInfos>& apFileInfos);  // add texture to load in the thread
+    void m_startThumbnailFileDatasExtraction();                                // start the thread who will decode the image files
+    bool m_stopThumbnailFileDatasExtraction();                                 // stop and join the decode thread
+    void m_threadThumbnailFileDatasExtractionFunc(IFileSystem* apFileSystem);  // the decode thread loop
+    void m_drawThumbnailGenerationProgress();                                  // a little progressbar who will display the texture gen status
+    void m_touchThumbnail(const std::shared_ptr<FileInfos>& apFileInfos);      // the entry is visible : asks its image once, keeps its texture alive
+    static bool m_isThumbnailFile(const FileInfos& aFileInfos);                // an image file the decoder can read
     void m_addThumbnailToCreate(const std::shared_ptr<FileInfos>& apFileInfos);
     void m_addThumbnailToDestroy(const IGFD_Thumbnail_Info& aIGFDThumbnailInfo);
-    void m_clearThumbnails(FileDialogInternal& aoFileDialogInternal);
 
 public:
     void setCreateThumbnailCallback(const CreateThumbnailFun& aCreateThumbnailFun);
     void setDestroyThumbnailCallback(const DestroyThumbnailFun& aCreateThumbnailFun);
+    void setThumbnailsThreaded(bool aThreaded);  // false decodes at the request on the ui thread (deterministic, for the tests)
 
     // must be call in gpu zone (rendering, possibly one rendering thread)
     void manageGPUThumbnails();  // in gpu rendering zone, whill create or destroy texture
@@ -1048,6 +1097,7 @@ protected:
 
 #ifdef USE_THUMBNAILS
     virtual void m_drawThumbnailsListView(ImVec2 aSize);  // draw file list view with small thumbnails on the same line
+    void m_touchThumbnailsAround(int32_t aFirstVisibleIdx, int32_t aLastVisibleIdx, int32_t aMargin);  // the entries just out of the view stay warm
 #endif
     virtual void m_drawCellsView(ImVec2 aSize);   // draw the cell modes : icons grids, list, tiles, content
     virtual void m_drawDisplayModeToolBar();      // draw the display mode combo and its zoom slider

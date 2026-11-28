@@ -742,6 +742,16 @@ ImGuiFileDialog::Instance()->setDestroyThumbnailCallback([](IGFD_Thumbnail_Info*
 ImGuiFileDialog::Instance()->manageGPUThumbnails();
 ```
 
+How the images are loaded :
+- only the visible entries (and a few rows around the view) are decoded, in the order they are shown
+- an image is decoded once, its longest side reduced to `thumbnailsDecodeSize` px (256 by default, its ratio kept, a smaller image keeps its size); the views scale this texture to their icon size
+- an entry that stays out of the view for a few frames gets its texture destroyed, and decoded again when it comes back; closing the dialog destroys every texture
+- the file bytes are read through `IFileSystem::readFileBytes`, so a custom file system (android, emscripten, archives...) gives its images too
+- the decode runs in a worker thread; `setThumbnailsThreaded(false)` decodes in the frame instead (for a platform without threads)
+- the icon views (`IGFD_DisplayMode_*Icons`, `Tiles`, `Content`) show the image in place of the icon when the icon is at least `thumbnailsMinDisplaySize` px (32 by default)
+
+`thumbnailsDecodeSize` and `thumbnailsMinDisplaySize` can be redefined in your config file (see ImGuiFileDialogConfig.h).
+
 </blockquote></details>
 
 <details open><summary><h2>Embedded in other frames :</h2></summary><blockquote>
@@ -1019,6 +1029,8 @@ by ex for android, emscripten, or boost
    ex : #define CUSTOM_FILESYSTEM_INCLUDE "src/FileSystemBoost.hpp"
 
 you can check the DemoApp who is using an override for the Boost::filesystem
+
+the thumbnails read the image files with `readFileBytes(aPathFileName, aoBytes)`, override it to give the file bytes (the default returns false, so no image is shown)
 
 </blockquote></details>
 

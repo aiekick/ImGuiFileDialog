@@ -39,6 +39,8 @@ SOFTWARE.
 #include <sys/stat.h>
 #include <cstdio>
 #include <cerrno>
+#include <fstream>
+#include <iterator>
 
 // this option need c++17
 #ifdef USE_STD_FILESYSTEM
@@ -339,9 +341,6 @@ SOFTWARE.
 #ifndef tableHeaderFileThumbnailsString
 #define tableHeaderFileThumbnailsString "Thumbnails"
 #endif  // tableHeaderFileThumbnailsString
-#ifndef DisplayMode_ThumbailsList_ImageHeight
-#define DisplayMode_ThumbailsList_ImageHeight 32.0f
-#endif  // DisplayMode_ThumbailsList_ImageHeight
 #endif  // USE_THUMBNAILS
 
 ///////////////////////////////
@@ -652,6 +651,22 @@ public:
             IGFD_COUT << "IGFD : " << ex.what() << std::endl;
         }
     }
+
+    bool readFileBytes(const std::string& aPathFileName, std::vector<uint8_t>& aoBytes) override {
+        aoBytes.clear();
+        try {
+            std::ifstream stream(stringToPath(aPathFileName), std::ios::binary);
+            if (!stream.is_open()) {
+                return false;
+            }
+            aoBytes.assign(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
+            return true;
+        } catch (const std::exception& ex) {
+            aoBytes.clear();
+            IGFD_COUT << "IGFD : " << ex.what() << std::endl;
+        }
+        return false;
+    }
 };
 #define FILE_SYSTEM_OVERRIDE FileSystemStd
 #else
@@ -881,6 +896,29 @@ public:
                 aoSize = (size_t)statInfos.st_size;
             }
         }
+    }
+
+    bool readFileBytes(const std::string& aPathFileName, std::vector<uint8_t>& aoBytes) override {
+        aoBytes.clear();
+#ifdef _IGFD_WIN_
+        FILE* filePtr = _wfopen(IGFD::Utils::UTF8Decode(aPathFileName).c_str(), L"rb");  // the utf8 path, as a wide one
+#else
+        FILE* filePtr = fopen(aPathFileName.c_str(), "rb");
+#endif
+        if (filePtr == nullptr) {
+            return false;
+        }
+        uint8_t buffer[4096];
+        size_t count = 0U;
+        while ((count = fread(buffer, 1U, sizeof(buffer), filePtr)) > 0U) {
+            aoBytes.insert(aoBytes.end(), buffer, buffer + count);
+        }
+        const bool readOk = (ferror(filePtr) == 0);
+        fclose(filePtr);
+        if (!readOk) {
+            aoBytes.clear();
+        }
+        return readOk;
     }
 };
 #define FILE_SYSTEM_OVERRIDE FileSystemDirent
@@ -3031,114 +3069,199 @@ IGFD::ThumbnailFeature::ThumbnailFeature() = default;
 
 IGFD::ThumbnailFeature::~ThumbnailFeature() = default;
 
-void IGFD::ThumbnailFeature::m_newThumbnailFrame(FileDialogInternal& /*aoFileDialogInternal*/) {
+void IGFD::ThumbnailFeature::m_newThumbnailFrame(FileDialogInternal& aoFileDialogInternal) {
 #ifdef USE_THUMBNAILS
-    m_startThumbnailFileDatasExtraction();
+    ++m_frameIndex;
+    m_fileSystemPtr = aoFileDialogInternal.fileManager.getFileSystemInstance();
+    if (m_threaded) {
+        m_startThumbnailFileDatasExtraction();
+    }
+    m_applyThumbnailResults();
+#else
+    (void)aoFileDialogInternal;
 #endif
 }
 
 void IGFD::ThumbnailFeature::m_endThumbnailFrame(FileDialogInternal& aoFileDialogInternal) {
-#ifdef USE_THUMBNAILS
-    m_clearThumbnails(aoFileDialogInternal);
-#else
     (void)aoFileDialogInternal;
+#ifdef USE_THUMBNAILS
+    m_evictUnseenThumbnails(false);
 #endif
 }
 
 void IGFD::ThumbnailFeature::m_quitThumbnailFrame(FileDialogInternal& aoFileDialogInternal) {
+    (void)aoFileDialogInternal;
 #ifdef USE_THUMBNAILS
     m_stopThumbnailFileDatasExtraction();
-    m_clearThumbnails(aoFileDialogInternal);
-#else
-    (void)aoFileDialogInternal;
+    m_evictUnseenThumbnails(true);
+    {
+        std::lock_guard<std::mutex> resultsLock(m_resultsMutex);
+        m_results.clear();
+    }
+    m_countRequested = 0U;
+    m_countDone      = 0U;
 #endif
 }
 
 #ifdef USE_THUMBNAILS
 void IGFD::ThumbnailFeature::m_startThumbnailFileDatasExtraction() {
-    const bool res = mp_thumbnailGenerationThread.use_count() && mp_thumbnailGenerationThread->joinable();
-    if (!res) {
-        m_isWorking                 = true;
-        m_countFiles                = 0U;
-        mp_thumbnailGenerationThread = std::shared_ptr<std::thread>(new std::thread(&IGFD::ThumbnailFeature::m_threadThumbnailFileDatasExtractionFunc, this), [this](std::thread* apObjPtr) {
-            m_isWorking = false;
+    const bool isRunning = mp_thumbnailGenerationThread.use_count() && mp_thumbnailGenerationThread->joinable();
+    if (!isRunning && (m_fileSystemPtr != nullptr)) {
+        m_stopRequested = false;
+        // the file system is given once : the thread never reads a member the ui thread writes
+        mp_thumbnailGenerationThread = std::shared_ptr<std::thread>(new std::thread(&IGFD::ThumbnailFeature::m_threadThumbnailFileDatasExtractionFunc, this, m_fileSystemPtr), [this](std::thread* apObjPtr) {
+            {
+                std::lock_guard<std::mutex> requestsLock(m_requestsMutex);
+                m_stopRequested = true;
+            }
+            m_requestsCv.notify_all();
             if (apObjPtr != nullptr) {
-                m_thumbnailFileDatasToGetCv.notify_all();
                 apObjPtr->join();
+                delete apObjPtr;
             }
         });
     }
 }
 
 bool IGFD::ThumbnailFeature::m_stopThumbnailFileDatasExtraction() {
-    const bool res = mp_thumbnailGenerationThread.use_count() && mp_thumbnailGenerationThread->joinable();
-    if (res) {
-        mp_thumbnailGenerationThread.reset();
+    const bool isRunning = mp_thumbnailGenerationThread.use_count() && mp_thumbnailGenerationThread->joinable();
+    if (isRunning) {
+        mp_thumbnailGenerationThread.reset();  // the deleter asks the stop and joins
     }
-    return res;
+    return isRunning;
 }
 
-void IGFD::ThumbnailFeature::m_threadThumbnailFileDatasExtractionFunc() {
-    m_countFiles = 0U;
-    m_isWorking  = true;
-    // infinite loop while is thread working
-    while (m_isWorking) {
-        std::unique_lock<std::mutex> thumbnailFileDatasToGetLock(m_thumbnailFileDatasToGetMutex);
-        m_thumbnailFileDatasToGetCv.wait(thumbnailFileDatasToGetLock);
-        if (!m_thumbnailFileDatasToGet.empty()) {
-            std::shared_ptr<FileInfos> file = nullptr;
-            // get the first file in the list
-            file = (*m_thumbnailFileDatasToGet.begin());
-            m_thumbnailFileDatasToGet.pop_front();
-            thumbnailFileDatasToGetLock.unlock();
-            // retrieve datas of the texture file if its an image file
-            if (file.use_count()) {
-                if (file->fileType.isFile()) {  //-V522
-                    //|| file->fileExtLevels == ".hdr" => format float so in few times
-                    if (file->searchForExts(".png,.bmp,.tga,.jpg,.jpeg,.gif,.psd,.pic,.ppm,.pgm", true)) {
-                        auto fpn       = file->filePath + IGFD::Utils::GetPathSeparator() + file->fileNameExt;
-                        int width          = 0;
-                        int height          = 0;
-                        int chans      = 0;
-                        uint8_t* datas = stbi_load(fpn.c_str(), &width, &height, &chans, STBI_rgb_alpha);
-                        if (datas != nullptr) {
-                            if (width != 0 && height != 0) {
-                                // resize with respect to glyph ratio
-                                const float ratioX = (float)width / (float)height;
-                                const float newX   = DisplayMode_ThumbailsList_ImageHeight * ratioX;
-                                float newY         = width / ratioX;
-                                if (newX < width) {
-                                    newY = DisplayMode_ThumbailsList_ImageHeight;
-                                }
-                                const auto newWidth         = (int)newX;
-                                const auto newHeight        = (int)newY;
-                                const auto newBufSize       = (size_t)(newWidth * newHeight * 4U);  //-V112 //-V1028
-                                auto resizedData            = new uint8_t[newBufSize];
-                                const auto* resizeSucceeded = stbir_resize_uint8_linear(datas, width, height, 0, resizedData, newWidth, newHeight, 0, stbir_pixel_layout::STBIR_RGBA);  //-V112
-                                if (resizeSucceeded != nullptr) {
-                                    auto th              = &file->thumbnailInfo;
-                                    th->textureFileDatas = resizedData;
-                                    th->textureWidth     = newWidth;
-                                    th->textureHeight    = newHeight;
-                                    th->textureChannels  = 4;  //-V112
-                                    // we set that at least, because will launch the gpu creation of the texture in the
-                                    // main thread
-                                    th->isReadyToUpload = true;
-                                    // need gpu loading
-                                    m_addThumbnailToCreate(file);
-                                } else {
-                                    delete[] resizedData;
-                                }
-                            } else {
-                                printf("image loading fail : w:%i h:%i c:%i\n", width, height, 4);  //-V112
-                            }
-                            stbi_image_free(datas);
-                        }
-                    }
-                }
+void IGFD::ThumbnailFeature::m_threadThumbnailFileDatasExtractionFunc(IFileSystem* apFileSystem) {
+    while (true) {
+        ThumbnailRequest request;
+        {
+            std::unique_lock<std::mutex> requestsLock(m_requestsMutex);
+            m_requestsCv.wait(requestsLock, [this]() { return m_stopRequested.load() || !m_requests.empty(); });
+            if (m_stopRequested) {
+                break;
             }
+            request = m_requests.front();
+            m_requests.pop_front();
+        }
+        ThumbnailResult result;
+        result.target = request.target;
+        result.token  = request.token;
+        m_decodeThumbnail(apFileSystem, request.filePathName, result);  // a failed decode hands back an empty image
+        std::lock_guard<std::mutex> resultsLock(m_resultsMutex);
+        m_results.push_back(result);
+    }
+}
+
+bool IGFD::ThumbnailFeature::m_decodeThumbnail(IFileSystem* apFileSystem, const std::string& aPathFileName, ThumbnailResult& aoResult) {
+    aoResult.pixels.clear();
+    aoResult.width  = 0;
+    aoResult.height = 0;
+    std::vector<uint8_t> bytes;
+    if ((apFileSystem == nullptr) || !apFileSystem->readFileBytes(aPathFileName, bytes) || bytes.empty()) {
+        return false;
+    }
+    int width            = 0;
+    int height           = 0;
+    int channels         = 0;
+    uint8_t* sourcePixels = stbi_load_from_memory(bytes.data(), static_cast<int>(bytes.size()), &width, &height, &channels, STBI_rgb_alpha);
+    if (sourcePixels == nullptr) {
+        return false;
+    }
+    bool decoded = false;
+    if ((width > 0) && (height > 0)) {
+        // the longest side fits the decode size, the ratio is kept ; a smaller image keeps its size
+        const int32_t longestSide = ImMax(width, height);
+        int32_t targetWidth       = width;
+        int32_t targetHeight      = height;
+        if (longestSide > thumbnailsDecodeSize) {
+            targetWidth  = ImMax(1, static_cast<int32_t>((static_cast<int64_t>(width) * thumbnailsDecodeSize) / longestSide));
+            targetHeight = ImMax(1, static_cast<int32_t>((static_cast<int64_t>(height) * thumbnailsDecodeSize) / longestSide));
+        }
+        aoResult.pixels.resize(static_cast<size_t>(targetWidth) * static_cast<size_t>(targetHeight) * 4U);
+        if ((targetWidth == width) && (targetHeight == height)) {
+            std::memcpy(aoResult.pixels.data(), sourcePixels, aoResult.pixels.size());
+            decoded = true;
         } else {
-            thumbnailFileDatasToGetLock.unlock();
+            decoded = (stbir_resize_uint8_linear(sourcePixels, width, height, 0, aoResult.pixels.data(), targetWidth, targetHeight, 0, stbir_pixel_layout::STBIR_RGBA) != nullptr);
+        }
+        if (decoded) {
+            aoResult.width  = targetWidth;
+            aoResult.height = targetHeight;
+        } else {
+            aoResult.pixels.clear();
+        }
+    }
+    stbi_image_free(sourcePixels);
+    return decoded;
+}
+
+void IGFD::ThumbnailFeature::m_applyThumbnailResult(ThumbnailResult& aoResult) {
+    ++m_countDone;
+    if (!aoResult.target.use_count()) {
+        return;
+    }
+    auto& thumbnail = aoResult.target->thumbnailInfo;
+    // a result for an entry released meanwhile, or asked again since, is stale
+    if (!thumbnail.isLoadingOrLoaded || (thumbnail.requestToken != aoResult.token) || aoResult.pixels.empty()) {
+        return;
+    }
+    thumbnail.textureFileDatas = new unsigned char[aoResult.pixels.size()];  // the create callback frees it (delete[]) after the upload
+    std::memcpy(thumbnail.textureFileDatas, aoResult.pixels.data(), aoResult.pixels.size());
+    thumbnail.textureWidth    = aoResult.width;
+    thumbnail.textureHeight   = aoResult.height;
+    thumbnail.textureChannels = 4;
+    thumbnail.isReadyToUpload = 1;
+    m_addThumbnailToCreate(aoResult.target);
+}
+
+void IGFD::ThumbnailFeature::m_applyThumbnailResults() {
+    std::list<ThumbnailResult> results;
+    {
+        std::lock_guard<std::mutex> resultsLock(m_resultsMutex);
+        results.swap(m_results);
+    }
+    for (auto& result : results) {
+        m_applyThumbnailResult(result);
+    }
+    if (m_countDone >= m_countRequested) {
+        m_countRequested = 0U;  // nothing pending : the progress starts again from zero
+        m_countDone      = 0U;
+    }
+}
+
+void IGFD::ThumbnailFeature::m_releaseThumbnail(const std::shared_ptr<FileInfos>& apFileInfos) {
+    auto& thumbnail = apFileInfos->thumbnailInfo;
+    {
+        // a pending decode is dropped, its result would be stale anyway
+        std::lock_guard<std::mutex> requestsLock(m_requestsMutex);
+        const auto countBefore = m_requests.size();
+        m_requests.remove_if([&apFileInfos](const ThumbnailRequest& aRequest) { return aRequest.target == apFileInfos; });
+        m_countDone += static_cast<uint32_t>(countBefore - m_requests.size());
+    }
+    {
+        // an image decoded but not uploaded yet never reaches the gpu
+        std::lock_guard<std::mutex> createLock(m_thumbnailToCreateMutex);
+        m_thumbnailToCreate.remove(apFileInfos);
+    }
+    if (thumbnail.isReadyToDisplay) {
+        m_addThumbnailToDestroy(thumbnail);
+    }
+    delete[] thumbnail.textureFileDatas;
+    const auto userDatas      = thumbnail.userDatas;
+    thumbnail                 = IGFD_Thumbnail_Info();
+    thumbnail.userDatas       = userDatas;
+}
+
+void IGFD::ThumbnailFeature::m_evictUnseenThumbnails(bool aEvictAll) {
+    static const uint32_t s_keepFrames = 2U;  // an entry stays alive a couple of frames after it left the view (no blinking)
+    for (auto it = m_liveThumbnails.begin(); it != m_liveThumbnails.end();) {
+        const auto& infosPtr = *it;
+        const bool unseen    = (m_frameIndex - infosPtr->thumbnailInfo.lastSeenFrame) > s_keepFrames;
+        if (aEvictAll || unseen) {
+            m_releaseThumbnail(infosPtr);
+            it = m_liveThumbnails.erase(it);
+        } else {
+            ++it;
         }
     }
 }
@@ -3146,73 +3269,72 @@ void IGFD::ThumbnailFeature::m_threadThumbnailFileDatasExtractionFunc() {
 void IGFD::ThumbnailFeature::m_variadicProgressBar(float aFraction, const ImVec2& aSizeArg, const char* aFmt, ...) {
     va_list args;
     va_start(args, aFmt);
-    char TempBuffer[512];
-    const int written = vsnprintf(TempBuffer, 511, aFmt, args);
+    char tempBuffer[512];
+    const int written = vsnprintf(tempBuffer, 511, aFmt, args);
     va_end(args);
-    if (written) {
-        ImGui::ProgressBar(aFraction, aSizeArg, TempBuffer);
+    if (written > 0) {
+        ImGui::ProgressBar(aFraction, aSizeArg, tempBuffer);
     }
 }
 
 void IGFD::ThumbnailFeature::m_drawThumbnailGenerationProgress() {
-    if (mp_thumbnailGenerationThread.use_count() && mp_thumbnailGenerationThread->joinable()) {
-        m_thumbnailFileDatasToGetMutex.lock();
-        if (!m_thumbnailFileDatasToGet.empty()) {
-            const auto progress = (float)((double)m_countFiles / (double)m_thumbnailFileDatasToGet.size());                     // read => no thread concurency issues
-            m_variadicProgressBar(progress, ImVec2(50, 0), "%u/%u", m_countFiles, (uint32_t)m_thumbnailFileDatasToGet.size());  // read => no thread concurency issues
-            ImGui::SameLine();
-        }
-        m_thumbnailFileDatasToGetMutex.unlock();
-        m_thumbnailFileDatasToGetCv.notify_all();
+    if ((m_countRequested > 0U) && (m_countDone < m_countRequested)) {
+        const auto progress = static_cast<float>(static_cast<double>(m_countDone) / static_cast<double>(m_countRequested));
+        m_variadicProgressBar(progress, ImVec2(50, 0), "%u/%u", m_countDone, m_countRequested);
+        ImGui::SameLine();
     }
 }
 
-void IGFD::ThumbnailFeature::m_addThumbnailToLoad(const std::shared_ptr<FileInfos>& apFileInfos) {
-    if (apFileInfos.use_count()) {
-        if (apFileInfos->fileType.isFile()) {
-            //|| file->fileExtLevels == ".hdr" => format float so in few times
-            if (apFileInfos->searchForExts(".png,.bmp,.tga,.jpg,.jpeg,.gif,.psd,.pic,.ppm,.pgm", true)) {
-                // write => thread concurency issues
-                m_thumbnailFileDatasToGetMutex.lock();
-                m_thumbnailFileDatasToGet.push_back(apFileInfos);
-                apFileInfos->thumbnailInfo.isLoadingOrLoaded = true;
-                m_thumbnailFileDatasToGetMutex.unlock();
-            }
-            m_thumbnailFileDatasToGetCv.notify_all();
+bool IGFD::ThumbnailFeature::m_isThumbnailFile(const FileInfos& aFileInfos) {
+    //|| file->fileExtLevels == ".hdr" => format float so in few times
+    return aFileInfos.fileType.isFile() && aFileInfos.searchForExts(".png,.bmp,.tga,.jpg,.jpeg,.gif,.psd,.pic,.ppm,.pgm", true);
+}
+
+void IGFD::ThumbnailFeature::m_touchThumbnail(const std::shared_ptr<FileInfos>& apFileInfos) {
+    if (!apFileInfos.use_count() || !m_isThumbnailFile(*apFileInfos)) {
+        return;
+    }
+    auto& thumbnail         = apFileInfos->thumbnailInfo;
+    thumbnail.lastSeenFrame = m_frameIndex;
+    if (thumbnail.isLoadingOrLoaded) {
+        return;  // asked once, kept alive by this touch
+    }
+    thumbnail.isLoadingOrLoaded = 1;
+    thumbnail.requestToken      = ++m_nextToken;
+    if (thumbnail.requestToken == 0U) {
+        thumbnail.requestToken = ++m_nextToken;  // 0 means no request
+    }
+    m_liveThumbnails.push_back(apFileInfos);
+    ++m_countRequested;
+    ThumbnailRequest request;
+    request.target       = apFileInfos;
+    request.filePathName = apFileInfos->filePath + IGFD::Utils::GetPathSeparator() + apFileInfos->fileNameExt;
+    request.token        = thumbnail.requestToken;
+    if (m_threaded) {
+        {
+            std::lock_guard<std::mutex> requestsLock(m_requestsMutex);
+            m_requests.push_back(request);
         }
+        m_requestsCv.notify_one();
+    } else {
+        ThumbnailResult result;
+        result.target = request.target;
+        result.token  = request.token;
+        m_decodeThumbnail(m_fileSystemPtr, request.filePathName, result);
+        m_applyThumbnailResult(result);
     }
 }
 
 void IGFD::ThumbnailFeature::m_addThumbnailToCreate(const std::shared_ptr<FileInfos>& apFileInfos) {
     if (apFileInfos.use_count()) {
-        // write => thread concurency issues
-        m_thumbnailToCreateMutex.lock();
+        std::lock_guard<std::mutex> createLock(m_thumbnailToCreateMutex);
         m_thumbnailToCreate.push_back(apFileInfos);
-        m_thumbnailToCreateMutex.unlock();
     }
 }
 
 void IGFD::ThumbnailFeature::m_addThumbnailToDestroy(const IGFD_Thumbnail_Info& aIGFDThumbnailInfo) {
-    // write => thread concurency issues
-    m_thumbnailToDestroyMutex.lock();
+    std::lock_guard<std::mutex> destroyLock(m_thumbnailToDestroyMutex);
     m_thumbnailToDestroy.push_back(aIGFDThumbnailInfo);
-    m_thumbnailToDestroyMutex.unlock();
-}
-
-void IGFD::ThumbnailFeature::m_clearThumbnails(FileDialogInternal& aoFileDialogInternal) {
-    // directory wil be changed so the file list will be erased
-    if (aoFileDialogInternal.fileManager.pathClicked) {
-        size_t count = aoFileDialogInternal.fileManager.getFullFileListSize();
-        for (size_t idx = 0U; idx < count; idx++) {
-            auto file = aoFileDialogInternal.fileManager.getFullFileAt(idx);
-            if (file.use_count()) {
-                if (file->thumbnailInfo.isReadyToDisplay)  //-V522
-                {
-                    m_addThumbnailToDestroy(file->thumbnailInfo);
-                }
-            }
-        }
-    }
 }
 
 void IGFD::ThumbnailFeature::setCreateThumbnailCallback(const CreateThumbnailFun& aCreateThumbnailFun) {
@@ -3223,37 +3345,46 @@ void IGFD::ThumbnailFeature::setDestroyThumbnailCallback(const DestroyThumbnailF
     m_destroyThumbnailFun = aCreateThumbnailFun;
 }
 
+void IGFD::ThumbnailFeature::setThumbnailsThreaded(bool aThreaded) {
+    if (!aThreaded) {
+        m_stopThumbnailFileDatasExtraction();
+    }
+    m_threaded = aThreaded;
+}
+
 void IGFD::ThumbnailFeature::manageGPUThumbnails() {
-    if (m_createThumbnailFun) {
-        m_thumbnailToCreateMutex.lock();
-        if (!m_thumbnailToCreate.empty()) {
-            for (const auto& file : m_thumbnailToCreate) {
-                if (file.use_count()) {
-                    m_createThumbnailFun(&file->thumbnailInfo);
+    {
+        std::lock_guard<std::mutex> createLock(m_thumbnailToCreateMutex);
+        for (const auto& file : m_thumbnailToCreate) {
+            if (!file.use_count()) {
+                continue;
+            }
+            if (m_createThumbnailFun) {
+                m_createThumbnailFun(&file->thumbnailInfo);
+            } else {
+                // no texture can be made : the pixels are freed, the entry stays without image
+                delete[] file->thumbnailInfo.textureFileDatas;
+                file->thumbnailInfo.textureFileDatas = nullptr;
+                file->thumbnailInfo.isReadyToUpload  = 0;
+                if (!m_missingCreateCallbackTold) {
+                    m_missingCreateCallbackTold = true;
+                    IGFD_COUT << "IGFD : no callback to create the thumbnails textures, see setCreateThumbnailCallback" << std::endl;
                 }
             }
-            m_thumbnailToCreate.clear();
         }
-        m_thumbnailToCreateMutex.unlock();
-    } else {
-        printf(
-            "No Callback found for create texture\nYou need to define the callback with a call to "
-            "SetCreateThumbnailCallback\n");
+        m_thumbnailToCreate.clear();
     }
-
-    if (m_destroyThumbnailFun) {
-        m_thumbnailToDestroyMutex.lock();
-        if (!m_thumbnailToDestroy.empty()) {
-            for (auto thumbnail : m_thumbnailToDestroy) {
+    {
+        std::lock_guard<std::mutex> destroyLock(m_thumbnailToDestroyMutex);
+        for (auto& thumbnail : m_thumbnailToDestroy) {
+            if (m_destroyThumbnailFun) {
                 m_destroyThumbnailFun(&thumbnail);
+            } else if (!m_missingDestroyCallbackTold) {
+                m_missingDestroyCallbackTold = true;
+                IGFD_COUT << "IGFD : no callback to destroy the thumbnails textures, see setDestroyThumbnailCallback" << std::endl;
             }
-            m_thumbnailToDestroy.clear();
         }
-        m_thumbnailToDestroyMutex.unlock();
-    } else {
-        printf(
-            "No Callback found for destroy texture\nYou need to define the callback with a call to "
-            "SetCreateThumbnailCallback\n");
+        m_thumbnailToDestroy.clear();
     }
 }
 
@@ -3893,7 +4024,12 @@ void IGFD::KeyExplorerFeature::setFlashingAttenuationInSeconds(float aAttenValue
 
 IGFD::FileDialog::FileDialog() : PlacesFeature(), KeyExplorerFeature(), ThumbnailFeature() {
 }
-IGFD::FileDialog::~FileDialog() = default;
+IGFD::FileDialog::~FileDialog() {
+#ifdef USE_THUMBNAILS
+    // the decode thread reads through the file system of the file manager : it stops before it goes away
+    m_stopThumbnailFileDatasExtraction();
+#endif  // USE_THUMBNAILS
+}
 
 //////////////////////////////////////////////////////////////////////////////////////////////////
 ///// FILE DIALOG STANDARD DIALOG ////////////////////////////////////////////////////////////////
@@ -4604,6 +4740,26 @@ void IGFD::FileDialog::m_drawFileListView(ImVec2 aSize) {
 }
 
 #ifdef USE_THUMBNAILS
+// the size of an image scaled into a square of aSide px, its ratio kept
+static ImVec2 fitInSquare(int aImageWidth, int aImageHeight, float aSide) {
+    const float scale = aSide / static_cast<float>(ImMax(aImageWidth, aImageHeight));
+    return ImVec2(static_cast<float>(aImageWidth) * scale, static_cast<float>(aImageHeight) * scale);
+}
+
+void IGFD::FileDialog::m_touchThumbnailsAround(int32_t aFirstVisibleIdx, int32_t aLastVisibleIdx, int32_t aMargin) {
+    if ((aFirstVisibleIdx < 0) || (aLastVisibleIdx < 0)) {
+        return;
+    }
+    auto& fdi           = m_fileDialogInternal.fileManager;
+    const int32_t count = static_cast<int32_t>(fdi.getFilteredListSize());
+    for (int32_t idx = ImMax(0, aFirstVisibleIdx - aMargin); idx < aFirstVisibleIdx; ++idx) {
+        m_touchThumbnail(fdi.getFilteredFileAt(static_cast<size_t>(idx)));
+    }
+    for (int32_t idx = aLastVisibleIdx + 1; idx <= ImMin(count - 1, aLastVisibleIdx + aMargin); ++idx) {
+        m_touchThumbnail(fdi.getFilteredFileAt(static_cast<size_t>(idx)));
+    }
+}
+
 void IGFD::FileDialog::m_drawThumbnailsListView(ImVec2 aSize) {
     auto& fdi = m_fileDialogInternal.fileManager;
 
@@ -4726,6 +4882,8 @@ void IGFD::FileDialog::m_drawThumbnailsListView(ImVec2 aSize) {
             ImGuiContext& context        = *GImGui;
             const float imageHeight = static_cast<float>(DisplayModeLadder::IconSize(m_fileDialogInternal.displayMode, m_fileDialogInternal.displayZoom));
             const float itemHeight  = ImMax(context.FontSize, imageHeight) + context.Style.ItemSpacing.y;
+            int32_t firstVisibleIdx = -1;
+            int32_t lastVisibleIdx  = -1;
 
             int column_id = 0;
             m_fileListClipper.Begin((int)fdi.getFilteredListSize(), itemHeight);
@@ -4773,15 +4931,13 @@ void IGFD::FileDialog::m_drawThumbnailsListView(ImVec2 aSize) {
                     }
                     column_id++;                     // some columns can be hidden, but the id must keep good
                     if (ImGui::TableNextColumn()) {  // file thumbnails
-                        auto th = &pInfos->thumbnailInfo;
-
-                        if (!th->isLoadingOrLoaded) {
-                            m_addThumbnailToLoad(pInfos);
-                        }
-                        if (th->isReadyToDisplay && th->textureID && (th->textureHeight > 0)) {
-                            // the decoded size is fixed, the zoom scales it keeping its ratio
-                            const float imageWidth = imageHeight * (float)th->textureWidth / (float)th->textureHeight;
-                            ImGui::Image((ImTextureID)th->textureID, ImVec2(imageWidth, imageHeight));
+                        m_touchThumbnail(pInfos);
+                        firstVisibleIdx       = (firstVisibleIdx < 0) ? idx : ImMin(firstVisibleIdx, idx);
+                        lastVisibleIdx        = ImMax(lastVisibleIdx, idx);
+                        const auto& thumbnail = pInfos->thumbnailInfo;
+                        if (thumbnail.isReadyToDisplay && thumbnail.textureID && (thumbnail.textureWidth > 0) && (thumbnail.textureHeight > 0)) {
+                            // the decoded size is fixed, the zoom scales it into the row square keeping its ratio
+                            ImGui::Image((ImTextureID)thumbnail.textureID, fitInSquare(thumbnail.textureWidth, thumbnail.textureHeight, imageHeight));
                         }
                         m_displayFileInfosTooltip(idx, column_id, pInfos);
                     }
@@ -4790,6 +4946,7 @@ void IGFD::FileDialog::m_drawThumbnailsListView(ImVec2 aSize) {
                 }
             }
             m_fileListClipper.End();
+            m_touchThumbnailsAround(firstVisibleIdx, lastVisibleIdx, 2);
         }
 
 #ifdef USE_EXPLORATION_BY_KEYS
@@ -4872,6 +5029,12 @@ void IGFD::FileDialog::m_drawCellsView(ImVec2 aSize) {
         std::string styleText;
         ImFont* styleFont = nullptr;
         bool showColor    = false;
+#ifdef USE_THUMBNAILS
+        // below the minimal size, an image content is unreadable : the entry icon stays
+        const bool showImages   = (iconSize >= static_cast<float>(thumbnailsMinDisplaySize));
+        int32_t firstVisibleIdx = -1;
+        int32_t lastVisibleIdx  = -1;
+#endif  // USE_THUMBNAILS
 
         m_fileListClipper.Begin(rows, cellHeight + style.ItemSpacing.y);
         while (m_fileListClipper.Step()) {
@@ -4911,13 +5074,30 @@ void IGFD::FileDialog::m_drawCellsView(ImVec2 aSize) {
                         iconMin.y = cellMin.y + (cellHeight - iconSize) * 0.5f;
                     }
                     const ImVec2 iconMax = iconMin + ImVec2(iconSize, iconSize);
-                    if (iconSize >= lineHeight) {
-                        drawList->AddRect(iconMin, iconMax, frameColor, style.FrameRounding);
+                    bool imageDrawn      = false;
+#ifdef USE_THUMBNAILS
+                    if (showImages) {
+                        m_touchThumbnail(pInfos);
+                        firstVisibleIdx       = (firstVisibleIdx < 0) ? idx : ImMin(firstVisibleIdx, idx);
+                        lastVisibleIdx        = ImMax(lastVisibleIdx, idx);
+                        const auto& thumbnail = pInfos->thumbnailInfo;
+                        if (thumbnail.isReadyToDisplay && thumbnail.textureID && (thumbnail.textureWidth > 0) && (thumbnail.textureHeight > 0)) {
+                            const ImVec2 imageSize = fitInSquare(thumbnail.textureWidth, thumbnail.textureHeight, iconSize);
+                            const ImVec2 imageMin  = iconMin + (ImVec2(iconSize, iconSize) - imageSize) * 0.5f;
+                            drawList->AddImage((ImTextureID)thumbnail.textureID, imageMin, imageMin + imageSize);
+                            imageDrawn = true;
+                        }
                     }
-                    const std::string iconText = m_getEntryIconText(pInfos);
-                    const ImVec2 iconTextSize  = ImGui::CalcTextSize(iconText.c_str());
-                    if (iconTextSize.x <= iconSize) {
-                        drawList->AddText(iconMin + (ImVec2(iconSize, iconSize) - iconTextSize) * 0.5f, ImGui::GetColorU32(ImGuiCol_Text), iconText.c_str());
+#endif  // USE_THUMBNAILS
+                    if (!imageDrawn) {
+                        if (iconSize >= lineHeight) {
+                            drawList->AddRect(iconMin, iconMax, frameColor, style.FrameRounding);
+                        }
+                        const std::string iconText = m_getEntryIconText(pInfos);
+                        const ImVec2 iconTextSize  = ImGui::CalcTextSize(iconText.c_str());
+                        if (iconTextSize.x <= iconSize) {
+                            drawList->AddText(iconMin + (ImVec2(iconSize, iconSize) - iconTextSize) * 0.5f, ImGui::GetColorU32(ImGuiCol_Text), iconText.c_str());
+                        }
                     }
 
                     // the text lines : the name, then the metadata in dimmed ink
@@ -4954,6 +5134,11 @@ void IGFD::FileDialog::m_drawCellsView(ImVec2 aSize) {
             }
         }
         m_fileListClipper.End();
+#ifdef USE_THUMBNAILS
+        if (showImages) {
+            m_touchThumbnailsAround(firstVisibleIdx, lastVisibleIdx, 2 * columns);  // two rows around the view stay warm
+        }
+#endif  // USE_THUMBNAILS
     }
     ImGui::EndChild();
     ImGui::PopID();
