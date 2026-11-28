@@ -451,7 +451,7 @@ static std::filesystem::path stringToPath(const std::string& aStr) {
 #endif
 }
 
-static std::string pathToString(const std::filesystem::aPath& aPath) {
+static std::string pathToString(const std::filesystem::path& aPath) {
 #ifdef _IGFD_WIN_
     return IGFD::Utils::UTF8Encode(aPath.wstring());
 #else
