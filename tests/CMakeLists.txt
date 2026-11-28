@@ -20,6 +20,9 @@ target_link_libraries(${PROJECT} PRIVATE
 
 set_target_properties(${PROJECT} PROPERTIES FOLDER Tests/UnitTesting)
 
+# the thumbnails engine is tested too
+target_compile_definitions(${PROJECT} PRIVATE USE_THUMBNAILS)
+
 #############################################################
 #############################################################
 #############################################################
@@ -218,3 +221,12 @@ SetTest(Test_IGFD_DisplayMode_Ladder_2)
 SetTest(Test_IGFD_DisplayMode_Internal_0)
 SetTest(Test_IGFD_DisplayMode_Internal_1)
 SetTest(Test_IGFD_DisplayMode_Internal_2)
+
+## Test_IGFD_Thumbnails -- read through the file system, decode, eviction
+SetTest(Test_IGFD_Thumbnails_ReadFileBytes_0)
+SetTest(Test_IGFD_Thumbnails_Decode_0)
+SetTest(Test_IGFD_Thumbnails_Decode_1)
+SetTest(Test_IGFD_Thumbnails_Decode_2)
+SetTest(Test_IGFD_Thumbnails_Decode_3)
+SetTest(Test_IGFD_Thumbnails_Evict_0)
+SetTest(Test_IGFD_Thumbnails_Evict_1)

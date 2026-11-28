@@ -2,6 +2,8 @@
 
 #include <ImGuiFileDialog/ImGuiFileDialog.h>
 #include <boost/filesystem.hpp>
+#include <boost/filesystem/fstream.hpp>
+#include <iterator>
 #include <iostream>
 
 #if defined(__WIN32__) || defined(WIN32) || defined(_WIN32) || defined(__WIN64__) || defined(WIN64) || defined(_WIN64) || defined(_MSC_VER)
@@ -190,6 +192,21 @@ public:
 				aoSize = 0; // fallback en cas d'erreur
 			}
 		}
+    }
+
+    bool readFileBytes(const std::string& aPathFileName, std::vector<uint8_t>& aoBytes) override {
+        aoBytes.clear();
+        try {
+            boost::filesystem::ifstream stream(boost::filesystem::path(aPathFileName), std::ios::binary);
+            if (!stream.is_open()) {
+                return false;
+            }
+            aoBytes.assign(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
+            return true;
+        } catch (const std::exception&) {
+            aoBytes.clear();
+        }
+        return false;
     }
 };
 

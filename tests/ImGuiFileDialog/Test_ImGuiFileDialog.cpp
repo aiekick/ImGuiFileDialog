@@ -4,6 +4,7 @@
 #include "Test_FileStyle.h"
 #include "Test_Utils.h"
 #include "Test_DisplayMode.h"
+#include "Test_Thumbnails.h"
 
 bool Test_ImGuiFileDialog(const std::string& aTest) {
     if (aTest.find("IGFD_FilterManager") != std::string::npos) {
@@ -16,6 +17,8 @@ bool Test_ImGuiFileDialog(const std::string& aTest) {
         return Test_Utils(aTest);
     } else if (aTest.find("IGFD_DisplayMode") != std::string::npos) {
         return Test_DisplayMode(aTest);
+    } else if (aTest.find("IGFD_Thumbnails") != std::string::npos) {
+        return Test_Thumbnails(aTest);
     }
     return false;
 }
