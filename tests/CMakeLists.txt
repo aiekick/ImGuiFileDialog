@@ -210,3 +210,11 @@ SetTest(Test_IGFD_Utils_NaturalCompare_4)
 SetTest(Test_IGFD_Utils_NaturalCompare_5)
 SetTest(Test_IGFD_Utils_NaturalCompare_6)
 SetTest(Test_IGFD_Utils_NaturalCompare_7)
+
+## Test_IGFD_DisplayMode -- view modes and zoom ladder
+SetTest(Test_IGFD_DisplayMode_Ladder_0)
+SetTest(Test_IGFD_DisplayMode_Ladder_1)
+SetTest(Test_IGFD_DisplayMode_Ladder_2)
+SetTest(Test_IGFD_DisplayMode_Internal_0)
+SetTest(Test_IGFD_DisplayMode_Internal_1)
+SetTest(Test_IGFD_DisplayMode_Internal_2)

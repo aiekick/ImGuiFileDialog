@@ -32,15 +32,20 @@
 // so uncomment these line for prevent the creation of implementation of these libs again in ImGuiFileDialog
 // #define DONT_DEFINE_AGAIN__STB_IMAGE_IMPLEMENTATION
 // #define DONT_DEFINE_AGAIN__STB_IMAGE_RESIZE_IMPLEMENTATION
-// #define IMGUI_RADIO_BUTTON RadioButton
 // #define DisplayMode_ThumbailsList_ImageHeight 32.0f
 // #define tableHeaderFileThumbnailsString " Thumbnails"
-#define DisplayMode_FilesList_ButtonString ICON_IGFD_FILE_LIST
-// #define DisplayMode_FilesList_ButtonHelp "File List"
-#define DisplayMode_ThumbailsList_ButtonString ICON_IGFD_FILE_LIST_THUMBNAILS
-// #define DisplayMode_ThumbailsList_ButtonHelp "Thumbnails List"
-#define DisplayMode_ThumbailsGrid_ButtonString ICON_IGFD_FILE_GRID_THUMBNAILS
-// #define DisplayMode_ThumbailsGrid_ButtonHelp "Thumbnails Grid"
+// the display modes combo labels
+// #define displayModeExtraLargeIconsString "Extra large icons"
+// #define displayModeLargeIconsString "Large icons"
+// #define displayModeMediumIconsString "Medium icons"
+// #define displayModeSmallIconsString "Small icons"
+// #define displayModeListString "List"
+// #define displayModeTilesString "Tiles"
+// #define displayModeContentString "Content"
+// #define displayModeThumbnailsString "Thumbnails"
+// #define displayModeDetailsString "Details"
+// #define displayModeZoomHelpString "Icon size (ctrl + mouse wheel walks every view)"
+// #define displayModeFolderTypeString "Folder"
 //  sleep time in millisedonce to apply in the thread loop, when no datas to extract
 //  the sleep time can be ssen jsut after the opening of a directory who contain pictures
 #define DisplayMode_ThumbailsGrid_ThreadSleepTimeInMS 50
