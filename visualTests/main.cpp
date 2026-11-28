@@ -43,10 +43,10 @@
 
 #include <tests/DialogTests.h>
 
-static void FindVideoEncoder(char* out, int out_len)
+static void FindVideoEncoder(char* aOut, int aOutLen)
 {
-    IM_ASSERT(out != nullptr);
-    IM_ASSERT(out_len > 0);
+    IM_ASSERT(aOut != nullptr);
+    IM_ASSERT(aOutLen > 0);
     Str64 encoder_path("tools/");           // Assume execution from root repository folder by default (linux/macos)
     if (!ImFileExist(encoder_path.c_str()))
         ImFileFindInParents("tools/", 3, &encoder_path);     // Assume execution from imgui_test_suite/$(Configuration) (visual studio)
@@ -58,19 +58,19 @@ static void FindVideoEncoder(char* out, int out_len)
         encoder_path.set("/usr/bin/ffmpeg");                 // Use system version path (linux)
 #endif
     if (ImFileExist(encoder_path.c_str()))
-        ImStrncpy(out, encoder_path.c_str(), out_len);
+        ImStrncpy(aOut, encoder_path.c_str(), aOutLen);
     else
-        *out = 0;
+        *aOut = 0;
 }
 
-int main(int vArgc, char** vArgv) {
+int main(int aArgc, char** apArgv) {
 #ifdef _MSC_VER
     // active memory leak detector
     _CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF);
 #endif
 
     // set current dir where the app is
-    const std::string& path{vArgv[0]};
+    const std::string& path{apArgv[0]};
     const auto pos = path.find_last_of("\\/");
     if (pos != std::string::npos) {
         SetCurrentDir(path.substr(0, pos).c_str());

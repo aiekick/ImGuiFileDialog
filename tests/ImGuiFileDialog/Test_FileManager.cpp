@@ -33,42 +33,42 @@ private:
     }
 
 public:
-    void addFilter(const std::string& vFilter) {
-        fd.filterManager.ParseFilters(vFilter.c_str());
-        fd.filterManager.SetSelectedFilterWithExt(vFilter);
+    void addFilter(const std::string& aFilter) {
+        fd.filterManager.ParseFilters(aFilter.c_str());
+        fd.filterManager.SetSelectedFilterWithExt(aFilter);
     }
 
-    void addFile(const std::string& vFile) {
-        fd.fileManager.m_AddFile(fd, ".", vFile, FileType(FileType::ContentType::File, false));
+    void addFile(const std::string& aFile) {
+        fd.fileManager.m_AddFile(fd, ".", aFile, FileType(FileType::ContentType::File, false));
     };
 
-    void addFiles(const std::vector<std::string>& vFiles) {
-        for (const auto& file : vFiles) {
+    void addFiles(const std::vector<std::string>& aFiles) {
+        for (const auto& file : aFiles) {
             addFile(file);
         }
     };
 
-    void createDirectoryOnDisk(const std::string& vDirectory) {
-        fd.fileManager.m_FileSystemPtr->CreateDirectoryIfNotExist(vDirectory);
+    void createDirectoryOnDisk(const std::string& aDirectory) {
+        fd.fileManager.m_FileSystemPtr->CreateDirectoryIfNotExist(aDirectory);
     }
     
-    void createFileOnDisk(const std::string& vFile) {
-        std::ofstream fileWriter(vFile, std::ios::out);
+    void createFileOnDisk(const std::string& aFile) {
+        std::ofstream fileWriter(aFile, std::ios::out);
         if (!fileWriter.bad()) {
             fileWriter << "for testing";
             fileWriter.close();
         }
     }
     
-    bool isFileExist(const std::string& vFile) {
+    bool isFileExist(const std::string& aFile) {
         if (arr.empty()) {
             m_compute_name_array();
         }
-        return (arr.find(vFile) != arr.end());
+        return (arr.find(aFile) != arr.end());
     }
 
-    void useFlags(ImGuiFileDialogFlags vFlags) {
-        fd.getDialogConfigRef().flags = vFlags;
+    void useFlags(ImGuiFileDialogFlags aFlags) {
+        fd.getDialogConfigRef().flags = aFlags;
     }
     
     FilterInfos getSelectedFilter() const {
@@ -79,16 +79,16 @@ public:
         return fd;
     }
 
-    void setInput(const std::string& vInput) {
-        if (!vInput.empty()) {
-            ImFormatString(fd.fileManager.fileNameBuffer, MAX_FILE_DIALOG_NAME_BUFFER, "%s", vInput.c_str());
+    void setInput(const std::string& aInput) {
+        if (!aInput.empty()) {
+            ImFormatString(fd.fileManager.fileNameBuffer, MAX_FILE_DIALOG_NAME_BUFFER, "%s", aInput.c_str());
         } else {
             fd.fileManager.fileNameBuffer[0] = '\0';
         }        
     }
 
-    void setCurrentPath(const std::string& vPath) {
-        fd.fileManager.m_CurrentPath = vPath;
+    void setCurrentPath(const std::string& aPath) {
+        fd.fileManager.m_CurrentPath = aPath;
     }
 
     std::string getCurrentDir() {
@@ -308,9 +308,9 @@ bool Test_IGFD_FileManager_GetResultingFilePathName_issue_184() {
 #pragma region Entry Point
 
 #define IfTestExist(v) \
-    if (vTest == std::string(#v)) return v()
+    if (aTest == std::string(#v)) return v()
 
-bool Test_FileManager(const std::string& vTest) {
+bool Test_FileManager(const std::string& aTest) {
     IfTestExist(Test_IGFD_FileManager_Filtering_asterisk_0);
     IfTestExist(Test_IGFD_FileManager_Filtering_asterisk_1);
     IfTestExist(Test_IGFD_FileManager_Filtering_asterisk_2);

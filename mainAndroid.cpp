@@ -30,22 +30,22 @@ static DemoDialog           g_DemoDialog;
 static ImVec4               g_viewportRect = {};
 
 // Forward declarations of helper functions
-static void Init(struct android_app* app);
+static void Init(struct android_app* apApp);
 static void Shutdown();
 static void MainLoopStep();
 static int ShowSoftKeyboardInput();
 static int PollUnicodeChars();
-static int GetAssetData(const char* filename, void** out_data);
+static int GetAssetData(const char* aFilename, void** aoData);
 
 // Main code
-static void handleAppCmd(struct android_app* app, int32_t appCmd)
+static void handleAppCmd(struct android_app* apApp, int32_t aAppCmd)
 {
-    switch (appCmd)
+    switch (aAppCmd)
     {
     case APP_CMD_SAVE_STATE:
         break;
     case APP_CMD_INIT_WINDOW:
-        Init(app);
+        Init(apApp);
         break;
     case APP_CMD_TERM_WINDOW:
         Shutdown();
@@ -56,15 +56,15 @@ static void handleAppCmd(struct android_app* app, int32_t appCmd)
     }
 }
 
-static int32_t handleInputEvent(struct android_app* /*app*/, AInputEvent* inputEvent)
+static int32_t handleInputEvent(struct android_app* /*apApp*/, AInputEvent* apInputEvent)
 {
-    return ImGui_ImplAndroid_HandleInputEvent(inputEvent);
+    return ImGui_ImplAndroid_HandleInputEvent(apInputEvent);
 }
 
-void android_main(struct android_app* app)
+void android_main(struct android_app* apApp)
 {
-    app->onAppCmd = handleAppCmd;
-    app->onInputEvent = handleInputEvent;
+    apApp->onAppCmd = handleAppCmd;
+    apApp->onInputEvent = handleInputEvent;
 
     while (true)
     {
@@ -76,10 +76,10 @@ void android_main(struct android_app* app)
         {
             // Process one event
             if (out_data != nullptr)
-                out_data->process(app, out_data);
+                out_data->process(apApp, out_data);
 
             // Exit the app by returning from within the infinite loop
-            if (app->destroyRequested != 0)
+            if (apApp->destroyRequested != 0)
             {
                 // shutdown() should have been called already while processing the
                 // app command APP_CMD_TERM_WINDOW. But we play save here
@@ -95,12 +95,12 @@ void android_main(struct android_app* app)
     }
 }
 
-void Init(struct android_app* app)
+void Init(struct android_app* apApp)
 {
     if (g_Initialized)
         return;
 
-    g_App = app;
+    g_App = apApp;
     ANativeWindow_acquire(g_App->window);
 
     // Initialize EGL
@@ -145,7 +145,7 @@ void Init(struct android_app* app)
 
     // Redirect loading/saving of .ini file to our location.
     // Make sure 'g_IniFilename' persists while we use Dear ImGui.
-    g_IniFilename = std::string(app->activity->internalDataPath) + "/imgui.ini";
+    g_IniFilename = std::string(apApp->activity->internalDataPath) + "/imgui.ini";
     io.IniFilename = g_IniFilename.c_str();
 	
     g_DemoDialog.init(50.0f);   
@@ -353,15 +353,15 @@ static int PollUnicodeChars()
 }
 
 // Helper to retrieve data placed into the assets/ directory (android/app/src/main/assets)
-static int GetAssetData(const char* filename, void** outData)
+static int GetAssetData(const char* aFilename, void** aoData)
 {
     int num_bytes = 0;
-    AAsset* asset_descriptor = AAssetManager_open(g_App->activity->assetManager, filename, AASSET_MODE_BUFFER);
+    AAsset* asset_descriptor = AAssetManager_open(g_App->activity->assetManager, aFilename, AASSET_MODE_BUFFER);
     if (asset_descriptor)
     {
         num_bytes = AAsset_getLength(asset_descriptor);
-        *outData = IM_ALLOC(num_bytes);
-        int64_t num_bytes_read = AAsset_read(asset_descriptor, *outData, num_bytes);
+        *aoData = IM_ALLOC(num_bytes);
+        int64_t num_bytes_read = AAsset_read(asset_descriptor, *aoData, num_bytes);
         AAsset_close(asset_descriptor);
         IM_ASSERT(num_bytes_read == num_bytes);
     }

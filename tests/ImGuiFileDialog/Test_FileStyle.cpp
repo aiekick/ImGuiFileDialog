@@ -15,25 +15,25 @@ const ImVec4 fixtureColor = ImVec4(0.25f, 0.5f, 0.75f, 1.0f);
 const std::string fixtureIcon = "[ICON]";
 
 // build a file entry the same way the file manager does : set name and type, then parse the extention levels
-std::shared_ptr<IGFD::FileInfos> createEntry(const std::string& vFileNameExt, const IGFD::FileType::ContentType& vContentType, const size_t& vMaxDotToExtract) {
+std::shared_ptr<IGFD::FileInfos> createEntry(const std::string& aFileNameExt, const IGFD::FileType::ContentType& aContentType, const size_t& aMaxDotToExtract) {
     auto infosPtr = IGFD::FileInfos::create();
-    infosPtr->fileNameExt = vFileNameExt;
-    infosPtr->fileType = IGFD::FileType(vContentType, false);
-    infosPtr->FinalizeFileTypeParsing(vMaxDotToExtract);
+    infosPtr->fileNameExt = aFileNameExt;
+    infosPtr->fileType = IGFD::FileType(aContentType, false);
+    infosPtr->FinalizeFileTypeParsing(aMaxDotToExtract);
     return infosPtr;
 }
 
-std::shared_ptr<IGFD::FileInfos> createFile(const std::string& vFileNameExt) {
-    return createEntry(vFileNameExt, IGFD::FileType::ContentType::File, 1U);
+std::shared_ptr<IGFD::FileInfos> createFile(const std::string& aFileNameExt) {
+    return createEntry(aFileNameExt, IGFD::FileType::ContentType::File, 1U);
 }
 
-bool isSameColor(const ImVec4& vColorA, const ImVec4& vColorB) {
-    return (vColorA.x == vColorB.x) && (vColorA.y == vColorB.y) && (vColorA.z == vColorB.z) && (vColorA.w == vColorB.w);
+bool isSameColor(const ImVec4& aColorA, const ImVec4& aColorB) {
+    return (aColorA.x == aColorB.x) && (aColorA.y == aColorB.y) && (aColorA.z == aColorB.z) && (aColorA.w == aColorB.w);
 }
 
 // the entry received the fixture style
-bool hasFixtureStyle(const std::shared_ptr<IGFD::FileInfos>& vInfosPtr) {
-    return (vInfosPtr->fileStyle != nullptr) && isSameColor(vInfosPtr->fileStyle->color, fixtureColor);
+bool hasFixtureStyle(const std::shared_ptr<IGFD::FileInfos>& apInfosPtr) {
+    return (apInfosPtr->fileStyle != nullptr) && isSameColor(apInfosPtr->fileStyle->color, fixtureColor);
 }
 
 }  // namespace
@@ -166,9 +166,9 @@ bool Test_IGFD_FileStyle_ByExtention_5() {
 #pragma region Entry Point
 
 #define IfTestExist(v) \
-    if (vTest == std::string(#v)) return v()
+    if (aTest == std::string(#v)) return v()
 
-bool Test_FileStyle(const std::string& vTest) {
+bool Test_FileStyle(const std::string& aTest) {
     IfTestExist(Test_IGFD_FileStyle_ByExtention_0);
     else IfTestExist(Test_IGFD_FileStyle_ByExtention_1);
     else IfTestExist(Test_IGFD_FileStyle_ByExtention_2);

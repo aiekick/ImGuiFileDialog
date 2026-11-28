@@ -18,8 +18,8 @@ private:
 
 public:
     TestFilterManager() = default;
-    TestFilterManager(const char* vFilters) {
-        m_mgr.ParseFilters(vFilters);
+    TestFilterManager(const char* aFilters) {
+        m_mgr.ParseFilters(aFilters);
     }
     std::vector<IGFD::FilterInfos>& getFiltersRef() {
         return m_mgr.m_ParsedFilters;
@@ -1088,9 +1088,9 @@ bool Test_IGFD_FilterManager_IsCoveredByFilters_1() {
 
 
 #define IfTestExist(v) \
-    if (vTest == std::string(#v)) return v()
+    if (aTest == std::string(#v)) return v()
 
-bool Test_FilterManager(const std::string& vTest) {
+bool Test_FilterManager(const std::string& aTest) {
     IfTestExist(Test_IGFD_FilterManager_ParseFilters_Filters_Simple_0);
     IfTestExist(Test_IGFD_FilterManager_ParseFilters_Filters_Simple_1);
     IfTestExist(Test_IGFD_FilterManager_ParseFilters_Filters_Simple_2);

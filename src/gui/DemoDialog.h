@@ -7,10 +7,10 @@ private:
     bool m_ReadOnly = false;
 
 public:
-    static CustomDrawReadOnlyCheckBoxFileDialog* Instance(CustomDrawReadOnlyCheckBoxFileDialog* vCopy = nullptr, bool vForce = false);
+    static CustomDrawReadOnlyCheckBoxFileDialog* Instance(CustomDrawReadOnlyCheckBoxFileDialog* apCopy = nullptr, bool aForce = false);
 
 public:
-    void OpenDialog(const std::string& vKey, const std::string& vTitle, const char* vFilters, const IGFD::FileDialogConfig& vConfig) override;
+    void OpenDialog(const std::string& aKey, const std::string& aTitle, const char* aFilters, const IGFD::FileDialogConfig& aConfig) override;
     bool isReadOnly() const;
 
 protected:
@@ -29,8 +29,8 @@ public:
     ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
 
 public:
-    void init(const float& vFontSize);
-    void display(const ImVec4& vDisplayRect);
+    void init(const float& aFontSize);
+    void display(const ImVec4& aDisplayRect);
     void manageGPU();
     void unit();
 };

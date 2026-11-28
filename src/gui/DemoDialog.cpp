@@ -53,18 +53,18 @@ static IGFD_ResultMode resultMode = IGFD_ResultMode_AddIfNoFileExt;
 static bool IsFileReadOnly = false;
 static IGFD::FileManager fileManager;
 
-inline void InfosPane(const char* vFilter, IGFDUserDatas vUserDatas, bool* vCantContinue)  // if vCantContinue is false, the user cant validate the dialog
+inline void InfosPane(const char* aFilter, IGFDUserDatas apUserDatas, bool* apCantContinue)  // if apCantContinue is false, the user cant validate the dialog
 {
     ImGui::TextColored(ImVec4(0, 1, 1, 1), "Infos Pane");
 
-    ImGui::Text("Selected Filter : %s", vFilter);
+    ImGui::Text("Selected Filter : %s", aFilter);
 
-    const char* userDatas = (const char*)vUserDatas;
+    const char* userDatas = (const char*)apUserDatas;
     if (userDatas) ImGui::Text("User Datas : %s", userDatas);
 
     ImGui::Checkbox("if not checked you cant validate the dialog", &canValidateDialog);
 
-    if (vCantContinue) *vCantContinue = canValidateDialog;
+    if (apCantContinue) *apCantContinue = canValidateDialog;
 }
 
 void ApplyOrangeBlueTheme() {
@@ -174,11 +174,11 @@ void ApplyOrangeBlueTheme() {
     ImGui::GetStyle() = style;
 }
 
-std::string toStr(const char* fmt, ...) {
+std::string toStr(const char* aFmt, ...) {
     va_list args;
-    va_start(args, fmt);
+    va_start(args, aFmt);
     char TempBuffer[3072 + 1];  // 3072 = 1024 * 3
-    const int w = vsnprintf(TempBuffer, 3072, fmt, args);
+    const int w = vsnprintf(TempBuffer, 3072, aFmt, args);
     va_end(args);
     if (w) {
         return std::string(TempBuffer, (size_t)w);
@@ -186,11 +186,11 @@ std::string toStr(const char* fmt, ...) {
     return std::string();
 }
 
-CustomDrawReadOnlyCheckBoxFileDialog* CustomDrawReadOnlyCheckBoxFileDialog::Instance(CustomDrawReadOnlyCheckBoxFileDialog* vCopy , bool vForce ) {
+CustomDrawReadOnlyCheckBoxFileDialog* CustomDrawReadOnlyCheckBoxFileDialog::Instance(CustomDrawReadOnlyCheckBoxFileDialog* apCopy , bool aForce ) {
     static CustomDrawReadOnlyCheckBoxFileDialog _instance;
     static CustomDrawReadOnlyCheckBoxFileDialog* _instance_copy = nullptr;
-    if (vCopy || vForce) {
-        _instance_copy = vCopy;
+    if (apCopy || aForce) {
+        _instance_copy = apCopy;
     }
     if (_instance_copy) {
         return _instance_copy;
@@ -198,9 +198,9 @@ CustomDrawReadOnlyCheckBoxFileDialog* CustomDrawReadOnlyCheckBoxFileDialog::Inst
     return &_instance;
 }
 
-void CustomDrawReadOnlyCheckBoxFileDialog::OpenDialog(const std::string& vKey, const std::string& vTitle, const char* vFilters, const IGFD::FileDialogConfig& vConfig) {
+void CustomDrawReadOnlyCheckBoxFileDialog::OpenDialog(const std::string& aKey, const std::string& aTitle, const char* aFilters, const IGFD::FileDialogConfig& aConfig) {
     m_ReadOnly = false;
-    ImGuiFileDialog::OpenDialog(vKey, vTitle, vFilters, vConfig);
+    ImGuiFileDialog::OpenDialog(aKey, aTitle, aFilters, aConfig);
 }
 
 bool CustomDrawReadOnlyCheckBoxFileDialog::isReadOnly() const {
@@ -257,7 +257,7 @@ bool CustomDrawReadOnlyCheckBoxFileDialog::m_DrawFooter() {
     return res;
 }
 
-void DemoDialog::init(const float& vFontSize) {
+void DemoDialog::init(const float& aFontSize) {
     ImGui::CustomStyle::Init();
     ImGui::SetPUSHID(4577);
 
@@ -267,60 +267,60 @@ void DemoDialog::init(const float& vFontSize) {
     ApplyOrangeBlueTheme();
 
 #ifdef USE_THUMBNAILS
-    ImGuiFileDialog::Instance()->SetCreateThumbnailCallback([](IGFD_Thumbnail_Info* vThumbnail_Info) -> void {
-        if (vThumbnail_Info && vThumbnail_Info->isReadyToUpload && vThumbnail_Info->textureFileDatas) {
+    ImGuiFileDialog::Instance()->SetCreateThumbnailCallback([](IGFD_Thumbnail_Info* apThumbnailInfo) -> void {
+        if (apThumbnailInfo && apThumbnailInfo->isReadyToUpload && apThumbnailInfo->textureFileDatas) {
             GLuint textureId = 0;
             glGenTextures(1, &textureId);
-            vThumbnail_Info->textureID = (void*)(size_t)textureId;
+            apThumbnailInfo->textureID = (void*)(size_t)textureId;
  
             glBindTexture(GL_TEXTURE_2D, textureId);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, (GLsizei)vThumbnail_Info->textureWidth, (GLsizei)vThumbnail_Info->textureHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, vThumbnail_Info->textureFileDatas);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, (GLsizei)apThumbnailInfo->textureWidth, (GLsizei)apThumbnailInfo->textureHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, apThumbnailInfo->textureFileDatas);
             glFinish();
             glBindTexture(GL_TEXTURE_2D, 0);
 
-            delete[] vThumbnail_Info->textureFileDatas;
-            vThumbnail_Info->textureFileDatas = nullptr;
+            delete[] apThumbnailInfo->textureFileDatas;
+            apThumbnailInfo->textureFileDatas = nullptr;
 
-            vThumbnail_Info->isReadyToUpload  = false;
-            vThumbnail_Info->isReadyToDisplay = true;
+            apThumbnailInfo->isReadyToUpload  = false;
+            apThumbnailInfo->isReadyToDisplay = true;
         }
     });
-    fileDialogEmbedded3.SetCreateThumbnailCallback([](IGFD_Thumbnail_Info* vThumbnail_Info) -> void {
-        if (vThumbnail_Info && vThumbnail_Info->isReadyToUpload && vThumbnail_Info->textureFileDatas) {
+    fileDialogEmbedded3.SetCreateThumbnailCallback([](IGFD_Thumbnail_Info* apThumbnailInfo) -> void {
+        if (apThumbnailInfo && apThumbnailInfo->isReadyToUpload && apThumbnailInfo->textureFileDatas) {
             GLuint textureId = 0;
             glGenTextures(1, &textureId);
-            vThumbnail_Info->textureID = (void*)(size_t)textureId;
+            apThumbnailInfo->textureID = (void*)(size_t)textureId;
 
             glBindTexture(GL_TEXTURE_2D, textureId);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, (GLsizei)vThumbnail_Info->textureWidth, (GLsizei)vThumbnail_Info->textureHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, vThumbnail_Info->textureFileDatas);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, (GLsizei)apThumbnailInfo->textureWidth, (GLsizei)apThumbnailInfo->textureHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, apThumbnailInfo->textureFileDatas);
             glFinish();
             glBindTexture(GL_TEXTURE_2D, 0);
 
-            delete[] vThumbnail_Info->textureFileDatas;
-            vThumbnail_Info->textureFileDatas = nullptr;
+            delete[] apThumbnailInfo->textureFileDatas;
+            apThumbnailInfo->textureFileDatas = nullptr;
 
-            vThumbnail_Info->isReadyToUpload  = false;
-            vThumbnail_Info->isReadyToDisplay = true;
+            apThumbnailInfo->isReadyToUpload  = false;
+            apThumbnailInfo->isReadyToDisplay = true;
         }
     });
-    ImGuiFileDialog::Instance()->SetDestroyThumbnailCallback([](IGFD_Thumbnail_Info* vThumbnail_Info) {
-        if (vThumbnail_Info) {
-            auto texID = (GLuint)(size_t)vThumbnail_Info->textureID;
+    ImGuiFileDialog::Instance()->SetDestroyThumbnailCallback([](IGFD_Thumbnail_Info* apThumbnailInfo) {
+        if (apThumbnailInfo) {
+            auto texID = (GLuint)(size_t)apThumbnailInfo->textureID;
             glDeleteTextures(1, &texID);
             glFinish();
         }
     });
-    fileDialogEmbedded3.SetDestroyThumbnailCallback([](IGFD_Thumbnail_Info* vThumbnail_Info) {
-        if (vThumbnail_Info) {
-            auto texID = (GLuint)(size_t)vThumbnail_Info->textureID;
+    fileDialogEmbedded3.SetDestroyThumbnailCallback([](IGFD_Thumbnail_Info* apThumbnailInfo) {
+        if (apThumbnailInfo) {
+            auto texID = (GLuint)(size_t)apThumbnailInfo->textureID;
             glDeleteTextures(1, &texID);
             glFinish();
         }
@@ -328,14 +328,14 @@ void DemoDialog::init(const float& vFontSize) {
 #endif  // USE_THUMBNAILS
 
     {  // Boboto Font
-        ImGui::GetIO().Fonts->AddFontFromMemoryCompressedBase85TTF(FONT_ICON_BUFFER_NAME_RM, vFontSize);
+        ImGui::GetIO().Fonts->AddFontFromMemoryCompressedBase85TTF(FONT_ICON_BUFFER_NAME_RM, aFontSize);
     }
     {  // glyphs
         static const ImWchar icons_ranges_3[] = {ICON_MIN_IGFD, ICON_MAX_IGFD, 0};
         ImFontConfig icons_config_3;
         icons_config_3.MergeMode  = true;
         icons_config_3.PixelSnapH = true;
-        ImGui::GetIO().Fonts->AddFontFromMemoryCompressedBase85TTF(FONT_ICON_BUFFER_NAME_IGFD, vFontSize, &icons_config_3, icons_ranges_3);
+        ImGui::GetIO().Fonts->AddFontFromMemoryCompressedBase85TTF(FONT_ICON_BUFFER_NAME_IGFD, aFontSize, &icons_config_3, icons_ranges_3);
     }
 
     // Our state
@@ -357,10 +357,10 @@ void DemoDialog::init(const float& vFontSize) {
     ImGuiFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByTypeFile | IGFD_FileStyleByContainedInFullName, ".git", ImVec4(0.5f, 0.8f, 0.5f, 0.9f), ICON_IGFD_SAVE);
     // set file style with a lambda function
     // return true is a file style was defined
-    ImGuiFileDialog::Instance()->SetFileStyle([](const IGFD::FileInfos& vFileInfos, IGFD::FileStyle& vOutStyle) -> bool {
-        if (!vFileInfos.fileNameExt.empty() && vFileInfos.fileNameExt[0] == '.') {
-            vOutStyle.color = ImVec4(0.0f, 0.9f, 0.9f, 1.0f);
-            vOutStyle.icon  = ICON_IGFD_REMOVE;
+    ImGuiFileDialog::Instance()->SetFileStyle([](const IGFD::FileInfos& aFileInfos, IGFD::FileStyle& aoStyle) -> bool {
+        if (!aFileInfos.fileNameExt.empty() && aFileInfos.fileNameExt[0] == '.') {
+            aoStyle.color = ImVec4(0.0f, 0.9f, 0.9f, 1.0f);
+            aoStyle.icon  = ICON_IGFD_REMOVE;
             return true;
         }
         return false;
@@ -400,10 +400,10 @@ void DemoDialog::init(const float& vFontSize) {
     CustomDrawReadOnlyCheckBoxFileDialog::Instance()->SetFileStyle(IGFD_FileStyleByTypeFile | IGFD_FileStyleByContainedInFullName, ".git", ImVec4(0.5f, 0.8f, 0.5f, 0.9f), ICON_IGFD_SAVE);
     // set file style with a lambda function
     // return true is a file style was defined
-    CustomDrawReadOnlyCheckBoxFileDialog::Instance()->SetFileStyle([](const IGFD::FileInfos& vFile, IGFD::FileStyle& vOutStyle) -> bool {
-        if (!vFile.fileNameExt.empty() && vFile.fileNameExt[0] == '.') {
-            vOutStyle.color = ImVec4(0.0f, 0.9f, 0.9f, 1.0f);
-            vOutStyle.icon  = ICON_IGFD_REMOVE;
+    CustomDrawReadOnlyCheckBoxFileDialog::Instance()->SetFileStyle([](const IGFD::FileInfos& aFile, IGFD::FileStyle& aoStyle) -> bool {
+        if (!aFile.fileNameExt.empty() && aFile.fileNameExt[0] == '.') {
+            aoStyle.color = ImVec4(0.0f, 0.9f, 0.9f, 1.0f);
+            aoStyle.icon  = ICON_IGFD_REMOVE;
             return true;
         }
         return false;
@@ -490,7 +490,7 @@ void DemoDialog::init(const float& vFontSize) {
 #endif  // USE_PLACES_FEATURE
 }
 
-void DemoDialog::display(const ImVec4& vDisplayRect) {
+void DemoDialog::display(const ImVec4& aDisplayRect) {
     // 1. Show the big demo window (Most of the sample code is in ImGui::ShowDemoWindow()! You can browse its code to learn more about Dear ImGui!).
     if (show_demo_window) ImGui::ShowDemoWindow(&show_demo_window);
 
@@ -713,25 +713,25 @@ void DemoDialog::display(const ImVec4& vDisplayRect) {
                 config.path               = ".";
                 config.countSelectionMax  = 0;
                 config.flags              = flags;
-                config.userFileAttributes = [](IGFD::FileInfos* vFileInfosPtr, IGFD::UserDatas /*vUserDatas*/) -> bool {
-                    if (vFileInfosPtr != nullptr) {
+                config.userFileAttributes = [](IGFD::FileInfos* apFileInfosPtr, IGFD::UserDatas /*apUserDatas*/) -> bool {
+                    if (apFileInfosPtr != nullptr) {
                         // this demo not take into account .gltf who have data insise. besauce keepd easy just for demo
-                        if (vFileInfosPtr->SearchForExt(".gltf", true)) {
-                            auto bin_file_path_name = vFileInfosPtr->filePath + IGFD::Utils::GetPathSeparator() + vFileInfosPtr->fileNameLevels[0] + ".bin";
+                        if (apFileInfosPtr->SearchForExt(".gltf", true)) {
+                            auto bin_file_path_name = apFileInfosPtr->filePath + IGFD::Utils::GetPathSeparator() + apFileInfosPtr->fileNameLevels[0] + ".bin";
                             struct stat statInfos   = {};
                             int result              = stat(bin_file_path_name.c_str(), &statInfos);
                             if (!result) {
-                                const auto fileSize           = IGFD::Utils::FormatFileSize(vFileInfosPtr->fileSize);
+                                const auto fileSize           = IGFD::Utils::FormatFileSize(apFileInfosPtr->fileSize);
                                 const auto statInfosSize      = IGFD::Utils::FormatFileSize((size_t)statInfos.st_size);
-                                vFileInfosPtr->tooltipMessage = toStr("%s : %s %s\n%s : %s %s",                              //
-                                                                      (vFileInfosPtr->fileNameLevels[0] + ".gltf").c_str(),  //
+                                apFileInfosPtr->tooltipMessage = toStr("%s : %s %s\n%s : %s %s",                              //
+                                                                      (apFileInfosPtr->fileNameLevels[0] + ".gltf").c_str(),  //
                                                                       fileSize.first.c_str(),                                //
                                                                       fileSize.second.c_str(),                               //
-                                                                      (vFileInfosPtr->fileNameLevels[0] + ".bin").c_str(),   //
+                                                                      (apFileInfosPtr->fileNameLevels[0] + ".bin").c_str(),   //
                                                                       statInfosSize.first.c_str(),                           //
                                                                       statInfosSize.second.c_str());
-                                vFileInfosPtr->tooltipColumn  = 2;  // size column
-                                vFileInfosPtr->fileSize += (size_t)statInfos.st_size;
+                                apFileInfosPtr->tooltipColumn  = 2;  // size column
+                                apFileInfosPtr->fileSize += (size_t)statInfos.st_size;
                             } else {
                                 // no bin, so escaped.
                                 // normally we must parse the file and check the uri for get the buffer file
@@ -805,7 +805,7 @@ void DemoDialog::display(const ImVec4& vDisplayRect) {
                            ImGuiFileDialogFlags_DisableCreateDirectoryButton |  // no directory creation button
                            ImGuiFileDialogFlags_ReadOnlyFileNameField;          // file name filed is read only
             fileDialogEmbedded3.OpenDialog("embedded", "Select File", ".*", config);
-            // to note, when embedded only, the vMinSize is the size of the frame, vMaxSize do nothing
+            // to note, when embedded only, the aMinSize is the size of the frame, aMaxSize do nothing
             if (fileDialogEmbedded3.Display("embedded", ImGuiWindowFlags_NoCollapse, ImVec2(0, 350))) {
                 if (fileDialogEmbedded3.IsOk()) {
                     filePathName = fileDialogEmbedded3.GetFilePathName(resultMode);
@@ -873,7 +873,7 @@ void DemoDialog::display(const ImVec4& vDisplayRect) {
         ImVec2 maxSize = ImVec2(FLT_MAX, FLT_MAX);
 
         if (UseWindowContraints) {
-            maxSize = ImVec2(vDisplayRect.z, vDisplayRect.w) * 0.7f;
+            maxSize = ImVec2(aDisplayRect.z, aDisplayRect.w) * 0.7f;
             minSize = maxSize * 0.25f;
         }
 

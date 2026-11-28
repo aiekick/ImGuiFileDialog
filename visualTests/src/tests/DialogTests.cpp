@@ -35,9 +35,9 @@ void RegisterIGFDDialogTests(ImGuiTestEngine* e) {
     ImGuiTest* t = nullptr;
 
     t = IM_REGISTER_TEST(e, "dialog_tests", "open dialog and resize");
-    t->GuiFunc = [](ImGuiTestContext* ctx) {
-        auto& vars = ctx->GenericVars;
-        if (ctx->IsFirstGuiFrame()) {
+    t->GuiFunc = [](ImGuiTestContext* apCtx) {
+        auto& vars = apCtx->GenericVars;
+        if (apCtx->IsFirstGuiFrame()) {
             IGFDTester::reinit();
         }
         ImGui::Begin("Test Window", nullptr, ImGuiWindowFlags_NoSavedSettings);
@@ -51,17 +51,17 @@ void RegisterIGFDDialogTests(ImGuiTestEngine* e) {
             IGFDTester::ref().Close();
         }
     };
-    t->TestFunc = [](ImGuiTestContext* ctx) {
-        auto& vars = ctx->GenericVars;
-        ctx->SetRef("Test Window");
-        ctx->ItemClick("Open Dialog");
-        ctx->WindowResize("//Choose a File##test", ImVec2(500, 300));
+    t->TestFunc = [](ImGuiTestContext* apCtx) {
+        auto& vars = apCtx->GenericVars;
+        apCtx->SetRef("Test Window");
+        apCtx->ItemClick("Open Dialog");
+        apCtx->WindowResize("//Choose a File##test", ImVec2(500, 300));
     };
 
     t = IM_REGISTER_TEST(e, "dialog_tests", "open dialog, resize, select a path and a file");
-    t->GuiFunc = [](ImGuiTestContext* ctx) {
-        auto& vars = ctx->GenericVars;
-        if (ctx->IsFirstGuiFrame()) {
+    t->GuiFunc = [](ImGuiTestContext* apCtx) {
+        auto& vars = apCtx->GenericVars;
+        if (apCtx->IsFirstGuiFrame()) {
             IGFDTester::reinit();
         }
         ImGui::Begin("Test Window", nullptr, ImGuiWindowFlags_NoSavedSettings);
@@ -75,23 +75,23 @@ void RegisterIGFDDialogTests(ImGuiTestEngine* e) {
             IGFDTester::ref().Close();
         }
     };
-    t->TestFunc = [](ImGuiTestContext* ctx) {
-        auto& vars = ctx->GenericVars;
-        ctx->SetRef("Test Window");
-        ctx->ItemClick("Open Dialog");
+    t->TestFunc = [](ImGuiTestContext* apCtx) {
+        auto& vars = apCtx->GenericVars;
+        apCtx->SetRef("Test Window");
+        apCtx->ItemClick("Open Dialog");
         // https://github.com/ocornut/imgui_test_engine/wiki/Named-References#using-windowinfo-to-easily-access-child-windows
-        ctx->SetRef(ctx->WindowInfo("//Choose a File##test/childContent").Window);
+        apCtx->SetRef(apCtx->WindowInfo("//Choose a File##test/childContent").Window);
         // https://github.com/ocornut/imgui_test_engine/wiki/Named-References#using-123-to-easily-encode-pushid-integers-in-a-string
-        ctx->ItemClick("$$6/samples");
-        ctx->Yield();
+        apCtx->ItemClick("$$6/samples");
+        apCtx->Yield();
         //std::string path = "//" + std::string(ctx->RefStr)  + "/FileTable";
         //ctx->SetRef(ctx->WindowInfo("//Choose a File##test/childContent/FileTable").Window);
         ImGuiTestItemList lst;
-        ctx->GatherItems(&lst, ctx->GetRef());
+        apCtx->GatherItems(&lst, apCtx->GetRef());
         for (const auto it : lst) {
             std::cout << it.DebugLabel << "\n";
         }
-        ImGuiTable* fileTable = ImGui::TableFindByID(ctx->GetID("FileTable"));
+        ImGuiTable* fileTable = ImGui::TableFindByID(apCtx->GetID("FileTable"));
         IM_CHECK(fileTable != nullptr);
 
 

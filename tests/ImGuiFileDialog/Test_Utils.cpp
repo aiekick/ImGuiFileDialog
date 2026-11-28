@@ -176,8 +176,8 @@ bool Test_IGFD_Utils_SplitStringToVector_delimiter_std_string_3() {
 namespace IGFD {
 class TestUtils {
 public:
-    static bool ExtractNumFromStringAtPos(const std::string& str, size_t& pos, double& vOutNum) {
-        return Utils::M_ExtractNumFromStringAtPos(str, pos, vOutNum);
+    static bool ExtractNumFromStringAtPos(const std::string& aStr, size_t& aoPos, double& aoNum) {
+        return Utils::M_ExtractNumFromStringAtPos(aStr, aoPos, aoNum);
     }
 };
 }  // namespace IGFD
@@ -563,9 +563,9 @@ bool Test_IGFD_Utils_NaturalCompare_5() {
 ////////////////////////////////////////////////////////////////////////////
 
 #define IfTestExist(v) \
-    if (vTest == std::string(#v)) return v()
+    if (aTest == std::string(#v)) return v()
 
-bool Test_Utils(const std::string& vTest) {
+bool Test_Utils(const std::string& aTest) {
     IfTestExist(Test_IGFD_Utils_ReplaceString_0);
     else IfTestExist(Test_IGFD_Utils_ReplaceString_1);
     else IfTestExist(Test_IGFD_Utils_ReplaceString_2);

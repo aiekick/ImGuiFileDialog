@@ -16,14 +16,14 @@ namespace fs = boost::filesystem;
 class FileSystemBoost : public IGFD::IFileSystem {
 public:
 public:
-    bool IsDirectoryCanBeOpened(const std::string& vName) override {
+    bool IsDirectoryCanBeOpened(const std::string& aName) override {
         bool bExists = false;
-        if (!vName.empty()) {
+        if (!aName.empty()) {
 #ifdef _IGFD_WIN_
-            std::wstring wname = IGFD::Utils::UTF8Decode(vName.c_str());
+            std::wstring wname = IGFD::Utils::UTF8Decode(aName.c_str());
             fs::path pathName  = fs::path(wname);
 #else   // _IGFD_WIN_
-            fs::path pathName = fs::path(vName);
+            fs::path pathName = fs::path(aName);
 #endif  // _IGFD_WIN_
             try {
                 // interesting, in the case of a protected dir or for any reason the dir cant be opened
@@ -40,43 +40,43 @@ public:
         }
         return bExists;  // this is not a directory!
     }
-    bool IsDirectoryExist(const std::string& vName) override {
-        if (!vName.empty()) {
+    bool IsDirectoryExist(const std::string& aName) override {
+        if (!aName.empty()) {
 #ifdef _IGFD_WIN_
-            std::wstring wname = IGFD::Utils::UTF8Decode(vName.c_str());
+            std::wstring wname = IGFD::Utils::UTF8Decode(aName.c_str());
             fs::path pathName  = fs::path(wname);
 #else   // _IGFD_WIN_
-            fs::path pathName = fs::path(vName);
+            fs::path pathName = fs::path(aName);
 #endif  // _IGFD_WIN_
             return fs::is_directory(pathName);
         }
         return false;  // this is not a directory!
     }
-    bool IsFileExist(const std::string& vName) override {
-        return fs::is_regular_file(vName);
+    bool IsFileExist(const std::string& aName) override {
+        return fs::is_regular_file(aName);
     }
-    bool CreateDirectoryIfNotExist(const std::string& vName) override {
+    bool CreateDirectoryIfNotExist(const std::string& aName) override {
         bool res = false;
-        if (!vName.empty()) {
-            if (!IsDirectoryExist(vName)) {
+        if (!aName.empty()) {
+            if (!IsDirectoryExist(aName)) {
 #ifdef _IGFD_WIN_
-                std::wstring wname = IGFD::Utils::UTF8Decode(vName.c_str());
+                std::wstring wname = IGFD::Utils::UTF8Decode(aName.c_str());
                 fs::path pathName  = fs::path(wname);
                 res                = fs::create_directory(pathName);
 #elif defined(__EMSCRIPTEN__)  // _IGFD_WIN_
-                std::string str = std::string("FS.mkdir('") + vName + "');";
+                std::string str = std::string("FS.mkdir('") + aName + "');";
                 emscripten_run_script(str.c_str());
                 res = true;
 #elif defined(_IGFD_UNIX_)
                 char buffer[PATH_MAX] = {};
-                snprintf(buffer, PATH_MAX, "mkdir -p \"%s\"", vName.c_str());
+                snprintf(buffer, PATH_MAX, "mkdir -p \"%s\"", aName.c_str());
                 const int dir_err = std::system(buffer);
                 if (dir_err != -1) {
                     res = true;
                 }
 #endif  // _IGFD_WIN_
                 if (!res) {
-                    std::cout << "Error creating directory " << vName << std::endl;
+                    std::cout << "Error creating directory " << aName << std::endl;
                 }
             }
         }
@@ -111,10 +111,10 @@ public:
         return res;
     }
 
-    IGFD::Utils::PathStruct ParsePathFileName(const std::string& vPathFileName) override {
+    IGFD::Utils::PathStruct ParsePathFileName(const std::string& aPathFileName) override {
         IGFD::Utils::PathStruct res;
-        if (vPathFileName.empty()) return res;
-        auto fsPath = fs::path(vPathFileName);
+        if (aPathFileName.empty()) return res;
+        auto fsPath = fs::path(aPathFileName);
         if (fs::is_directory(fsPath)) {
             res.name = "";
             res.path = fsPath.string();
@@ -127,14 +127,14 @@ public:
         return res;
     }
 
-    std::vector<IGFD::FileInfos> ScanDirectory(const std::string& vPath) override {
+    std::vector<IGFD::FileInfos> ScanDirectory(const std::string& aPath) override {
         std::vector<IGFD::FileInfos> res;
         try {
-            const fs::path fspath(vPath);
+            const fs::path fspath(aPath);
             IGFD::FileType fstype = IGFD::FileType(IGFD::FileType::ContentType::Directory, fs::is_symlink(fs::status(fspath)));
             {
                 IGFD::FileInfos file_two_dot;
-                file_two_dot.filePath    = vPath;
+                file_two_dot.filePath    = aPath;
                 file_two_dot.fileNameExt = "..";
                 file_two_dot.fileType    = fstype;
                 res.push_back(file_two_dot);
@@ -156,7 +156,7 @@ public:
                     auto fileNameExt = file.path().filename().string();
                     {
                         IGFD::FileInfos _file;
-                        _file.filePath    = vPath;
+                        _file.filePath    = aPath;
                         _file.fileNameExt = fileNameExt;
                         _file.fileType    = fileType;
                         res.push_back(_file);
@@ -168,26 +168,26 @@ public:
         }
         return res;
     }
-    bool IsDirectory(const std::string& vFilePathName) override {
-        return fs::is_directory(vFilePathName);
+    bool IsDirectory(const std::string& aFilePathName) override {
+        return fs::is_directory(aFilePathName);
     }
-    void GetFileDateAndSize(const std::string& vFilePathName, const IGFD::FileType& vFileType, std::string& voDate, size_t& voSize) override {
+    void GetFileDateAndSize(const std::string& aFilePathName, const IGFD::FileType& aFileType, std::string& aoDate, size_t& aoSize) override {
         namespace fs = boost::filesystem;
-		fs::path fpath(vFilePathName);
+		fs::path fpath(aFilePathName);
 		// date
 		size_t len{};
 		std::time_t cftime = fs::last_write_time(fpath);
 		static char timebuf[100];
 		if (std::strftime(timebuf, sizeof(timebuf), DateTimeFormat, std::localtime(&cftime))) {
-			voDate.assign(timebuf);
+			aoDate.assign(timebuf);
 		}
 		// size
-		if (!vFileType.isDir()) {
+		if (!aFileType.isDir()) {
 			try {
-				voSize = static_cast<size_t>(fs::file_size(fpath));
+				aoSize = static_cast<size_t>(fs::file_size(fpath));
 			}
 			catch (const fs::filesystem_error&) {
-				voSize = 0; // fallback en cas d'erreur
+				aoSize = 0; // fallback en cas d'erreur
 			}
 		}
     }
