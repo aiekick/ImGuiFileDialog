@@ -1,5 +1,4 @@
 #include "ImGuiFileDialog/Test_ImGuiFileDialog.h"
-#include "DemoMcp/Test_DemoMcp.h"
 #include <string>
 
 // specific
@@ -27,9 +26,6 @@ int main(int argc, char** argv) {
     // exec a specific test for ctest
     if (argc > 1) {
         printf("Exec test : %s\n", argv[1]);
-        if (std::string(argv[1]).find("Test_DemoMcp") != std::string::npos) {
-            return Test_DemoMcp(argv[1]) ? 0 : 1;
-        }
         return Test_ImGuiFileDialog(argv[1]) ? 0 : 1;
     }
 

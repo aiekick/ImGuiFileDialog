@@ -187,14 +187,13 @@ target_compile_definitions(ImGuiFileDialog PRIVATE -DCUSTOM_IMGUIFILEDIALOG_CONF
 target_compile_definitions(${PROJECT} PRIVATE -DCUSTOM_IMGUIFILEDIALOG_CONFIG="${CMAKE_CURRENT_SOURCE_DIR}/src/headers/CustomImGuiFileDialogConfig.h")
 
 if (USE_DEMO_MCP)
-	# the MCP server of the demo (src/mcp) : ezMcp and ezArgs from ezlibs, the system sockets
-	target_compile_definitions(${PROJECT} PRIVATE USE_DEMO_MCP IMGUI_ENABLE_TEST_ENGINE)
-	# imgui calls the hooks of src/mcp/DemoMcpRecorder.cpp for every widget (ui_tree, the targets of the input tools)
-	target_compile_definitions(imgui PRIVATE IMGUI_ENABLE_TEST_ENGINE)
-	target_include_directories(${PROJECT} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/ezlibs/include)
-	if (WIN32)
-		target_link_libraries(${PROJECT} PRIVATE ws2_32)
-	endif()
+	# the MCP server of the demo : the imguiMcp component, its capture reads the opengl framebuffer (OpenGLMcpGpuProvider.hpp)
+	add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/imguiMcp)
+	target_compile_definitions(imguiMcp PRIVATE -DCUSTOM_IMGUI_MCP_GPU_PROVIDER_INCLUDE="${CMAKE_CURRENT_SOURCE_DIR}/OpenGLMcpGpuProvider.hpp")
+	target_link_libraries(imguiMcp PRIVATE ${GLAD_LIBRARIES})
+	target_compile_definitions(${PROJECT} PRIVATE USE_DEMO_MCP)
+	target_include_directories(${PROJECT} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/ezlibs/include)  # ezArgs, for --mcp
+	target_link_libraries(${PROJECT} PRIVATE imguiMcp)
 endif()
 
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -270,6 +269,9 @@ target_include_directories(ImGuiFileDialog PRIVATE
 if (USE_TESTS)
 	enable_testing()
 	add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/tests)
+	if (USE_DEMO_MCP)
+		add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/imguiMcp/tests)  # the logic tests of the imguiMcp component
+	endif()
 endif()
 
 set_target_properties(${PROJECT} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${FINAL_BIN_DIR}")

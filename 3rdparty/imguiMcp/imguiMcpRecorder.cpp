@@ -1,22 +1,27 @@
-#include <src/mcp/DemoMcpRecorder.h>
-
-#ifdef USE_DEMO_MCP
-
 #ifndef IMGUI_DEFINE_MATH_OPERATORS
-#define IMGUI_DEFINE_MATH_OPERATORS
+#define IMGUI_DEFINE_MATH_OPERATORS  // before any imgui.h : imgui_internal.h needs it
 #endif
+#include "imguiMcpRecorder.h"
+
 #include <imgui.h>
 #include <imgui_internal.h>
 
 #include <cstdlib>
 #include <sstream>
 
-std::string DemoMcpRecorder::GetVisibleLabel(const std::string& aLabel) {
+#ifndef IMGUI_ENABLE_TEST_ENGINE
+#error "imguiMcp needs imgui built with IMGUI_ENABLE_TEST_ENGINE (see the CMakeLists.txt of imguiMcp)"
+#endif
+
+namespace ImGui {
+namespace Mcp {
+
+std::string Recorder::GetVisibleLabel(const std::string& aLabel) {
     const auto hashPos = aLabel.find("##");
     return (hashPos == std::string::npos) ? aLabel : aLabel.substr(0, hashPos);
 }
 
-bool DemoMcpRecorder::ParseTarget(const ez::mcp::JsonValue& aArguments, const char* aKey, Target& aoTarget, std::string& aoError) {
+bool Recorder::ParseTarget(const ez::mcp::JsonValue& aArguments, const char* aKey, Target& aoTarget, std::string& aoError) {
     aoTarget = Target();
     const auto* targetPtr = aArguments.isObject() ? aArguments.find(aKey) : nullptr;
     if ((targetPtr == nullptr) || !targetPtr->isObject()) {
@@ -72,16 +77,16 @@ bool DemoMcpRecorder::ParseTarget(const ez::mcp::JsonValue& aArguments, const ch
     return false;
 }
 
-void DemoMcpRecorder::beginFrame() {
+void Recorder::beginFrame() {
     m_lastItems.swap(m_currentItems);
     m_currentItems.clear();
 }
 
-void DemoMcpRecorder::addItem(const Item& aItem) {
+void Recorder::addItem(const Item& aItem) {
     m_currentItems.push_back(aItem);
 }
 
-void DemoMcpRecorder::setItemInfo(uint32_t aId, const std::string& aLabel, uint32_t aStatusFlags) {
+void Recorder::setItemInfo(uint32_t aId, const std::string& aLabel, uint32_t aStatusFlags) {
     // the info comes right after its item : searched from the end
     for (auto it = m_currentItems.rbegin(); it != m_currentItems.rend(); ++it) {
         if (it->id == aId) {
@@ -92,11 +97,11 @@ void DemoMcpRecorder::setItemInfo(uint32_t aId, const std::string& aLabel, uint3
     }
 }
 
-const std::vector<DemoMcpRecorder::Item>& DemoMcpRecorder::getLastItems() const {
+const std::vector<Recorder::Item>& Recorder::getLastItems() const {
     return m_lastItems;
 }
 
-bool DemoMcpRecorder::findItem(const Target& aTarget, Item& aoItem, std::string& aoError) const {
+bool Recorder::findItem(const Target& aTarget, Item& aoItem, std::string& aoError) const {
     std::vector<const Item*> matches;
     std::vector<const Item*> partialMatches;  // a label holding the text (an icon glyph often starts a label)
     for (const auto& item : m_lastItems) {
@@ -153,19 +158,22 @@ bool DemoMcpRecorder::findItem(const Target& aTarget, Item& aoItem, std::string&
     return true;
 }
 
+}  // namespace Mcp
+}  // namespace ImGui
+
 ////////////////////////////////////////////////////////////////////////////
 //// the hooks of imgui (IMGUI_ENABLE_TEST_ENGINE) /////////////////////////
 ////////////////////////////////////////////////////////////////////////////
-// imgui calls them while TestEngineHookItems is set ; TestEngine holds the recorder (see DemoMcp::init)
+// imgui calls them while TestEngineHookItems is set ; TestEngine holds the recorder (see Server::init)
 
 void ImGuiTestEngineHook_ItemAdd(ImGuiContext* apContext, ImGuiID aId, const ImRect& aRect, const ImGuiLastItemData* apItemData) {
     (void)apItemData;
-    auto* recorderPtr = static_cast<DemoMcpRecorder*>(apContext->TestEngine);
+    auto* recorderPtr = static_cast<ImGui::Mcp::Recorder*>(apContext->TestEngine);
     if ((recorderPtr == nullptr) || (aId == 0)) {
         return;
     }
     const ImGuiWindow* windowPtr = apContext->CurrentWindow;
-    DemoMcpRecorder::Item item;
+    ImGui::Mcp::Recorder::Item item;
     item.id     = aId;
     item.minX   = aRect.Min.x;
     item.minY   = aRect.Min.y;
@@ -183,7 +191,7 @@ void ImGuiTestEngineHook_ItemAdd(ImGuiContext* apContext, ImGuiID aId, const ImR
 }
 
 void ImGuiTestEngineHook_ItemInfo(ImGuiContext* apContext, ImGuiID aId, const char* aLabel, ImGuiItemStatusFlags aFlags) {
-    auto* recorderPtr = static_cast<DemoMcpRecorder*>(apContext->TestEngine);
+    auto* recorderPtr = static_cast<ImGui::Mcp::Recorder*>(apContext->TestEngine);
     if (recorderPtr != nullptr) {
         recorderPtr->setItemInfo(aId, (aLabel != nullptr) ? std::string(aLabel) : std::string(), static_cast<uint32_t>(aFlags));
     }
@@ -200,4 +208,3 @@ const char* ImGuiTestEngine_FindItemDebugLabel(ImGuiContext* apContext, ImGuiID 
     return nullptr;
 }
 
-#endif  // USE_DEMO_MCP

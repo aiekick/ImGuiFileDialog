@@ -1,19 +1,20 @@
 #pragma once
 
-#ifdef USE_DEMO_MCP
-
-#include <ezlibs/ezMcp/ezMcp.hpp>
+#include "contrib/ezMcp.hpp"
 
 #include <cstdint>
 #include <string>
 #include <vector>
 
+namespace ImGui {
+namespace Mcp {
+
 // the widgets of the last imgui frame, for the ui_tree tool and the targets of the input tools
-// fed by the hooks imgui calls when it is built with IMGUI_ENABLE_TEST_ENGINE : the demo implements
-// these hooks itself (DemoMcpRecorder.cpp), without the test engine
-class DemoMcpRecorder {
+// fed by the hooks imgui calls when it is built with IMGUI_ENABLE_TEST_ENGINE : this component
+// implements these hooks itself (imguiMcpRecorder.cpp), without the imgui test engine
+class Recorder {
 public:
-    // a widget, its rect in the absolute coordinates of imgui (the desktop, the viewports are on)
+    // a widget, its rect in the absolute coordinates of imgui (the desktop when the viewports are on)
     struct Item {
         uint32_t id{};
         std::string label;   // the full label, with its ## part ; empty for a widget without label
@@ -59,4 +60,5 @@ public:
     bool findItem(const Target& aTarget, Item& aoItem, std::string& aoError) const;
 };
 
-#endif  // USE_DEMO_MCP
+}  // namespace Mcp
+}  // namespace ImGui

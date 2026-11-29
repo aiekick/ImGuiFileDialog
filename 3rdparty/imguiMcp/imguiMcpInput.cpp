@@ -1,36 +1,37 @@
-#include <src/mcp/DemoMcpInput.h>
+#include "imguiMcpInput.h"
 
-#ifdef USE_DEMO_MCP
+namespace ImGui {
+namespace Mcp {
 
 namespace {
 
-DemoMcpInputEvent makeMousePos(const ImVec2& aPos) {
-    DemoMcpInputEvent event;
-    event.type = DemoMcpInputEvent::Type::MousePos;
+InputEvent makeMousePos(const ImVec2& aPos) {
+    InputEvent event;
+    event.type = InputEvent::Type::MousePos;
     event.x    = aPos.x;
     event.y    = aPos.y;
     return event;
 }
 
-DemoMcpInputEvent makeMouseButton(int32_t aButton, bool aDown) {
-    DemoMcpInputEvent event;
-    event.type   = DemoMcpInputEvent::Type::MouseButton;
+InputEvent makeMouseButton(int32_t aButton, bool aDown) {
+    InputEvent event;
+    event.type   = InputEvent::Type::MouseButton;
     event.button = aButton;
     event.down   = aDown;
     return event;
 }
 
-DemoMcpInputEvent makeKeyEvent(ImGuiKey aKey, bool aDown) {
-    DemoMcpInputEvent event;
-    event.type = DemoMcpInputEvent::Type::Key;
+InputEvent makeKeyEvent(ImGuiKey aKey, bool aDown) {
+    InputEvent event;
+    event.type = InputEvent::Type::Key;
     event.key  = aKey;
     event.down = aDown;
     return event;
 }
 
 // one step : the mouse there (given again at each step, so the real mouse cannot move it away), and the extra events
-DemoMcpInputStep makeMouseStep(const ImVec2& aPos, const std::vector<DemoMcpInputEvent>& aEvents) {
-    DemoMcpInputStep step;
+InputStep makeMouseStep(const ImVec2& aPos, const std::vector<InputEvent>& aEvents) {
+    InputStep step;
     step.events.push_back(makeMousePos(aPos));
     step.events.insert(step.events.end(), aEvents.begin(), aEvents.end());
     return step;
@@ -38,12 +39,12 @@ DemoMcpInputStep makeMouseStep(const ImVec2& aPos, const std::vector<DemoMcpInpu
 
 }  // namespace
 
-std::vector<DemoMcpInputStep> DemoMcpInput::MakeMove(const ImVec2& aPos) {
+std::vector<InputStep> Input::MakeMove(const ImVec2& aPos) {
     return {makeMouseStep(aPos, {})};
 }
 
-std::vector<DemoMcpInputStep> DemoMcpInput::MakeClick(const ImVec2& aPos, int32_t aButton, bool aDouble) {
-    std::vector<DemoMcpInputStep> steps;
+std::vector<InputStep> Input::MakeClick(const ImVec2& aPos, int32_t aButton, bool aDouble) {
+    std::vector<InputStep> steps;
     steps.push_back(makeMouseStep(aPos, {}));  // the hover first : imgui sees the widget under the mouse before the press
     const int32_t clickCount = aDouble ? 2 : 1;
     for (int32_t clickIdx = 0; clickIdx < clickCount; ++clickIdx) {
@@ -53,9 +54,9 @@ std::vector<DemoMcpInputStep> DemoMcpInput::MakeClick(const ImVec2& aPos, int32_
     return steps;
 }
 
-std::vector<DemoMcpInputStep> DemoMcpInput::MakeDrag(const ImVec2& aFrom, const ImVec2& aTo, int32_t aButton) {
+std::vector<InputStep> Input::MakeDrag(const ImVec2& aFrom, const ImVec2& aTo, int32_t aButton) {
     static const int32_t s_moveSteps = 6;  // several moves : imgui starts a drag past a threshold, and some widgets follow the path
-    std::vector<DemoMcpInputStep> steps;
+    std::vector<InputStep> steps;
     steps.push_back(makeMouseStep(aFrom, {}));
     steps.push_back(makeMouseStep(aFrom, {makeMouseButton(aButton, true)}));
     for (int32_t moveIdx = 1; moveIdx <= s_moveSteps; ++moveIdx) {
@@ -66,30 +67,30 @@ std::vector<DemoMcpInputStep> DemoMcpInput::MakeDrag(const ImVec2& aFrom, const 
     return steps;
 }
 
-std::vector<DemoMcpInputStep> DemoMcpInput::MakeWheel(bool aHasPos, const ImVec2& aPos, const ImVec2& aTurns) {
-    DemoMcpInputEvent wheel;
-    wheel.type = DemoMcpInputEvent::Type::MouseWheel;
+std::vector<InputStep> Input::MakeWheel(bool aHasPos, const ImVec2& aPos, const ImVec2& aTurns) {
+    InputEvent wheel;
+    wheel.type = InputEvent::Type::MouseWheel;
     wheel.x    = aTurns.x;
     wheel.y    = aTurns.y;
-    std::vector<DemoMcpInputStep> steps;
+    std::vector<InputStep> steps;
     if (aHasPos) {
         steps.push_back(makeMouseStep(aPos, {}));
         steps.push_back(makeMouseStep(aPos, {wheel}));
     } else {
-        DemoMcpInputStep step;
+        InputStep step;
         step.events.push_back(wheel);
         steps.push_back(step);
     }
     return steps;
 }
 
-std::vector<DemoMcpInputStep> DemoMcpInput::MakeKey(ImGuiKey aKey, const std::vector<ImGuiKey>& aModifiers) {
-    DemoMcpInputStep press;
+std::vector<InputStep> Input::MakeKey(ImGuiKey aKey, const std::vector<ImGuiKey>& aModifiers) {
+    InputStep press;
     for (const auto& modifier : aModifiers) {
         press.events.push_back(makeKeyEvent(modifier, true));
     }
     press.events.push_back(makeKeyEvent(aKey, true));
-    DemoMcpInputStep release;
+    InputStep release;
     release.events.push_back(makeKeyEvent(aKey, false));
     for (const auto& modifier : aModifiers) {
         release.events.push_back(makeKeyEvent(modifier, false));
@@ -97,16 +98,16 @@ std::vector<DemoMcpInputStep> DemoMcpInput::MakeKey(ImGuiKey aKey, const std::ve
     return {press, release};
 }
 
-std::vector<DemoMcpInputStep> DemoMcpInput::MakeText(const std::string& aText) {
-    DemoMcpInputEvent chars;
-    chars.type  = DemoMcpInputEvent::Type::Chars;
+std::vector<InputStep> Input::MakeText(const std::string& aText) {
+    InputEvent chars;
+    chars.type  = InputEvent::Type::Chars;
     chars.chars = aText;
-    DemoMcpInputStep step;
+    InputStep step;
     step.events.push_back(chars);
     return {step};
 }
 
-bool DemoMcpInput::ParseButton(const ez::mcp::JsonValue& aArguments, int32_t& aoButton, std::string& aoError) {
+bool Input::ParseButton(const ez::mcp::JsonValue& aArguments, int32_t& aoButton, std::string& aoError) {
     aoButton                = ImGuiMouseButton_Left;
     const auto* buttonPtr   = aArguments.isObject() ? aArguments.find("button") : nullptr;
     if ((buttonPtr == nullptr) || buttonPtr->isNull()) {
@@ -126,7 +127,7 @@ bool DemoMcpInput::ParseButton(const ez::mcp::JsonValue& aArguments, int32_t& ao
     return true;
 }
 
-bool DemoMcpInput::ParseKey(const std::string& aName, ImGuiKey& aoKey) {
+bool Input::ParseKey(const std::string& aName, ImGuiKey& aoKey) {
     for (int32_t keyIdx = ImGuiKey_NamedKey_BEGIN; keyIdx < ImGuiKey_NamedKey_END; ++keyIdx) {
         const auto key = static_cast<ImGuiKey>(keyIdx);
         if (aName == ImGui::GetKeyName(key)) {
@@ -137,7 +138,7 @@ bool DemoMcpInput::ParseKey(const std::string& aName, ImGuiKey& aoKey) {
     return false;
 }
 
-bool DemoMcpInput::ParseModifiers(const ez::mcp::JsonValue& aArguments, std::vector<ImGuiKey>& aoModifiers, std::string& aoError) {
+bool Input::ParseModifiers(const ez::mcp::JsonValue& aArguments, std::vector<ImGuiKey>& aoModifiers, std::string& aoError) {
     aoModifiers.clear();
     const auto* modifiersPtr = aArguments.isObject() ? aArguments.find("modifiers") : nullptr;
     if ((modifiersPtr == nullptr) || modifiersPtr->isNull()) {
@@ -166,4 +167,5 @@ bool DemoMcpInput::ParseModifiers(const ez::mcp::JsonValue& aArguments, std::vec
     return true;
 }
 
-#endif  // USE_DEMO_MCP
+}  // namespace Mcp
+}  // namespace ImGui

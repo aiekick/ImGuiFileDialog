@@ -27,16 +27,9 @@ target_compile_definitions(${PROJECT} PRIVATE -DCUSTOM_GPU_PROVIDER_INCLUDE="${C
 target_compile_definitions(${PROJECT} PRIVATE USE_SYSTEM_ICONS)
 target_compile_definitions(${PROJECT} PRIVATE -DCUSTOM_SYSTEM_ICON_PROVIDER_INCLUDE="${CMAKE_CURRENT_SOURCE_DIR}/ImGuiFileDialog/FakeSystemIconProvider.hpp")
 
-# the logic of the MCP server of the demo (src/mcp) : its recorder also gives imgui the hooks of IMGUI_ENABLE_TEST_ENGINE
+# with the MCP server of the demo, imgui calls the hooks of IMGUI_ENABLE_TEST_ENGINE : imguiMcp gives them
 if (USE_DEMO_MCP)
-	target_sources(${PROJECT} PRIVATE
-		${CMAKE_SOURCE_DIR}/src/mcp/DemoMcpRecorder.cpp
-		${CMAKE_SOURCE_DIR}/src/mcp/DemoMcpInput.cpp)
-	target_compile_definitions(${PROJECT} PRIVATE USE_DEMO_MCP IMGUI_ENABLE_TEST_ENGINE)
-	target_include_directories(${PROJECT} PRIVATE ${CMAKE_SOURCE_DIR}/3rdparty/ezlibs/include)
-	if (WIN32)
-		target_link_libraries(${PROJECT} PRIVATE ws2_32)
-	endif()
+	target_link_libraries(${PROJECT} PRIVATE imguiMcp)
 endif()
 
 #############################################################
@@ -259,19 +252,4 @@ SetTest(Test_IGFD_SystemIcons_TypeName_0)
 if (WIN32)
 	SetTest(Test_IGFD_SystemIcons_Win_0)
 	SetTest(Test_IGFD_SystemIcons_Win_1)
-endif()
-
-## Test_DemoMcp -- the MCP server of the demo
-if (USE_DEMO_MCP)
-	SetTest(Test_DemoMcp_Recorder_LastFrame)
-	SetTest(Test_DemoMcp_Recorder_ItemInfo)
-	SetTest(Test_DemoMcp_Recorder_FindItem)
-	SetTest(Test_DemoMcp_Recorder_VisibleFirst)
-	SetTest(Test_DemoMcp_Recorder_ParseTarget)
-	SetTest(Test_DemoMcp_Recorder_PartialLabel)
-	SetTest(Test_DemoMcp_Input_Click)
-	SetTest(Test_DemoMcp_Input_Drag)
-	SetTest(Test_DemoMcp_Input_Wheel)
-	SetTest(Test_DemoMcp_Input_Key)
-	SetTest(Test_DemoMcp_Input_Button)
 endif()
