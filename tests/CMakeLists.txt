@@ -27,9 +27,9 @@ target_compile_definitions(${PROJECT} PRIVATE -DCUSTOM_GPU_PROVIDER_INCLUDE="${C
 target_compile_definitions(${PROJECT} PRIVATE USE_SYSTEM_ICONS)
 target_compile_definitions(${PROJECT} PRIVATE -DCUSTOM_SYSTEM_ICON_PROVIDER_INCLUDE="${CMAKE_CURRENT_SOURCE_DIR}/ImGuiFileDialog/FakeSystemIconProvider.hpp")
 
-# with the MCP server of the demo, imgui calls the hooks of IMGUI_ENABLE_TEST_ENGINE : imguiMcp gives them
+# with the MCP server of the demo, imgui calls the hooks of IMGUI_ENABLE_TEST_ENGINE : immcp gives them
 if (USE_DEMO_MCP)
-	target_link_libraries(${PROJECT} PRIVATE imguiMcp)
+	target_link_libraries(${PROJECT} PRIVATE immcp)
 endif()
 
 #############################################################

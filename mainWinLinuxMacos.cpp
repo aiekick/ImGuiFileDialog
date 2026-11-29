@@ -12,8 +12,8 @@
 #include <src/gui/DemoDialog.h>
 #ifdef USE_DEMO_MCP
 #include <ezlibs/ezArgs.hpp>
-#include <imguiMcp.h>
-#include <imguiMcpCoutCapture.h>
+#include <immcp.h>
+#include <immcp_cout_capture.h>
 #endif  // USE_DEMO_MCP
 
 #include "3rdparty/imgui/backends/imgui_impl_opengl3.h"
@@ -51,7 +51,7 @@
 
 #ifdef USE_DEMO_MCP
 // the tool of the demo : the state of its file dialogs, one JSON object per line
-static void addDemoMcpTools(ImGui::Mcp::Server& aoServer, DemoDialog& aoDemoDialog) {
+static void addDemoMcpTools(immcp::Server& aoServer, DemoDialog& aoDemoDialog) {
     ez::mcp::Tool dialogStateTool;
     dialogStateTool.name        = "dialog_state";
     dialogStateTool.description = "The state of the file dialogs of the demo : opened, key, current path, file name, filter, selection, display mode and zoom.";
@@ -176,10 +176,10 @@ int main(int argc, char** argv) {
     demoDialog.init(15.0f);
 
 #ifdef USE_DEMO_MCP
-    ImGui::Mcp::Server mcpServer;
+    immcp::Server mcpServer;
     mcpServer.init("ImGuiFileDialogDemo");
     addDemoMcpTools(mcpServer, demoDialog);
-    ImGui::Mcp::ImGuiMcpCoutCapture coutCapture;  // std::cout / std::cerr of the demo and IGFD_COUT of the lib reach the logs tool
+    immcp::CoutCapture coutCapture;  // std::cout / std::cerr of the demo and IGFD_COUT of the lib reach the logs tool
     coutCapture.start(mcpServer);
     if (args.isPresent("--mcp")) {
         const auto port = std::atoi(args.getValue<std::string>("--mcp").c_str());

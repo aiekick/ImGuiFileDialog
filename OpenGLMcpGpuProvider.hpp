@@ -1,6 +1,6 @@
 #pragma once
 
-// the gpu provider of the imguiMcp component in the demo, given by CUSTOM_IMGUI_MCP_GPU_PROVIDER_INCLUDE (see CMakeLists.txt) :
+// the gpu provider of the immcp component in the demo, given by CUSTOM_IMMCP_GPU_PROVIDER_INCLUDE (see CMakeLists.txt) :
 // the capture tool reads the back buffer of the main window, after its render and before its swap
 
 #include <cstdint>
@@ -17,9 +17,9 @@
 #include <GLES3/gl3.h>  // Use GL ES 3
 #endif
 
-class OpenGLMcpGpuProvider : public ImGui::Mcp::ImGuiMcpGpuProvider {
+class OpenGLMcpGpuProvider : public immcp::GpuProvider {
 public:
-    bool readFramebuffer(const ImGui::Mcp::FramebufferArea& aArea, std::vector<uint8_t>& aoRgba) override {
+    bool readFramebuffer(const immcp::FramebufferArea& aArea, std::vector<uint8_t>& aoRgba) override {
         if ((aArea.width <= 0) || (aArea.height <= 0)) {
             return false;
         }
@@ -37,4 +37,4 @@ public:
     }
 };
 
-#define IMGUI_MCP_GPU_PROVIDER_OVERRIDE OpenGLMcpGpuProvider
+#define IMMCP_GPU_PROVIDER_OVERRIDE OpenGLMcpGpuProvider
