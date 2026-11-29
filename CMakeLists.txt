@@ -191,6 +191,8 @@ if (USE_DEMO_MCP)
 	add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/imguiMcp)
 	target_compile_definitions(imguiMcp PRIVATE -DCUSTOM_IMGUI_MCP_GPU_PROVIDER_INCLUDE="${CMAKE_CURRENT_SOURCE_DIR}/OpenGLMcpGpuProvider.hpp")
 	target_link_libraries(imguiMcp PRIVATE ${GLAD_LIBRARIES})
+	# the own widgets of the lib (its file list selectable) give their label to the hooks only when it is built with the define too
+	target_compile_definitions(ImGuiFileDialog PRIVATE IMGUI_ENABLE_TEST_ENGINE)
 	target_compile_definitions(${PROJECT} PRIVATE USE_DEMO_MCP)
 	target_include_directories(${PROJECT} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/ezlibs/include)  # ezArgs, for --mcp
 	target_link_libraries(${PROJECT} PRIVATE imguiMcp)
