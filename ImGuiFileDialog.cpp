@@ -2418,8 +2418,10 @@ void IGFD::FileManager::m_completeFileInfos(const std::shared_ptr<FileInfos>& ap
 void IGFD::FileManager::m_removeFileNameInSelection(const std::string& aFileName) {
     m_selectedFileNames.erase(aFileName);
 
-    if (m_selectedFileNames.size() == 1) {
-        snprintf(fileNameBuffer, MAX_FILE_DIALOG_NAME_BUFFER, "%s", aFileName.c_str());
+    if (m_selectedFileNames.empty()) {
+        IGFD::Utils::ResetBuffer(fileNameBuffer);
+    } else if (m_selectedFileNames.size() == 1) {
+        snprintf(fileNameBuffer, MAX_FILE_DIALOG_NAME_BUFFER, "%s", m_selectedFileNames.begin()->c_str());  // the remaining one
     } else {
         snprintf(fileNameBuffer, MAX_FILE_DIALOG_NAME_BUFFER, "%zu files Selected", m_selectedFileNames.size());
     }
@@ -2590,11 +2592,17 @@ bool IGFD::FileManager::selectDirectory(const std::shared_ptr<FileInfos>& apInfo
     return pathClick;
 }
 
-void IGFD::FileManager::selectAllFileNames() {
+void IGFD::FileManager::selectAllFileNames(const FileDialogInternal& aFileDialogInternal) {
+    // what a mouse can select among the displayed entries (the directories only in directory mode), in the displayed order, up to the selection max (0 for infinite)
+    const auto countSelectionMax = static_cast<size_t>(ImMax(aFileDialogInternal.getDialogConfig().countSelectionMax, 0));
     m_selectedFileNames.clear();
+    IGFD::Utils::ResetBuffer(fileNameBuffer);
     for (const auto& pInfos : m_filteredFileList) {
-        if (pInfos != nullptr) {
-            m_addFileNameInSelection(pInfos->fileNameExt, true);
+        if ((countSelectionMax != 0U) && (m_selectedFileNames.size() >= countSelectionMax)) {
+            break;
+        }
+        if ((pInfos != nullptr) && (dialogDirectoryMode || !pInfos->fileType.isDir())) {
+            m_addFileNameInSelection(pInfos->fileNameExt, true);  // . and .. are refused there
         }
     }
 }
@@ -2606,80 +2614,60 @@ void IGFD::FileManager::selectFileName(const std::shared_ptr<FileInfos>& apInfos
     m_addFileNameInSelection(apInfos->fileNameExt, true);
 }
 
-void IGFD::FileManager::selectOrDeselectFileName(const FileDialogInternal& aFileDialogInternal, const std::shared_ptr<FileInfos>& apInfos) {
+void IGFD::FileManager::selectOrDeselectFileName(const FileDialogInternal& aFileDialogInternal, const std::shared_ptr<FileInfos>& apInfos, const bool aIsCtrlDown,
+                                                 const bool aIsShiftDown) {
     if (!apInfos.use_count()) {
         return;
     }
-
-    const auto countSelectionMax = static_cast<size_t>(aFileDialogInternal.getDialogConfig().countSelectionMax);  // 0 for infinite
-
-    if (ImGui::IsKeyDown(ImGuiMod_Ctrl)) {
-        if (countSelectionMax == 0) {                                                       // infinite selection
-            if (m_selectedFileNames.find(apInfos->fileNameExt) == m_selectedFileNames.end()) {  // not found +> add
-                m_addFileNameInSelection(apInfos->fileNameExt, true);
-            } else {  // found +> remove
-                m_removeFileNameInSelection(apInfos->fileNameExt);
-            }
-        } else {  // selection limited by size
-            if (m_selectedFileNames.size() < countSelectionMax) {
-                if (m_selectedFileNames.find(apInfos->fileNameExt) == m_selectedFileNames.end()) {  // not found +> add
-                    m_addFileNameInSelection(apInfos->fileNameExt, true);
-                } else {  // found +> remove
-                    m_removeFileNameInSelection(apInfos->fileNameExt);
-                }
-            }
-        }
-    } else if (ImGui::IsKeyDown(ImGuiMod_Shift)) {
-        if (countSelectionMax != 1) {
-            m_selectedFileNames.clear();
-            // we will iterate filelist and get the last selection after the start selection
-            bool startMultiSelection     = false;
-            std::string fileNameToSelect = apInfos->fileNameExt;
-            std::string savedLastSelectedFileName;  // for invert selection mode
-            for (const auto& file : m_fileList) {
-                if (!file.use_count()) {
-                    continue;
-                }
-                bool canTake = true;
-                if (!file->searchForTag(aFileDialogInternal.searchManager.searchTag)) canTake = false;
-                if (canTake) {  // if not filtered, we will take files who are filtered by the dialog
-                    if (file->fileNameExt == m_lastSelectedFileName) {
-                        startMultiSelection = true;
-                        m_addFileNameInSelection(m_lastSelectedFileName, false);
-                    } else if (startMultiSelection) {
-                        if (countSelectionMax == 0) {  // infinite selection
-                            m_addFileNameInSelection(file->fileNameExt, false);
-                        } else {  // selection limited by size
-                            if (m_selectedFileNames.size() < countSelectionMax) {
-                                m_addFileNameInSelection(file->fileNameExt, false);
-                            } else {
-                                startMultiSelection = false;
-                                if (!savedLastSelectedFileName.empty()) m_lastSelectedFileName = savedLastSelectedFileName;
-                                break;
-                            }
-                        }
-                    }
-
-                    if (file->fileNameExt == fileNameToSelect) {
-                        if (!startMultiSelection) {  // we are before the last Selected FileName, so we must inverse
-                            savedLastSelectedFileName = m_lastSelectedFileName;
-                            m_lastSelectedFileName    = fileNameToSelect;
-                            fileNameToSelect          = savedLastSelectedFileName;
-                            startMultiSelection       = true;
-                            m_addFileNameInSelection(m_lastSelectedFileName, false);
-                        } else {
-                            startMultiSelection = false;
-                            if (!savedLastSelectedFileName.empty()) m_lastSelectedFileName = savedLastSelectedFileName;
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-    } else {
+    const auto countSelectionMax = static_cast<size_t>(ImMax(aFileDialogInternal.getDialogConfig().countSelectionMax, 0));  // 0 for infinite
+    const bool isSingle          = (countSelectionMax == 1U);
+    if (isSingle || (!aIsCtrlDown && !aIsShiftDown)) {
+        // a plain click, or any click when only one entry can be selected
         m_selectedFileNames.clear();
         IGFD::Utils::ResetBuffer(fileNameBuffer);
         m_addFileNameInSelection(apInfos->fileNameExt, true);
+    } else if (aIsCtrlDown) {
+        // toggles : a selected entry can always be removed, a new one is added below the max only
+        if (m_selectedFileNames.find(apInfos->fileNameExt) != m_selectedFileNames.end()) {
+            m_removeFileNameInSelection(apInfos->fileNameExt);
+        } else if ((countSelectionMax == 0U) || (m_selectedFileNames.size() < countSelectionMax)) {
+            m_addFileNameInSelection(apInfos->fileNameExt, true);
+        }
+    } else {
+        // the range from the last selected entry (the anchor, it stays) to this one, over the displayed entries in their order
+        size_t anchorIdx = m_filteredFileList.size();
+        size_t targetIdx = m_filteredFileList.size();
+        for (size_t fileIdx = 0U; fileIdx < m_filteredFileList.size(); ++fileIdx) {
+            const auto& pInfos = m_filteredFileList[fileIdx];
+            if (pInfos == nullptr) {
+                continue;
+            }
+            if (pInfos->fileNameExt == m_lastSelectedFileName) {
+                anchorIdx = fileIdx;
+            }
+            if (pInfos->fileNameExt == apInfos->fileNameExt) {
+                targetIdx = fileIdx;
+            }
+        }
+        m_selectedFileNames.clear();
+        IGFD::Utils::ResetBuffer(fileNameBuffer);
+        if ((anchorIdx == m_filteredFileList.size()) || (targetIdx == m_filteredFileList.size())) {
+            m_addFileNameInSelection(apInfos->fileNameExt, true);  // no anchor in the view : a plain click
+            return;
+        }
+        const size_t firstIdx = ImMin(anchorIdx, targetIdx);
+        const size_t lastIdx  = ImMax(anchorIdx, targetIdx);
+        // walked from the anchor : the max cuts the far end of the range
+        for (size_t stepIdx = 0U; stepIdx <= (lastIdx - firstIdx); ++stepIdx) {
+            if ((countSelectionMax != 0U) && (m_selectedFileNames.size() >= countSelectionMax)) {
+                break;
+            }
+            const size_t fileIdx = (anchorIdx <= targetIdx) ? (firstIdx + stepIdx) : (lastIdx - stepIdx);
+            const auto& pInfos   = m_filteredFileList[fileIdx];
+            if ((pInfos != nullptr) && (dialogDirectoryMode || !pInfos->fileType.isDir())) {  // the directories only in directory mode
+                m_addFileNameInSelection(pInfos->fileNameExt, false);
+            }
+        }
     }
 }
 
@@ -2941,12 +2929,6 @@ void IGFD::FileDialogInternal::endFrame() {
         }
         if (ImGui::IsKeyReleased(ImGuiKey_Escape)) {
             fileManager.inputPathActivated = false;
-        }
-    }
-
-    if (ImGui::IsKeyDown(ImGuiMod_Ctrl)) {
-        if (ImGui::IsKeyDown(SelectAllFilesKey)) {
-            fileManager.selectAllFileNames();
         }
     }
 }
@@ -5285,6 +5267,12 @@ void IGFD::FileDialog::m_drawContent() {
         }
     }
 
+    // ctrl + A selects all : once per press, only when the dialog has the focus and no widget is in use (a text field keeps its own ctrl + A)
+    if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::IsAnyItemActive() && ImGui::IsKeyDown(ImGuiMod_Ctrl) &&
+        ImGui::IsKeyPressed(SelectAllFilesKey, false)) {
+        m_fileDialogInternal.fileManager.selectAllFileNames(m_fileDialogInternal);
+    }
+
     if (m_fileDialogInternal.getDialogConfig().sidePane) {
         m_drawSidePane(size.y);
     }
@@ -5484,7 +5472,7 @@ void IGFD::FileDialog::m_handleItemClick(const std::shared_ptr<FileInfos>& apInf
             if (ImGui::IsMouseDoubleClicked(0)) {  // 0 -> left mouse button double click
                 fdi.pathClicked = fdi.selectDirectory(apInfos);
             } else if (fdi.dialogDirectoryMode) {  // directory chooser
-                fdi.selectOrDeselectFileName(m_fileDialogInternal, apInfos);
+                fdi.selectOrDeselectFileName(m_fileDialogInternal, apInfos, ImGui::IsKeyDown(ImGuiMod_Ctrl), ImGui::IsKeyDown(ImGuiMod_Shift));
             } else {
                 fdi.pathClicked = fdi.selectDirectory(apInfos);
             }
@@ -5492,11 +5480,11 @@ void IGFD::FileDialog::m_handleItemClick(const std::shared_ptr<FileInfos>& apInf
             if (ImGui::IsMouseDoubleClicked(0)) {  // 0 -> left mouse button double click
                 fdi.pathClicked = fdi.selectDirectory(apInfos);
             } else if (fdi.dialogDirectoryMode) {  // directory chooser
-                fdi.selectOrDeselectFileName(m_fileDialogInternal, apInfos);
+                fdi.selectOrDeselectFileName(m_fileDialogInternal, apInfos, ImGui::IsKeyDown(ImGuiMod_Ctrl), ImGui::IsKeyDown(ImGuiMod_Shift));
             }
         }
     } else {
-        fdi.selectOrDeselectFileName(m_fileDialogInternal, apInfos);
+        fdi.selectOrDeselectFileName(m_fileDialogInternal, apInfos, ImGui::IsKeyDown(ImGuiMod_Ctrl), ImGui::IsKeyDown(ImGuiMod_Shift));
         if (ImGui::IsMouseDoubleClicked(0)) {
             m_fileDialogInternal.isOk = true;
         }

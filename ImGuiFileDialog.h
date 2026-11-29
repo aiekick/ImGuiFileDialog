@@ -691,9 +691,10 @@ public:
     void setCurrentPath(const std::string& aCurrentPath);                  // set the current path
     void setDefaultFileName(const std::string& aFileName);
     bool selectDirectory(const std::shared_ptr<FileInfos>& apInfos);  // enter directory
-    void selectAllFileNames();
+    void selectAllFileNames(const FileDialogInternal& aFileDialogInternal);  // the displayed entries a mouse can select (the directories only in directory mode, never . nor ..), up to countSelectionMax
     void selectFileName(const std::shared_ptr<FileInfos>& apInfos);            // add a filename in selection
-    void selectOrDeselectFileName(const FileDialogInternal& aFileDialogInternal, const std::shared_ptr<FileInfos>& apInfos);  // add/remove a filename in selection
+    void selectOrDeselectFileName(const FileDialogInternal& aFileDialogInternal, const std::shared_ptr<FileInfos>& apInfos,  // add/remove a filename in selection
+                                  const bool aIsCtrlDown, const bool aIsShiftDown);  // ctrl toggles, shift selects the range from the last selected entry
     void setCurrentDir(const std::string& aPath);                                                                            // define current directory for scan
     void scanDir(const FileDialogInternal& aFileDialogInternal,
                  const std::string& aPath);  // scan the directory for retrieve the file list
