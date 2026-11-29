@@ -188,7 +188,9 @@ target_compile_definitions(${PROJECT} PRIVATE -DCUSTOM_IMGUIFILEDIALOG_CONFIG="$
 
 if (USE_DEMO_MCP)
 	# the MCP server of the demo (src/mcp) : ezMcp and ezArgs from ezlibs, the system sockets
-	target_compile_definitions(${PROJECT} PRIVATE USE_DEMO_MCP)
+	target_compile_definitions(${PROJECT} PRIVATE USE_DEMO_MCP IMGUI_ENABLE_TEST_ENGINE)
+	# imgui calls the hooks of src/mcp/DemoMcpRecorder.cpp for every widget (ui_tree, the targets of the input tools)
+	target_compile_definitions(imgui PRIVATE IMGUI_ENABLE_TEST_ENGINE)
 	target_include_directories(${PROJECT} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/ezlibs/include)
 	if (WIN32)
 		target_link_libraries(${PROJECT} PRIVATE ws2_32)

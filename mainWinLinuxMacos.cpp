@@ -136,7 +136,7 @@ int main(int argc, char** argv) {
 
 #ifdef USE_DEMO_MCP
     DemoMcp demoMcp;
-    demoMcp.init();
+    demoMcp.init(&demoDialog);
     if (args.isPresent("--mcp")) {
         const auto port = std::atoi(args.getValue<std::string>("--mcp").c_str());
         if ((port > 0) && (port <= 65535)) {
@@ -163,13 +163,12 @@ int main(int argc, char** argv) {
 
         glfwGetFramebufferSize(window, &display_w, &display_h);
 
-#ifdef USE_DEMO_MCP
-        demoMcp.beginFrame();  // the calls of the clients run here, on the app thread
-#endif  // USE_DEMO_MCP
-
         // Start the Dear ImGui frame
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
+#ifdef USE_DEMO_MCP
+        demoMcp.beginFrame();  // the calls of the clients run here, on the app thread ; its inputs come after the ones of the backend
+#endif  // USE_DEMO_MCP
         ImGui::NewFrame();
 
 #ifdef IMGUI_HAS_VIEWPORT
