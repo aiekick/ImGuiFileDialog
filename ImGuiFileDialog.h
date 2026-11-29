@@ -431,10 +431,20 @@ public:
 class IGFD_API FilterManager {
     friend class TestFilterManager;
 private:
+    // a style given by setFileStyle, its criteria regex compiled once
+    struct FileStyleEntry {
+        IGFD_FileStyleFlags flags = 0;
+        std::string criteria;
+        bool isRegex      = false;  // a criteria between (( and ))
+        bool isRegexValid = false;  // false for a broken regex : it styles nothing
+        std::regex regex;
+        std::shared_ptr<FileStyle> stylePtr;
+    };
+
+private:
     std::vector<FilterInfos> m_parsedFilters;
-    std::unordered_map<IGFD_FileStyleFlags, std::unordered_map<std::string, std::shared_ptr<FileStyle> > > m_filesStyle;  // file infos for file
-                                                                                                                          // extention only
-    std::vector<FileStyle::FileStyleFunctor> m_filesStyleFunctors;                                                        // file style via lambda function
+    std::vector<FileStyleEntry> m_filesStyle;                       // the registration order is the priority : the first matching style wins
+    std::vector<FileStyle::FileStyleFunctor> m_filesStyleFunctors;  // file style via lambda function, they win over m_filesStyle
     FilterInfos m_selectedFilter;
 
 public:
@@ -462,6 +472,11 @@ public:
     std::string replaceExtentionWithCurrentFilterIfNeeded(const std::string& aFileName,
                                                           IGFD_ResultMode aFlag) const;  // replace the extention of the current file by the selected filter
     void setDefaultFilterIfNotDefined();                                                 // define the first filter if no filter is selected
+
+private:
+    void m_setFileStyle(const IGFD_FileStyleFlags& aFlags, const char* aCriteria, const std::shared_ptr<FileStyle>& apStyle);
+    static bool m_isCriteriaMatching(const FileStyleEntry& aEntry, const std::string& aText);
+    static bool m_isFileStyleMatching(const FileStyleEntry& aEntry, const FileInfos& aFileInfos);
 };
 
 class IGFD_API FileType {

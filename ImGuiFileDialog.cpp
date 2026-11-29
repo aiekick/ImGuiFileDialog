@@ -1586,83 +1586,39 @@ bool IGFD::FilterManager::setSelectedFilterAt(int32_t aFilterIdx) {
     return false;
 }
 
-void IGFD::FilterManager::setFileStyle(const IGFD_FileStyleFlags& aFlags, const char* aCriteria, const FileStyle& aInfos) {
-    std::string _criteria                  = (aCriteria != nullptr) ? std::string(aCriteria) : "";
-    m_filesStyle[aFlags][_criteria]        = std::make_shared<FileStyle>(aInfos);
-    m_filesStyle[aFlags][_criteria]->flags = aFlags;
-}
-
-// will be called internally
-// will not been exposed to IGFD API
-bool IGFD::FilterManager::fillFileStyle(std::shared_ptr<FileInfos> apFileInfos) const {
-    // todo : better system to found regarding what style to priorize regarding other
-    // maybe with a lambda fucntion for let the user use his style
-    // according to his use case
-    if (apFileInfos.use_count() && !m_filesStyle.empty()) {
-        for (const auto& _flag : m_filesStyle) {
-            for (const auto& _file : _flag.second) {
-                if ((_flag.first & IGFD_FileStyleByTypeDir && _flag.first & IGFD_FileStyleByTypeLink && apFileInfos->fileType.isDir() && apFileInfos->fileType.isSymLink()) ||
-                    (_flag.first & IGFD_FileStyleByTypeFile && _flag.first & IGFD_FileStyleByTypeLink && apFileInfos->fileType.isFile() && apFileInfos->fileType.isSymLink()) ||
-                    (_flag.first & IGFD_FileStyleByTypeLink && apFileInfos->fileType.isSymLink()) || (_flag.first & IGFD_FileStyleByTypeDir && apFileInfos->fileType.isDir()) ||
-                    (_flag.first & IGFD_FileStyleByTypeFile && apFileInfos->fileType.isFile())) {
-                    if (_file.first.empty()) {  // for all links
-                        apFileInfos->fileStyle = _file.second;
-                    } else if (_file.first.find("((") != std::string::npos && std::regex_search(apFileInfos->fileNameExt,
-                                                                                                std::regex(_file.first))) {  // for links who are equal to style criteria
-                        apFileInfos->fileStyle = _file.second;
-                    } else if (_file.first == apFileInfos->fileNameExt) {  // for links who are equal to style criteria
-                        apFileInfos->fileStyle = _file.second;
-                    }
-                }
-
-                if (_flag.first & IGFD_FileStyleByExtention) {
-                    if (_file.first.find("((") != std::string::npos && std::regex_search(apFileInfos->fileExtLevels[0], std::regex(_file.first))) {
-                        apFileInfos->fileStyle = _file.second;
-                    } else if (apFileInfos->searchForExt(_file.first, false)) {
-                        apFileInfos->fileStyle = _file.second;
-                    }
-                }
-
-                if (_flag.first & IGFD_FileStyleByFullName) {
-                    if (_file.first.find("((") != std::string::npos && std::regex_search(apFileInfos->fileNameExt, std::regex(_file.first))) {
-                        apFileInfos->fileStyle = _file.second;
-                    } else if (_file.first == apFileInfos->fileNameExt) {
-                        apFileInfos->fileStyle = _file.second;
-                    }
-                }
-
-                if (_flag.first & IGFD_FileStyleByContainedInFullName) {
-                    if (_file.first.find("((") != std::string::npos && std::regex_search(apFileInfos->fileNameExt, std::regex(_file.first))) {
-                        apFileInfos->fileStyle = _file.second;
-                    } else if (apFileInfos->fileNameExt.find(_file.first) != std::string::npos) {
-                        apFileInfos->fileStyle = _file.second;
-                    }
-                }
-
-                for (auto& functor : m_filesStyleFunctors) {
-                    if (functor) {
-                        FileStyle result;
-                        if (functor(*(apFileInfos.get()), result)) {
-                            apFileInfos->fileStyle = std::make_shared<FileStyle>(std::move(result));
-                        }
-                    }
-                }
-
-                if (apFileInfos->fileStyle.use_count()) {
-                    return true;
-                }
-            }
+void IGFD::FilterManager::m_setFileStyle(const IGFD_FileStyleFlags& aFlags, const char* aCriteria, const std::shared_ptr<FileStyle>& apStyle) {
+    const std::string criteria = (aCriteria != nullptr) ? std::string(aCriteria) : std::string();
+    apStyle->flags             = aFlags;
+    // a style given again is updated in place : it keeps its rank
+    for (auto& entry : m_filesStyle) {
+        if ((entry.flags == aFlags) && (entry.criteria == criteria)) {
+            entry.stylePtr = apStyle;
+            return;
         }
     }
+    FileStyleEntry entry;
+    entry.flags    = aFlags;
+    entry.criteria = criteria;
+    entry.isRegex  = (criteria.find("((") != std::string::npos);
+    entry.stylePtr = apStyle;
+    if (entry.isRegex) {
+        // compiled once here, not for each scanned file ; a broken user regex must not throw during the scan
+        try {
+            entry.regex        = std::regex(criteria);
+            entry.isRegexValid = true;
+        } catch (const std::exception& /*ex*/) {
+            entry.isRegexValid = false;
+        }
+    }
+    m_filesStyle.push_back(entry);
+}
 
-    return false;
+void IGFD::FilterManager::setFileStyle(const IGFD_FileStyleFlags& aFlags, const char* aCriteria, const FileStyle& aInfos) {
+    m_setFileStyle(aFlags, aCriteria, std::make_shared<FileStyle>(aInfos));
 }
 
 void IGFD::FilterManager::setFileStyle(const IGFD_FileStyleFlags& aFlags, const char* aCriteria, const ImVec4& aColor, const std::string& aIcon, ImFont* apFont) {
-    std::string _criteria;
-    if (aCriteria) _criteria = std::string(aCriteria);
-    m_filesStyle[aFlags][_criteria]        = std::make_shared<FileStyle>(aColor, aIcon, apFont);
-    m_filesStyle[aFlags][_criteria]->flags = aFlags;
+    m_setFileStyle(aFlags, aCriteria, std::make_shared<FileStyle>(aColor, aIcon, apFont));
 }
 
 void IGFD::FilterManager::setFileStyle(FileStyle::FileStyleFunctor aFunctor) {
@@ -1671,58 +1627,98 @@ void IGFD::FilterManager::setFileStyle(FileStyle::FileStyleFunctor aFunctor) {
     }
 }
 
-// todo : refactor this fucking function
-bool IGFD::FilterManager::getFileStyle(const IGFD_FileStyleFlags& aFlags, const std::string& aCriteria, ImVec4* aoColor, std::string* aoIcon, ImFont** aoFont) {
-    if (aoColor) {
-        if (!m_filesStyle.empty()) {
-            if (m_filesStyle.find(aFlags) != m_filesStyle.end()) {  // found
-                if (aFlags & IGFD_FileStyleByContainedInFullName) {
-                    // search for aCriteria who are containing the criteria
-                    for (const auto& _file : m_filesStyle.at(aFlags)) {
-                        if (aCriteria.find(_file.first) != std::string::npos) {
-                            if (_file.second.use_count()) {
-                                *aoColor = _file.second->color;
-                                if (aoIcon) *aoIcon = _file.second->icon;
-                                if (aoFont) *aoFont = _file.second->font;
-                                return true;
-                            }
-                        }
-                    }
-                } else {
-                    if (m_filesStyle.at(aFlags).find(aCriteria) != m_filesStyle.at(aFlags).end()) {  // found
-                        *aoColor = m_filesStyle[aFlags][aCriteria]->color;
-                        if (aoIcon) *aoIcon = m_filesStyle[aFlags][aCriteria]->icon;
-                        if (aoFont) *aoFont = m_filesStyle[aFlags][aCriteria]->font;
-                        return true;
-                    }
-                }
-            } else {
-                // search for flag composition
-                for (const auto& _flag : m_filesStyle) {
-                    if (_flag.first & aFlags) {
-                        if (_flag.first & IGFD_FileStyleByContainedInFullName) {
-                            // search for aCriteria who are containing the criteria
-                            for (const auto& _file : m_filesStyle.at(_flag.first)) {
-                                if (aCriteria.find(_file.first) != std::string::npos) {
-                                    if (_file.second.use_count()) {
-                                        *aoColor = _file.second->color;
-                                        if (aoIcon) *aoIcon = _file.second->icon;
-                                        if (aoFont) *aoFont = _file.second->font;
-                                        return true;
-                                    }
-                                }
-                            }
-                        } else {
-                            if (m_filesStyle.at(_flag.first).find(aCriteria) != m_filesStyle.at(_flag.first).end()) {  // found
-                                *aoColor = m_filesStyle[_flag.first][aCriteria]->color;
-                                if (aoIcon) *aoIcon = m_filesStyle[_flag.first][aCriteria]->icon;
-                                if (aoFont) *aoFont = m_filesStyle[_flag.first][aCriteria]->font;
-                                return true;
-                            }
-                        }
-                    }
-                }
+// the regex criteria searched in aText, or the plain criteria equal to aText
+bool IGFD::FilterManager::m_isCriteriaMatching(const FileStyleEntry& aEntry, const std::string& aText) {
+    if (aEntry.isRegex && aEntry.isRegexValid && std::regex_search(aText, aEntry.regex)) {
+        return true;
+    }
+    return (aEntry.criteria == aText);
+}
+
+bool IGFD::FilterManager::m_isFileStyleMatching(const FileStyleEntry& aEntry, const FileInfos& aFileInfos) {
+    const auto& flags    = aEntry.flags;
+    const auto& fileType = aFileInfos.fileType;
+    // the flags of a style are alternatives : one of them matching is enough
+    const bool isTypeMatching = (((flags & IGFD_FileStyleByTypeLink) != 0) && fileType.isSymLink()) ||  //
+                                (((flags & IGFD_FileStyleByTypeDir) != 0) && fileType.isDir()) ||        //
+                                (((flags & IGFD_FileStyleByTypeFile) != 0) && fileType.isFile());
+    if (isTypeMatching && (aEntry.criteria.empty() || m_isCriteriaMatching(aEntry, aFileInfos.fileNameExt))) {
+        return true;
+    }
+    if ((flags & IGFD_FileStyleByExtention) != 0) {
+        if (aEntry.isRegex) {
+            if (aEntry.isRegexValid && std::regex_search(aFileInfos.fileExtLevels[0], aEntry.regex)) {
+                return true;
             }
+        } else if (aFileInfos.searchForExt(aEntry.criteria, false)) {
+            return true;
+        }
+    }
+    if (((flags & IGFD_FileStyleByFullName) != 0) && m_isCriteriaMatching(aEntry, aFileInfos.fileNameExt)) {
+        return true;
+    }
+    if ((flags & IGFD_FileStyleByContainedInFullName) != 0) {
+        if (aEntry.isRegex) {
+            if (aEntry.isRegexValid && std::regex_search(aFileInfos.fileNameExt, aEntry.regex)) {
+                return true;
+            }
+        } else if (aFileInfos.fileNameExt.find(aEntry.criteria) != std::string::npos) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// will be called internally
+// will not been exposed to IGFD API
+bool IGFD::FilterManager::fillFileStyle(std::shared_ptr<FileInfos> apFileInfos) const {
+    if (apFileInfos == nullptr) {
+        return false;
+    }
+    // the first registered style matching the file wins
+    for (const auto& entry : m_filesStyle) {
+        if (m_isFileStyleMatching(entry, *apFileInfos)) {
+            apFileInfos->fileStyle = entry.stylePtr;
+            break;
+        }
+    }
+    // then the functors, once per file : the last one answering true wins over the styles above
+    for (const auto& functor : m_filesStyleFunctors) {
+        if (functor) {
+            FileStyle result;
+            if (functor(*apFileInfos, result)) {
+                apFileInfos->fileStyle = std::make_shared<FileStyle>(std::move(result));
+            }
+        }
+    }
+    return (apFileInfos->fileStyle != nullptr);
+}
+
+bool IGFD::FilterManager::getFileStyle(const IGFD_FileStyleFlags& aFlags, const std::string& aCriteria, ImVec4* aoColor, std::string* aoIcon, ImFont** aoFont) {
+    if (aoColor == nullptr) {
+        return false;
+    }
+    // the styles of these very flags, else (when there is none) the styles sharing one of these flags
+    bool hasExactFlags = false;
+    for (const auto& entry : m_filesStyle) {
+        hasExactFlags = hasExactFlags || (entry.flags == aFlags);
+    }
+    for (const auto& entry : m_filesStyle) {
+        const bool isCandidate = hasExactFlags ? (entry.flags == aFlags) : ((entry.flags & aFlags) != 0);
+        if (!isCandidate || (entry.stylePtr == nullptr)) {
+            continue;
+        }
+        // a contained criteria is searched in aCriteria, the others are equal to it
+        const bool isFound = ((entry.flags & IGFD_FileStyleByContainedInFullName) != 0) ? (aCriteria.find(entry.criteria) != std::string::npos) : (entry.criteria == aCriteria);
+        if (isFound) {
+            *aoColor = entry.stylePtr->color;
+            if (aoIcon != nullptr) {
+                *aoIcon = entry.stylePtr->icon;
+            }
+            if (aoFont != nullptr) {
+                *aoFont = entry.stylePtr->font;
+            }
+            return true;
         }
     }
     return false;
