@@ -185,6 +185,9 @@ SetTest(Test_IGFD_FileManager_Selection_All_0)
 SetTest(Test_IGFD_FileManager_ResultingPaths_File_0)
 SetTest(Test_IGFD_FileManager_ResultingPaths_Directory_0)
 SetTest(Test_IGFD_FileManager_ResultingPaths_Directory_1)
+SetTest(Test_IGFD_FileManager_FileSystem_Unicode_0)
+SetTest(Test_IGFD_FileManager_FileSystem_Exist_0)
+SetTest(Test_IGFD_FileManager_FileSystem_CreateDirectory_0)
 
 ## Test_IGFD_FileStyle
 SetTest(Test_IGFD_FileStyle_ByExtention_0)

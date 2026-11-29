@@ -175,6 +175,24 @@ public:
         m_fileDialogInternal.fileManager.selectAllFileNames(m_fileDialogInternal);
     }
 
+    // ---- file system : the backend of the file manager, on the disk ----
+    IFileSystem* fileSystem() {
+        return m_fileDialogInternal.fileManager.mp_fileSystem.get();
+    }
+
+    // a file written at an utf8 path
+    static void writeUtf8File(const std::string& aPathFileName) {
+#ifdef _IGFD_WIN_
+        FILE* filePtr = _wfopen(Utils::UTF8Decode(aPathFileName).c_str(), L"wb");
+#else
+        FILE* filePtr = fopen(aPathFileName.c_str(), "wb");
+#endif
+        if (filePtr != nullptr) {
+            fputs("for testing", filePtr);
+            fclose(filePtr);
+        }
+    }
+
     std::set<std::string> selection() const {
         return m_fileDialogInternal.fileManager.m_selectedFileNames;
     }
@@ -841,6 +859,76 @@ bool Test_IGFD_FileManager_ResultingPaths_Directory_1() {
 
 #pragma endregion
 
+#pragma region File system
+
+namespace {
+
+// the entry of a scan, nullptr when missing
+const IGFD::FileInfos* findScanned(const std::vector<IGFD::FileInfos>& aEntries, const std::string& aNameExt) {
+    for (const auto& entry : aEntries) {
+        if (entry.fileNameExt == aNameExt) {
+            return &entry;
+        }
+    }
+    return nullptr;
+}
+
+}  // namespace
+
+// utf8 names beyond the code page : the directory exists, opens, and its scan gives the names back in utf8 with their types
+bool Test_IGFD_FileManager_FileSystem_Unicode_0() {
+    IGFD::TestFileManager mgr;
+    auto* fsPtr               = mgr.fileSystem();
+    const auto& separator     = IGFD::Utils::GetPathSeparator();
+    const std::string base    = mgr.getCurrentDir() + separator + "igfd_fs_\xC3\xA9t\xC3\xA9_\xE6\x97\xA5\xE6\x9C\xAC";  // ete with accents, nihon
+    const std::string subDir  = "sub_\xC3\xBC";
+    const std::string file    = "fichier_\xC3\xBC.txt";
+    fsPtr->createDirectoryIfNotExist(base);
+    fsPtr->createDirectoryIfNotExist(base + separator + subDir);
+    IGFD::TestFileManager::writeUtf8File(base + separator + file);
+    if (!fsPtr->isDirectoryExist(base) || !fsPtr->isDirectoryCanBeOpened(base) || !fsPtr->isDirectory(base)) return false;
+    if (!fsPtr->isFileExist(base + separator + file)) return false;
+    const auto entries     = fsPtr->scanDirectory(base);
+    const auto* subDirPtr  = findScanned(entries, subDir);
+    const auto* filePtr    = findScanned(entries, file);
+    if ((subDirPtr == nullptr) || !subDirPtr->fileType.isDir()) return false;
+    if ((filePtr == nullptr) || !filePtr->fileType.isFile()) return false;
+    return true;
+}
+
+// a file is not a directory, a directory is not a file, a missing path is neither ; a trailing separator is accepted
+bool Test_IGFD_FileManager_FileSystem_Exist_0() {
+    IGFD::TestFileManager mgr;
+    auto* fsPtr            = mgr.fileSystem();
+    const auto& separator  = IGFD::Utils::GetPathSeparator();
+    const std::string dir  = mgr.getCurrentDir() + separator + "igfd_fs_exist";
+    const std::string file = dir + separator + "file.txt";
+    fsPtr->createDirectoryIfNotExist(dir);
+    IGFD::TestFileManager::writeUtf8File(file);
+    if (!fsPtr->isDirectoryExist(dir) || fsPtr->isFileExist(dir)) return false;
+    if (!fsPtr->isFileExist(file) || fsPtr->isDirectoryExist(file)) return false;
+    if (!fsPtr->isDirectoryExist(dir + separator)) return false;
+    const std::string missing = dir + separator + "missing";
+    if (fsPtr->isDirectoryExist(missing) || fsPtr->isFileExist(missing) || fsPtr->isDirectoryCanBeOpened(missing)) return false;
+    return true;
+}
+
+// a directory name is never interpreted (spaces, $, parentheses), one level is created, never its missing parents
+bool Test_IGFD_FileManager_FileSystem_CreateDirectory_0() {
+    IGFD::TestFileManager mgr;
+    auto* fsPtr               = mgr.fileSystem();
+    const auto& separator     = IGFD::Utils::GetPathSeparator();
+    const std::string special = mgr.getCurrentDir() + separator + "igfd fs $(echo x) [y]";
+    fsPtr->createDirectoryIfNotExist(special);
+    if (!fsPtr->isDirectoryExist(special)) return false;
+    const std::string orphan = mgr.getCurrentDir() + separator + "igfd_fs_missing_parent" + separator + "child";
+    if (fsPtr->createDirectoryIfNotExist(orphan)) return false;
+    if (fsPtr->isDirectoryExist(orphan)) return false;
+    return true;
+}
+
+#pragma endregion
+
 #pragma region Entry Point
 
 #define IfTestExist(testName) \
@@ -890,6 +978,9 @@ bool Test_FileManager(const std::string& aTest) {
     IfTestExist(Test_IGFD_FileManager_ResultingPaths_File_0);
     IfTestExist(Test_IGFD_FileManager_ResultingPaths_Directory_0);
     IfTestExist(Test_IGFD_FileManager_ResultingPaths_Directory_1);
+    IfTestExist(Test_IGFD_FileManager_FileSystem_Unicode_0);
+    IfTestExist(Test_IGFD_FileManager_FileSystem_Exist_0);
+    IfTestExist(Test_IGFD_FileManager_FileSystem_CreateDirectory_0);
     
     assert(0);
 
