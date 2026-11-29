@@ -133,7 +133,7 @@ void drawGui() {
 }
 ```
 
-![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/dlg_simple.gif)
+![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/dlg_simple.png)
 
 </blockquote></details>
 
@@ -170,7 +170,7 @@ ImGuiFileDialog::Instance()->openDialog("ChooseDirDlgKey", "Choose a Directory",
 
 In this mode you can select any directory with one click and open a directory with a double-click.
 
-![directoryChooser](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/directoryChooser.gif)
+![directoryChooser](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/directoryChooser.png)
 
 </blockquote></details>
 
@@ -244,7 +244,7 @@ void drawGui()
 }
 ```
 
-![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/dlg_with_pane.gif)
+![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/dlg_with_pane.png)
 
 </blockquote></details>
 
@@ -399,7 +399,7 @@ ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", ICON_IMFDLG_FOLDER_O
 ```
 
 will produce :
-![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/collectionFilters.gif)
+![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/collectionFilters.png)
 
 </blockquote></details>
 
@@ -434,7 +434,7 @@ config.useDatas = UserDatas("SaveFile");
 ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", "Choose File", ".png,.jpg", config); // 1 file
 ```
 
-![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/multiSelection.gif)
+![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/multiSelection.png)
 
 </blockquote></details>
 
@@ -448,7 +448,7 @@ ImVec2 minSize = maxSize * 0.5f;  // Half the display area
 ImGuiFileDialog::Instance()->display("ChooseFileDlgKey", ImGuiWindowFlags_NoCollapse, minSize, maxSize);
 ```
 
-![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/dialog_constraints.gif)
+![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/dialog_constraints.png)
 
 </blockquote></details>
 
@@ -466,7 +466,7 @@ You can also uncomment the next lines to define navigation keys:
 
 You can also jump to a point in the file list by pressing the corresponding key of the first filename character.
 
-![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/explore_ny_keys.gif)
+![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/explore_ny_keys.png)
 
 As you see the current item is flashed by default for 1 second. You can define the flashing lifetime with the function
 
@@ -523,7 +523,7 @@ for editable group :
 * You can select each place to edit the displayed name corresponding to a path
 * Double-click on the label to apply the place
 
-![places.gif](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/places.gif)
+![places.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/places.png)
 
 You can also serialize/deserialize groups and places (for example to load/save from/to a file):
 ```cpp
@@ -542,7 +542,7 @@ Pressing the completion key (GLFW uses `enter` by default) validates the new pat
 uses`escape` by default) cancels the manual entry and restores the original path.
 
 Here's the manual entry operation in action:
-![inputPathEdition.gif](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/inputPathEdition.gif)
+![inputPathEdition.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/inputPathEdition.png)
 
 </blockquote></details>
 
@@ -652,13 +652,40 @@ ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", "Choose a File", ".p
 
 In the C API, `IGFD_FileDialog_Config.displayMode` does the same (`IGFD_FileDialog_Config_Get()` sets it to `IGFD_DisplayMode_Details`).
 
+`IGFD_DisplayMode_ExtraLargeIcons` :
+![view_extra_large_icons](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/view_extra_large_icons.png)
+
+`IGFD_DisplayMode_LargeIcons` :
+![view_large_icons](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/view_large_icons.png)
+
+`IGFD_DisplayMode_MediumIcons` :
+![view_medium_icons](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/view_medium_icons.png)
+
+`IGFD_DisplayMode_SmallIcons` :
+![view_small_icons](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/view_small_icons.png)
+
+`IGFD_DisplayMode_List` :
+![view_list](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/view_list.png)
+
+`IGFD_DisplayMode_Tiles` :
+![view_tiles](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/view_tiles.png)
+
+`IGFD_DisplayMode_Content` :
+![view_content](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/view_content.png)
+
+`IGFD_DisplayMode_Thumbnails` :
+![view_thumbnails](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/view_thumbnails.png)
+
+`IGFD_DisplayMode_Details` :
+![view_details](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/view_details.png)
+
 </blockquote></details>
 
 <details open><summary><h2>Thumbnails Display :</h2></summary><blockquote>
 
 You can now, display thumbnails of pictures. 
 
-![thumbnails.gif](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/thumbnails.gif)
+![thumbnails.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/thumbnails.png)
 
 The file resize use stb/image so the following files extentions are supported :
  * .png (tested sucessfully)
@@ -752,6 +779,8 @@ With `USE_SYSTEM_ICONS` defined, the icons of the system replace the font icons 
 `linkEntryString` and the icons of the file styles) in all the file views : the name column of the tables, the icon grids,
 the list, the tiles and the content views. The tiles and content views show the type name of the system too ("PNG File", "File folder").
 
+![system_icons](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/system_icons.png)
+
 - one icon per type (extension, folder, link, file without extension) and per size (16, 32, 48 or 256 px), shared by all the entries of this type
 - when the system has no icon for a type, the font icon stays
 - the icons are textures made by your `IGpuProvider` (see the Thumbnails Display), so `manageGPUTextures()` must be called in your GPU zone
@@ -814,7 +843,7 @@ fileDialog.display("embedded", ImGuiWindowFlags_NoCollapse, ImVec2(0,350)))
 ```
 the result :
 
-![Embedded.gif](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/Embedded.gif)
+![Embedded.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/Embedded.png)
 
 </blockquote></details>
 
@@ -830,7 +859,7 @@ you can also customize the spacing between path button's with and without this m
 you can do that by define the compiler flag : #define CUSTOM_PATH_SPACING 2
 if undefined the spacing is defined by the imgui theme
 
-![quick_composer_path_select.gif](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/quick_composer_path_select.gif)
+![quick_composer_path_select.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/quick_composer_path_select.png)
 
 </blockquote></details>
 
@@ -896,19 +925,19 @@ just see theses defines in the config file
 ```
 with Alignement 0.0 => left
 
-![alignement_0.0.gif](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/alignement_0.0.png)
+![alignement_0.0.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/alignement_0.0.png)
 
 with Alignement 1.0 => right
 
-![alignement_1.0.gif](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/alignement_1.0.png)
+![alignement_1.0.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/alignement_1.0.png)
 
 with Alignement 0.5 => middle
 
-![alignement_0.5.gif](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/alignement_0.5.png)
+![alignement_0.5.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/alignement_0.5.png)
 
 ok and cancel buttons inverted (cancel on the left and ok on the right)
 
-![validation_buttons_inverted.gif](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/validation_buttons_inverted.png)
+![validation_buttons_inverted.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/validation_buttons_inverted.png)
 
 </blockquote></details>
 

@@ -137,7 +137,7 @@ void drawGui() {
 }
 ```
 
-![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/dlg_simple.gif)
+![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/dlg_simple.png)
 
 ### How to build the sample app
 
