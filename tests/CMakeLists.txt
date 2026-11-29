@@ -182,6 +182,9 @@ SetTest(Test_IGFD_FileManager_Selection_Shift_1)
 SetTest(Test_IGFD_FileManager_Selection_Shift_2)
 SetTest(Test_IGFD_FileManager_Selection_Shift_3)
 SetTest(Test_IGFD_FileManager_Selection_All_0)
+SetTest(Test_IGFD_FileManager_ResultingPaths_File_0)
+SetTest(Test_IGFD_FileManager_ResultingPaths_Directory_0)
+SetTest(Test_IGFD_FileManager_ResultingPaths_Directory_1)
 
 ## Test_IGFD_FileStyle
 SetTest(Test_IGFD_FileStyle_ByExtention_0)

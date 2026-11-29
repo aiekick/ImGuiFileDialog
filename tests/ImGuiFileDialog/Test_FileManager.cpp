@@ -758,6 +758,89 @@ bool Test_IGFD_FileManager_Selection_All_0() {
 
 #pragma endregion
 
+#pragma region Resulting paths
+
+namespace {
+
+// a dialog whose state the tests set directly, no imgui frame
+class TestPathsDialog : public IGFD::FileDialog {
+public:
+    IGFD::FileDialogInternal& internal() {
+        return m_fileDialogInternal;
+    }
+};
+
+// a selected entry, as a click would give it
+void selectEntry(IGFD::FileManager& aoFileManager, const std::string& aName, IGFD::FileType::ContentType aContentType) {
+    auto infosPtr         = IGFD::FileInfos::Create();
+    infosPtr->fileNameExt = aName;
+    infosPtr->fileType    = IGFD::FileType(aContentType, false);
+    aoFileManager.selectFileName(infosPtr);
+}
+
+}  // namespace
+
+// a current path ending with the separator (a root) never gets a second one, a plain path gets one
+bool Test_IGFD_FileManager_ResultingPaths_File_0() {
+    const auto& separator = IGFD::Utils::GetPathSeparator();
+    const std::string paths[] = {"base" + separator, "base"};
+    for (const auto& currentPath : paths) {
+        const std::string expected = "base" + separator + "a.txt";
+        IGFD::TestFileManager mgr;
+        auto& fd = mgr.getFileDialogInternal();
+        mgr.setCurrentPath(currentPath);
+        mgr.setInput("a.txt");
+        if (fd.fileManager.getResultingFilePathName(fd, IGFD_ResultMode_AddIfNoFileExt) != expected) return false;
+        mgr.setListedEntries({}, {"a.txt"});
+        mgr.setSelectionMax(0);  // infinite
+        mgr.click("a.txt", false, false);
+        const auto selection = fd.fileManager.getResultingSelection(fd, IGFD_ResultMode_AddIfNoFileExt);
+        if ((selection.size() != 1U) || (selection.at("a.txt") != expected)) return false;
+    }
+    return true;
+}
+
+// in directory mode the chosen directory is appended once : to the path, and to the selection
+bool Test_IGFD_FileManager_ResultingPaths_Directory_0() {
+    const auto& separator = IGFD::Utils::GetPathSeparator();
+    const std::string paths[] = {"base" + separator, "base"};
+    for (const auto& currentPath : paths) {
+        const std::string expected = "base" + separator + "d1";
+        IGFD::TestFileManager mgr;
+        auto& fd = mgr.getFileDialogInternal();
+        mgr.setDirectoryMode(true);
+        mgr.setCurrentPath(currentPath);
+        mgr.setListedEntries({"d1", "d2"}, {});
+        mgr.setSelectionMax(0);  // infinite
+        mgr.click("d1", false, false);
+        if (fd.fileManager.getResultingPath() != expected) return false;
+        const auto selection = fd.fileManager.getResultingSelection(fd, IGFD_ResultMode_AddIfNoFileExt);
+        if ((selection.size() != 1U) || (selection.at("d1") != expected)) return false;  // not base/d1/d1
+    }
+    return true;
+}
+
+// getFilePathName gives the chosen directory in directory mode (the current one without selection), the file in file mode
+bool Test_IGFD_FileManager_ResultingPaths_Directory_1() {
+    const auto& separator = IGFD::Utils::GetPathSeparator();
+    TestPathsDialog dialog;
+    auto& fileManager = dialog.internal().fileManager;
+    fileManager.dialogDirectoryMode = true;
+    fileManager.setCurrentPath("base");
+    if (dialog.getFilePathName() != "base") return false;
+    selectEntry(fileManager, "d1", IGFD::FileType::ContentType::Directory);
+    if (dialog.getFilePathName() != ("base" + separator + "d1")) return false;
+    TestPathsDialog fileDialog;
+    auto& filesManager = fileDialog.internal().fileManager;
+    filesManager.dialogDirectoryMode = false;
+    filesManager.setCurrentPath("base");
+    selectEntry(filesManager, "a.txt", IGFD::FileType::ContentType::File);
+    if (fileDialog.getFilePathName() != ("base" + separator + "a.txt")) return false;
+    return true;
+}
+
+#pragma endregion
+
 #pragma region Entry Point
 
 #define IfTestExist(testName) \
@@ -804,6 +887,9 @@ bool Test_FileManager(const std::string& aTest) {
     IfTestExist(Test_IGFD_FileManager_Selection_Shift_2);
     IfTestExist(Test_IGFD_FileManager_Selection_Shift_3);
     IfTestExist(Test_IGFD_FileManager_Selection_All_0);
+    IfTestExist(Test_IGFD_FileManager_ResultingPaths_File_0);
+    IfTestExist(Test_IGFD_FileManager_ResultingPaths_Directory_0);
+    IfTestExist(Test_IGFD_FileManager_ResultingPaths_Directory_1);
     
     assert(0);
 
