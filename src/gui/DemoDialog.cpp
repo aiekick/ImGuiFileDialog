@@ -268,6 +268,32 @@ void DemoDialog::init(const float& aFontSize) {
         icons_config_3.PixelSnapH = true;
         ImGui::GetIO().Fonts->AddFontFromMemoryCompressedBase85TTF(FONT_ICON_BUFFER_NAME_IGFD, aFontSize, &icons_config_3, icons_ranges_3);
     }
+    {  // a cjk font of the system, merged when present : the chinese, japanese and korean file names
+        // clang-format off
+        static const char* const s_cjkFontPaths[] = {
+#if defined(_WIN32)
+            "C:\\Windows\\Fonts\\msyh.ttc",    // Microsoft YaHei (simplified chinese)
+            "C:\\Windows\\Fonts\\msjh.ttc",    // Microsoft JhengHei (traditional chinese)
+            "C:\\Windows\\Fonts\\YuGothR.ttc", // Yu Gothic (japanese)
+            "C:\\Windows\\Fonts\\malgun.ttf",  // Malgun Gothic (korean)
+#elif defined(__linux__)
+            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+#endif
+            nullptr,
+        };
+        // clang-format on
+        for (const char* const* fontPathPtr = s_cjkFontPaths; *fontPathPtr != nullptr; ++fontPathPtr) {
+            if (std::ifstream(*fontPathPtr, std::ios::in | std::ios::binary).is_open()) {  // AddFontFromFileTTF asserts on a missing file
+                ImFontConfig cjkConfig;
+                cjkConfig.MergeMode = true;  // only the glyphs the fonts above lack
+                ImGui::GetIO().Fonts->AddFontFromFileTTF(*fontPathPtr, aFontSize, &cjkConfig);
+                break;
+            }
+        }
+    }
 
     // Our state
 
