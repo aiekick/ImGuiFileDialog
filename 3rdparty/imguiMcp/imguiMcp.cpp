@@ -91,7 +91,7 @@ bool Server::start(uint16_t aPort, const std::string& aToken) {
     config.port         = aPort;
     config.token        = m_token;
     config.instructions =
-        "A dear imgui app. capture gives a PNG of its main window, ui_tree the widgets of the last frame ; "
+        "A dear imgui app. capture gives a PNG of its main window, ui_tree the widgets of the last frame, logs its last messages ; "
         "click, move, drag, wheel, key and text drive it like a user. "
         "Coordinates are in the pixels of the main window, from its top left corner, as in a capture.";
     if (!m_server.start(config)) {
@@ -129,6 +129,32 @@ bool Server::addTool(const ez::mcp::Tool& aTool) {
     return m_server.addTool(aTool);
 }
 
+void Server::addLog(const std::string& aText) {
+    std::lock_guard<std::mutex> logsLock(m_logsMutex);
+    ++m_logCount;
+    m_logs.push_back(aText);
+    while (m_logs.size() > s_maxLogs) {
+        m_logs.pop_front();
+    }
+}
+
+std::string Server::getLogs(size_t aCount, const std::string& aFilter) const {
+    std::lock_guard<std::mutex> logsLock(m_logsMutex);
+    // the matching messages from the newest, then written oldest first
+    std::vector<size_t> matchIndexes;
+    for (size_t logIdx = m_logs.size(); (logIdx > 0U) && (matchIndexes.size() < aCount); --logIdx) {
+        if (aFilter.empty() || (m_logs[logIdx - 1U].find(aFilter) != std::string::npos)) {
+            matchIndexes.push_back(logIdx - 1U);
+        }
+    }
+    const uint64_t firstNumber = m_logCount - static_cast<uint64_t>(m_logs.size()) + 1U;  // the number of m_logs[0]
+    std::string text;
+    for (auto it = matchIndexes.rbegin(); it != matchIndexes.rend(); ++it) {
+        text += "#" + std::to_string(firstNumber + static_cast<uint64_t>(*it)) + " " + m_logs[*it] + "\n";
+    }
+    return text;
+}
+
 void Server::beginFrame() {
     m_recorder.beginFrame();  // the frame just drawn is the one ui_tree and the targets read
     if (m_server.isRunning()) {
@@ -145,6 +171,21 @@ void Server::endFrame(int32_t aFramebufferWidth, int32_t aFramebufferHeight) {
 }
 
 void Server::m_declareTools() {
+    ez::mcp::Tool logsTool;
+    logsTool.name        = "logs";
+    logsTool.description = "The last messages of the app (its std::cout and std::cerr when it captures them), oldest first, numbered from its start. "
+                           "count : how many (50 by default), filter : a part of the text they must hold.";
+    logsTool.inputSchema = makeSchema("{\"type\":\"object\",\"properties\":{\"count\":{\"type\":\"integer\",\"minimum\":1},\"filter\":{\"type\":\"string\"}}}");
+    logsTool.functor     = [this](const ez::mcp::JsonValue& aArguments, ez::mcp::ToolResult& aoResult) {
+        const auto* countPtr  = aArguments.isObject() ? aArguments.find("count") : nullptr;
+        const auto* filterPtr = aArguments.isObject() ? aArguments.find("filter") : nullptr;
+        const size_t count    = ((countPtr != nullptr) && countPtr->isInteger() && (countPtr->asInteger() > 0)) ? static_cast<size_t>(countPtr->asInteger()) : 50U;
+        const std::string filter = ((filterPtr != nullptr) && filterPtr->isString()) ? filterPtr->asString() : std::string();
+        const std::string logs   = getLogs(count, filter);
+        aoResult.addText(logs.empty() ? std::string("no message") : logs);
+    };
+    m_server.addTool(logsTool);
+
     ez::mcp::Tool captureTool;
     captureTool.name        = "capture";
     captureTool.description =

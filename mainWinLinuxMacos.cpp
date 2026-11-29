@@ -13,6 +13,7 @@
 #ifdef USE_DEMO_MCP
 #include <ezlibs/ezArgs.hpp>
 #include <imguiMcp.h>
+#include <imguiMcpCoutCapture.h>
 #endif  // USE_DEMO_MCP
 
 #include "3rdparty/imgui/backends/imgui_impl_opengl3.h"
@@ -178,6 +179,8 @@ int main(int argc, char** argv) {
     ImGui::Mcp::Server mcpServer;
     mcpServer.init("ImGuiFileDialogDemo");
     addDemoMcpTools(mcpServer, demoDialog);
+    ImGui::Mcp::ImGuiMcpCoutCapture coutCapture;  // std::cout / std::cerr of the demo and IGFD_COUT of the lib reach the logs tool
+    coutCapture.start(mcpServer);
     if (args.isPresent("--mcp")) {
         const auto port = std::atoi(args.getValue<std::string>("--mcp").c_str());
         if ((port > 0) && (port <= 65535)) {
@@ -273,6 +276,7 @@ int main(int argc, char** argv) {
     }
 
 #ifdef USE_DEMO_MCP
+    coutCapture.stop();
     mcpServer.unit();
 #endif  // USE_DEMO_MCP
 

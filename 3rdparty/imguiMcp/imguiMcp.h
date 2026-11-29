@@ -4,6 +4,7 @@
 // - ui_tree : the widgets of the last frame (needs imgui built with IMGUI_ENABLE_TEST_ENGINE, the hooks are implemented here)
 // - click, move, drag, wheel, key, text : inputs played frame by frame
 // - capture : a PNG of the main window, read by the ImGuiMcpGpuProvider of the app (chosen at compile time)
+// - logs : the last messages the app gives with addLog (ImGuiMcpCoutCapture gives std::cout and std::cerr)
 // - the app adds its own tools with addTool
 // It listens on 127.0.0.1 only and always asks a bearer token. No ui : the app calls the methods.
 //
@@ -24,7 +25,9 @@
 
 #include <cstdint>
 #include <list>
+#include <deque>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -32,6 +35,9 @@ namespace ImGui {
 namespace Mcp {
 
 class Server {
+private:
+    static const size_t s_maxLogs = 2000U;  // the messages kept for the logs tool
+
 private:
     // a capture asked by a client, answered once the frame is rendered
     struct PendingCapture {
@@ -59,6 +65,9 @@ private:
     std::string m_name;
     std::string m_token;
     std::string m_lastError;
+    std::deque<std::string> m_logs;  // the last messages of the app, oldest first
+    uint64_t m_logCount{};           // every message added since the start, the number of the next one is m_logCount + 1
+    mutable std::mutex m_logsMutex;  // addLog may come from any thread (a std::cout of a worker)
     bool m_isMouseSticky{};        // the last injected mouse is given again at each frame, until the real mouse moves
     ImVec2 m_stickyMousePos;
     bool m_hasLastRealMousePos{};  // the last position of the real mouse queued by the backend
@@ -74,6 +83,8 @@ public:
     const std::string& getToken() const;
     const std::string& getLastError() const;  // why the last start failed
     bool addTool(const ez::mcp::Tool& aTool);  // a tool of the app : its functor runs in beginFrame, on the app thread
+    void addLog(const std::string& aText);     // a message of the app for the logs tool (one line), from any thread ; see ImGuiMcpCoutCapture
+    std::string getLogs(size_t aCount, const std::string& aFilter) const;  // the aCount last messages holding aFilter, oldest first, one "#n text" per line
     void beginFrame();  // after the backend new frames, before ImGui::NewFrame
     void endFrame(int32_t aFramebufferWidth, int32_t aFramebufferHeight);  // after the render of the main window, before its swap
 

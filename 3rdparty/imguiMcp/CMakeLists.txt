@@ -10,6 +10,8 @@ project(imguiMcp CXX)
 add_library(imguiMcp STATIC
 	imguiMcp.cpp
 	imguiMcp.h
+	imguiMcpCoutCapture.cpp
+	imguiMcpCoutCapture.h
 	imguiMcpGpuProvider.h
 	imguiMcpInput.cpp
 	imguiMcpInput.h

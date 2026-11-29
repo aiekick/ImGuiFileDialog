@@ -18,3 +18,7 @@ add_test(Test_ImGuiMcp_Input_Drag "${CMAKE_CURRENT_BINARY_DIR}/imguiMcp_Tests" "
 add_test(Test_ImGuiMcp_Input_Wheel "${CMAKE_CURRENT_BINARY_DIR}/imguiMcp_Tests" "Test_ImGuiMcp_Input_Wheel")
 add_test(Test_ImGuiMcp_Input_Key "${CMAKE_CURRENT_BINARY_DIR}/imguiMcp_Tests" "Test_ImGuiMcp_Input_Key")
 add_test(Test_ImGuiMcp_Input_Button "${CMAKE_CURRENT_BINARY_DIR}/imguiMcp_Tests" "Test_ImGuiMcp_Input_Button")
+add_test(Test_ImGuiMcp_Logs_Order "${CMAKE_CURRENT_BINARY_DIR}/imguiMcp_Tests" "Test_ImGuiMcp_Logs_Order")
+add_test(Test_ImGuiMcp_Logs_Filter "${CMAKE_CURRENT_BINARY_DIR}/imguiMcp_Tests" "Test_ImGuiMcp_Logs_Filter")
+add_test(Test_ImGuiMcp_Logs_Bounded "${CMAKE_CURRENT_BINARY_DIR}/imguiMcp_Tests" "Test_ImGuiMcp_Logs_Bounded")
+add_test(Test_ImGuiMcp_Logs_CoutCapture "${CMAKE_CURRENT_BINARY_DIR}/imguiMcp_Tests" "Test_ImGuiMcp_Logs_CoutCapture")

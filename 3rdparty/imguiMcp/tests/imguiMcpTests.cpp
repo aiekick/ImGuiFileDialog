@@ -1,8 +1,13 @@
 // the logic tests of imguiMcp : the widget recorder, the targets, the input scripts
 // one test by run : imguiMcp_Tests <test name>, 0 when it passes
 
+#include "imguiMcp.h"
+#include "imguiMcpCoutCapture.h"
 #include "imguiMcpInput.h"
 #include "imguiMcpRecorder.h"
+
+#include <iostream>
+#include <sstream>
 
 #include <cassert>
 #include <cstdio>
@@ -248,6 +253,88 @@ bool Test_ImGuiMcp_Input_Button() {
 
 #pragma endregion
 
+#pragma region Logs
+
+namespace {
+
+std::vector<std::string> splitLines(const std::string& aText) {
+    std::vector<std::string> lines;
+    std::stringstream stream(aText);
+    std::string line;
+    while (std::getline(stream, line)) {
+        lines.push_back(line);
+    }
+    return lines;
+}
+
+}  // namespace
+
+// the last messages, oldest first, numbered from the start ; count takes the newest ones
+bool Test_ImGuiMcp_Logs_Order() {
+    ImGui::Mcp::Server server;
+    if (!server.getLogs(10U, "").empty()) return false;
+    server.addLog("first");
+    server.addLog("second");
+    server.addLog("third");
+    if (server.getLogs(10U, "") != "#1 first\n#2 second\n#3 third\n") return false;
+    if (server.getLogs(2U, "") != "#2 second\n#3 third\n") return false;
+    return true;
+}
+
+// the filter keeps the messages holding its text, and count applies to them
+bool Test_ImGuiMcp_Logs_Filter() {
+    ImGui::Mcp::Server server;
+    server.addLog("open a.png");
+    server.addLog("close");
+    server.addLog("open b.png");
+    server.addLog("open c.png");
+    if (server.getLogs(10U, "open") != "#1 open a.png\n#3 open b.png\n#4 open c.png\n") return false;
+    if (server.getLogs(1U, "open") != "#4 open c.png\n") return false;
+    if (!server.getLogs(10U, "missing").empty()) return false;
+    return true;
+}
+
+// the oldest messages go when there are too many, the newest stay with their numbers
+bool Test_ImGuiMcp_Logs_Bounded() {
+    ImGui::Mcp::Server server;
+    const int32_t messageCount = 100000;
+    for (int32_t messageIdx = 1; messageIdx <= messageCount; ++messageIdx) {
+        server.addLog("message " + std::to_string(messageIdx));
+    }
+    const auto lines = splitLines(server.getLogs(static_cast<size_t>(messageCount), ""));
+    if (lines.empty() || (lines.size() >= static_cast<size_t>(messageCount))) return false;  // bounded
+    if (lines.back() != "#100000 message 100000") return false;                             // the newest one stays
+    const std::string firstNumber = "#" + std::to_string(messageCount - static_cast<int32_t>(lines.size()) + 1) + " ";
+    if (lines.front().find(firstNumber) != 0U) return false;  // the kept ones are the newest, numbers continuous
+    return true;
+}
+
+// the capture gives each line of std::cout and std::cerr to the logs, and the streams get their buffers back after
+bool Test_ImGuiMcp_Logs_CoutCapture() {
+    ImGui::Mcp::Server server;
+    std::streambuf* const coutBefore = std::cout.rdbuf();
+    std::streambuf* const cerrBefore = std::cerr.rdbuf();
+    {
+        ImGui::Mcp::ImGuiMcpCoutCapture capture;
+        if (!capture.start(server)) return false;
+        if (capture.start(server)) return false;  // once
+        std::cout << "a line of cout" << std::endl;
+        std::cout << "two parts" << " of a line\n";
+        std::cerr << "a line of cerr" << std::endl;
+        std::cout << "not ended";  // given when the capture stops
+        capture.stop();
+        if (capture.isStarted()) return false;
+    }
+    if ((std::cout.rdbuf() != coutBefore) || (std::cerr.rdbuf() != cerrBefore)) return false;
+    std::cout << "after the capture" << std::endl;  // not captured anymore
+    const auto lines = splitLines(server.getLogs(10U, ""));
+    if (lines.size() != 4U) return false;
+    if ((lines[0] != "#1 a line of cout") || (lines[1] != "#2 two parts of a line") || (lines[2] != "#3 [cerr] a line of cerr") || (lines[3] != "#4 not ended")) return false;
+    return true;
+}
+
+#pragma endregion
+
 #pragma region Entry Point
 
 #define IfTestExist(testName) \
@@ -265,6 +352,10 @@ bool Test_ImGuiMcp(const std::string& aTest) {
     else IfTestExist(Test_ImGuiMcp_Input_Wheel);
     else IfTestExist(Test_ImGuiMcp_Input_Key);
     else IfTestExist(Test_ImGuiMcp_Input_Button);
+    else IfTestExist(Test_ImGuiMcp_Logs_Order);
+    else IfTestExist(Test_ImGuiMcp_Logs_Filter);
+    else IfTestExist(Test_ImGuiMcp_Logs_Bounded);
+    else IfTestExist(Test_ImGuiMcp_Logs_CoutCapture);
 
     assert(0);
 
