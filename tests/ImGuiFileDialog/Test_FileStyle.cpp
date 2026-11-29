@@ -1,6 +1,7 @@
 #include "Test_FileStyle.h"
 
 #include <cassert>
+#include <cstdint>
 #include <memory>
 #include <string>
 
@@ -163,6 +164,100 @@ bool Test_IGFD_FileStyle_ByExtention_5() {
 
 #pragma endregion
 
+#pragma region Priority
+
+namespace {
+
+// two other styles owned by these tests, distinct from the fixture one
+const ImVec4 otherColor  = ImVec4(0.75f, 0.5f, 0.25f, 1.0f);
+const ImVec4 thirdColor  = ImVec4(0.125f, 0.25f, 0.375f, 1.0f);
+
+bool hasColor(const std::shared_ptr<IGFD::FileInfos>& apInfosPtr, const ImVec4& aColor) {
+    return (apInfosPtr->fileStyle != nullptr) && isSameColor(apInfosPtr->fileStyle->color, aColor);
+}
+
+}  // namespace
+
+// when several styles match a file, the first registered one wins, whatever their flags
+bool Test_IGFD_FileStyle_Priority_0() {
+    IGFD::FilterManager extensionFirst;
+    extensionFirst.setFileStyle(IGFD_FileStyleByExtention, ".cpp", fixtureColor, "", nullptr);
+    extensionFirst.setFileStyle(IGFD_FileStyleByFullName, "main.cpp", otherColor, "", nullptr);
+    auto firstPtr = createFile("main.cpp");
+    if (!extensionFirst.fillFileStyle(firstPtr) || !hasColor(firstPtr, fixtureColor)) return false;
+
+    IGFD::FilterManager nameFirst;
+    nameFirst.setFileStyle(IGFD_FileStyleByFullName, "main.cpp", otherColor, "", nullptr);
+    nameFirst.setFileStyle(IGFD_FileStyleByExtention, ".cpp", fixtureColor, "", nullptr);
+    auto secondPtr = createFile("main.cpp");
+    if (!nameFirst.fillFileStyle(secondPtr) || !hasColor(secondPtr, otherColor)) return false;
+    auto otherPtr = createFile("other.cpp");  // only the extension matches
+    if (!nameFirst.fillFileStyle(otherPtr) || !hasColor(otherPtr, fixtureColor)) return false;
+    return true;
+}
+
+// a style given again is updated and keeps its rank
+bool Test_IGFD_FileStyle_Update_0() {
+    IGFD::FilterManager mgr;
+    mgr.setFileStyle(IGFD_FileStyleByExtention, ".cpp", fixtureColor, "", nullptr);
+    mgr.setFileStyle(IGFD_FileStyleByFullName, "main.cpp", otherColor, "", nullptr);
+    mgr.setFileStyle(IGFD_FileStyleByExtention, ".cpp", thirdColor, fixtureIcon, nullptr);
+    auto entryPtr = createFile("main.cpp");
+    if (!mgr.fillFileStyle(entryPtr) || !hasColor(entryPtr, thirdColor)) return false;
+    ImVec4 color;
+    std::string icon;
+    if (!mgr.getFileStyle(IGFD_FileStyleByExtention, ".cpp", &color, &icon, nullptr)) return false;
+    if (!isSameColor(color, thirdColor) || (icon != fixtureIcon)) return false;
+    return true;
+}
+
+#pragma endregion
+
+#pragma region Regex
+
+// a broken regex criteria styles nothing and throws nowhere, the other styles still apply
+bool Test_IGFD_FileStyle_Regex_0() {
+    IGFD::FilterManager mgr;
+    mgr.setFileStyle(IGFD_FileStyleByExtention, "(([a-))", otherColor, "", nullptr);
+    mgr.setFileStyle(IGFD_FileStyleByFullName, "(([z-a]))", otherColor, "", nullptr);
+    auto brokenPtr = createFile("a.cpp");
+    if (mgr.fillFileStyle(brokenPtr)) return false;
+    mgr.setFileStyle(IGFD_FileStyleByExtention, "((\\.cpp$))", fixtureColor, "", nullptr);
+    auto entryPtr = createFile("a.cpp");
+    if (!mgr.fillFileStyle(entryPtr) || !hasFixtureStyle(entryPtr)) return false;
+    return true;
+}
+
+#pragma endregion
+
+#pragma region Functor
+
+// a functor is called once per file, even without any other style, and wins over the other styles
+bool Test_IGFD_FileStyle_Functor_0() {
+    IGFD::FilterManager mgr;
+    int32_t callCount = 0;
+    mgr.setFileStyle([&callCount](const IGFD::FileInfos& aFileInfos, IGFD::FileStyle& aoStyle) {
+        ++callCount;
+        if (aFileInfos.fileNameExt == "main.cpp") {
+            aoStyle.color = otherColor;
+            return true;
+        }
+        return false;
+    });
+    auto alonePtr = createFile("main.cpp");
+    if (!mgr.fillFileStyle(alonePtr) || !hasColor(alonePtr, otherColor) || (callCount != 1)) return false;
+    mgr.setFileStyle(IGFD_FileStyleByExtention, ".cpp", fixtureColor, "", nullptr);
+    mgr.setFileStyle(IGFD_FileStyleByExtention, ".h", fixtureColor, "", nullptr);
+    callCount = 0;
+    auto winnerPtr = createFile("main.cpp");
+    if (!mgr.fillFileStyle(winnerPtr) || !hasColor(winnerPtr, otherColor) || (callCount != 1)) return false;
+    auto keptPtr = createFile("other.cpp");  // the functor answers false : the style stays
+    if (!mgr.fillFileStyle(keptPtr) || !hasFixtureStyle(keptPtr) || (callCount != 2)) return false;
+    return true;
+}
+
+#pragma endregion
+
 #pragma region Entry Point
 
 #define IfTestExist(testName) \
@@ -175,6 +270,10 @@ bool Test_FileStyle(const std::string& aTest) {
     else IfTestExist(Test_IGFD_FileStyle_ByExtention_3);
     else IfTestExist(Test_IGFD_FileStyle_ByExtention_4);
     else IfTestExist(Test_IGFD_FileStyle_ByExtention_5);
+    else IfTestExist(Test_IGFD_FileStyle_Priority_0);
+    else IfTestExist(Test_IGFD_FileStyle_Update_0);
+    else IfTestExist(Test_IGFD_FileStyle_Regex_0);
+    else IfTestExist(Test_IGFD_FileStyle_Functor_0);
 
     assert(0);
 

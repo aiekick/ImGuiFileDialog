@@ -183,6 +183,10 @@ SetTest(Test_IGFD_FileStyle_ByExtention_2)
 SetTest(Test_IGFD_FileStyle_ByExtention_3)
 SetTest(Test_IGFD_FileStyle_ByExtention_4)
 SetTest(Test_IGFD_FileStyle_ByExtention_5)
+SetTest(Test_IGFD_FileStyle_Priority_0)
+SetTest(Test_IGFD_FileStyle_Update_0)
+SetTest(Test_IGFD_FileStyle_Regex_0)
+SetTest(Test_IGFD_FileStyle_Functor_0)
 
 ## Test_IGFD_Utils -- ReplaceString
 SetTest(Test_IGFD_Utils_ReplaceString_0)
