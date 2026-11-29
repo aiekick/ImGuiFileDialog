@@ -32,7 +32,7 @@ solutions.
 - Directory manual entry (right click on any path element)
 - Optional 'Confirm to Overwrite" dialog if file exists
 - Thumbnails display (agnostic way for compatibility with any backend, sucessfully tested with OpenGl and Vulkan)
-- System icons in place of the font icons (native on windows and linux, or your own provider)
+- System icons in place of the font icons (native on windows and linux, or your own provider, the only way on macos)
 - The dialog can be embedded in another user frame than the standard or modal dialog
 - Can tune validation buttons (placements, widths, inversion)
 - Can quick select a parrallel directory of a path, in the path composer (when you clikc on a / you have a popup)
@@ -768,6 +768,8 @@ The provider is chosen at compile time, like the Custom FileSystem :
       its `Inherits=` themes, then Adwaita / breeze / Papirus / gnome, then hicolor, in the folders of `XDG_DATA_HOME`, `~/.icons`, `XDG_DATA_DIRS`
     - the special folders of `user-dirs.dirs` (Downloads, Documents, Music...) and the home get their own icon in the places
     - png icons decoded with stb, svg icons with nanosvg (shipped in `nanosvg/`, see `DONT_DEFINE_AGAIN__NANOSVG_IMPLEMENTATION`)
+  - macos : no native provider, the font icons stay. The icons of macos are only given by Objective-C apis
+    (NSWorkspace, NSImage) : write your provider in your own .mm file and plug it as below
 - or yours : a file defining your override of `IGFD::ISystemIconProvider` and `SYSTEM_ICON_PROVIDER_OVERRIDE`,
   given in the preprocessor var `CUSTOM_SYSTEM_ICON_PROVIDER_INCLUDE`
 

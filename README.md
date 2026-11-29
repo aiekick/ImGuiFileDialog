@@ -96,6 +96,7 @@ Android Requirements : Api 21 mini
 - Directory manual entry (right click on any path element)
 - Optional 'Confirm to Overwrite" dialog if file exists
 - Thumbnails display (agnostic way for compatibility with any backend, sucessfully tested with OpenGl and Vulkan)
+- System icons in place of the font icons (native on windows and linux ; no native provider on macos, plug your own)
 - The dialog can be embedded in another user frame than the standard or modal dialog
 - Can tune validation buttons (placements, widths, inversion)
 - Can quick select a parrallel directory of a path, in the path composer (when you clikc on a / you have a popup)
