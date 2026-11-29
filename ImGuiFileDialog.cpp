@@ -689,47 +689,85 @@ public:
 #define FILE_SYSTEM_OVERRIDE FileSystemStd
 #else
 class FileSystemDirent : public IGFD::IFileSystem {
+private:
+    // what one stat answers, the link followed
+    struct PathStat {
+        bool isDir   = false;
+        bool isFile  = false;
+    };
+
+private:
+    // false when the entry is missing or unreadable ; utf8 paths, wide calls on windows
+    static bool m_statPath(const std::string& aPath, PathStat& aoStat) {
+        if (aPath.empty()) {
+            return false;
+        }
+        // a trailing separator makes the stat of windows fail : only a root keeps it ("/", "C:\")
+        std::string path = aPath;
+        while ((path.size() > 1U) && ((path.back() == '/') || (path.back() == PATH_SEP)) && !((path.size() == 3U) && (path[1] == ':'))) {
+            path.pop_back();
+        }
+#ifdef _IGFD_WIN_
+        struct _stat64 statInfos = {};
+        if (_wstat64(IGFD::Utils::UTF8Decode(path).c_str(), &statInfos) != 0) {
+            return false;
+        }
+        aoStat.isDir  = ((statInfos.st_mode & _S_IFMT) == _S_IFDIR);
+        aoStat.isFile = ((statInfos.st_mode & _S_IFMT) == _S_IFREG);
+#else   // _IGFD_WIN_
+        struct stat statInfos = {};
+        if (stat(path.c_str(), &statInfos) != 0) {
+            return false;
+        }
+        aoStat.isDir  = S_ISDIR(statInfos.st_mode);
+        aoStat.isFile = S_ISREG(statInfos.st_mode);
+#endif  // _IGFD_WIN_
+        return true;
+    }
+
+    // is the entry itself a symbolic link (not followed) ; the windows port of dirent reports no link
+    static bool m_isSymLink(const std::string& aPath) {
+#ifdef _IGFD_WIN_
+        (void)aPath;
+        return false;
+#else   // _IGFD_WIN_
+        struct stat statInfos = {};
+        return (lstat(aPath.c_str(), &statInfos) == 0) && S_ISLNK(statInfos.st_mode);
+#endif  // _IGFD_WIN_
+    }
+
+    // a protected directory exists but refuses the opening : only the opening tells it
+    static bool m_canOpenDirectory(const std::string& aPath) {
+        if (aPath.empty()) {
+            return false;
+        }
+#ifdef _IGFD_WIN_
+        _WDIR* pDir = _wopendir(IGFD::Utils::UTF8Decode(aPath).c_str());
+        if (pDir == nullptr) {
+            return false;
+        }
+        (void)_wclosedir(pDir);
+#else   // _IGFD_WIN_
+        DIR* pDir = opendir(aPath.c_str());
+        if (pDir == nullptr) {
+            return false;
+        }
+        (void)closedir(pDir);
+#endif  // _IGFD_WIN_
+        return true;
+    }
+
 public:
     bool isDirectoryCanBeOpened(const std::string& aName) override {
-        if (!aName.empty()) {
-            DIR* pDir = nullptr;
-            // interesting, in the case of a protected dir or for any reason the dir cant be opened
-            // this func will fail
-            pDir = opendir(aName.c_str());
-            if (pDir != nullptr) {
-                (void)closedir(pDir);
-                return true;
-            }
-        }
-        return false;
+        return m_canOpenDirectory(aName);
     }
     bool isDirectoryExist(const std::string& aName) override {
-        bool bExists = false;
-        if (!aName.empty()) {
-            DIR* pDir = nullptr;
-            pDir      = opendir(aName.c_str());
-            if (pDir) {
-                bExists = true;
-                closedir(pDir);
-            } else if (ENOENT == errno) {
-                /* Directory does not exist. */
-                // bExists = false;
-            } else {
-                /* opendir() failed for some other reason.
-                   like if a dir is protected, or not accessable with user right
-                */
-                bExists = true;
-            }
-        }
-        return bExists;
+        PathStat pathStat;
+        return m_statPath(aName, pathStat) && pathStat.isDir;
     }
     bool isFileExist(const std::string& aName) override {
-        std::ifstream docFile(aName, std::ios::in);
-        if (docFile.is_open()) {
-            docFile.close();
-            return true;
-        }
-        return false;
+        PathStat pathStat;
+        return m_statPath(aName, pathStat) && pathStat.isFile;  // a regular file, never a directory
     }
     bool createDirectoryIfNotExist(const std::string& aName) override {
         bool res = false;
@@ -745,12 +783,8 @@ public:
                 emscripten_run_script(str.c_str());
                 res = true;
 #elif defined(_IGFD_UNIX_)
-                char buffer[PATH_MAX] = {};
-                snprintf(buffer, PATH_MAX, "mkdir -p \"%s\"", aName.c_str());
-                const int dir_err = std::system(buffer);
-                if (dir_err != -1) {
-                    res = true;
-                }
+                // one level, without any shell : the name is never interpreted
+                res = (mkdir(aName.c_str(), 0755) == 0);
 #endif  // _IGFD_WIN_
                 if (!res) {
                     IGFD_COUT << "Error creating directory " << aName << std::endl;
@@ -821,69 +855,74 @@ public:
 
     std::vector<IGFD::FileInfos> scanDirectory(const std::string& aPath) override {
         std::vector<IGFD::FileInfos> res;
-        struct dirent** files = nullptr;
-        size_t countEntries              = scandir(aPath.c_str(), &files, nullptr,                         //
-                                        [](const struct dirent** lhs, const struct dirent** rhs) {  //
-                               return strcoll((*lhs)->d_name, (*rhs)->d_name);
-                           });
-        if (countEntries && files) {
-            for (size_t idx = 0; idx < countEntries; ++idx) {
-                struct dirent* ent = files[idx];
-                IGFD::FileType fileType;
-                switch (ent->d_type) {
-                    case DT_DIR: fileType.setContent(IGFD::FileType::ContentType::Directory); break;
-                    case DT_REG: fileType.setContent(IGFD::FileType::ContentType::File); break;
-#if defined(_IGFD_UNIX_) || (DT_LNK != DT_UNKNOWN)
-                    case DT_LNK:
-#endif
-                    case DT_UNKNOWN: {
-                        struct stat sb = {};
-#ifdef _IGFD_WIN_
-                        const auto wfpn = IGFD::Utils::UTF8Decode(aPath + ent->d_name);
-                        if (!_wstati64(wfpn.c_str(), &sb)) {
-#else
-                        const auto fpn = aPath + IGFD::Utils::GetPathSeparator() + ent->d_name;
-                        if (!stat(fpn.c_str(), &sb)) {
-#endif
-                            if (sb.st_mode & S_IFLNK) {
-                                fileType.setSymLink(true);
-                                // by default if we can't figure out the target type.
-                                fileType.setContent(IGFD::FileType::ContentType::LinkToUnknown);
-                            }
-                            if (sb.st_mode & S_IFREG) {
-                                fileType.setContent(IGFD::FileType::ContentType::File);
-                                break;
-                            } else if (sb.st_mode & S_IFDIR) {
-                                fileType.setContent(IGFD::FileType::ContentType::Directory);
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    default: break;  // leave it invalid (devices, etc.)
-                }
-                if (fileType.isValid()) {
-                    IGFD::FileInfos _file;
-                    _file.filePath    = aPath;
-                    _file.fileNameExt = ent->d_name;
-                    _file.fileType    = fileType;
-                    res.push_back(_file);
-                }
-            }
-            for (size_t idx = 0; idx < countEntries; ++idx) {
-                free(files[idx]);
-            }
-            free(files);
+        if (aPath.empty()) {
+            return res;
         }
+#ifdef _IGFD_WIN_
+        _WDIR* pDir = _wopendir(IGFD::Utils::UTF8Decode(aPath).c_str());  // the utf8 path, as a wide one
+#else   // _IGFD_WIN_
+        DIR* pDir = opendir(aPath.c_str());
+#endif  // _IGFD_WIN_
+        if (pDir == nullptr) {
+            return res;
+        }
+        // the order does not matter : the file manager sorts the list after the scan
+        for (;;) {
+#ifdef _IGFD_WIN_
+            const struct _wdirent* pEntry = _wreaddir(pDir);
+            if (pEntry == nullptr) {
+                break;
+            }
+            const std::string nameExt = IGFD::Utils::UTF8Encode(pEntry->d_name);
+#else   // _IGFD_WIN_
+            const struct dirent* pEntry = readdir(pDir);
+            if (pEntry == nullptr) {
+                break;
+            }
+            const std::string nameExt(pEntry->d_name);
+#endif  // _IGFD_WIN_
+            IGFD::FileType fileType;
+            if (pEntry->d_type == DT_DIR) {
+                fileType.setContent(IGFD::FileType::ContentType::Directory);
+            } else if (pEntry->d_type == DT_REG) {
+                fileType.setContent(IGFD::FileType::ContentType::File);
+            } else if ((pEntry->d_type == DT_LNK) || (pEntry->d_type == DT_UNKNOWN)) {
+                // a link, or a file system giving no type : lstat tells the link, stat its target
+                std::string pathFileName = aPath;
+                if (!pathFileName.empty() && (pathFileName.back() != PATH_SEP)) {
+                    pathFileName += PATH_SEP;
+                }
+                pathFileName += nameExt;
+                if (m_isSymLink(pathFileName)) {
+                    fileType.setSymLink(true);
+                    fileType.setContent(IGFD::FileType::ContentType::LinkToUnknown);  // a dangling link stays so
+                }
+                PathStat pathStat;
+                if (m_statPath(pathFileName, pathStat)) {
+                    if (pathStat.isFile) {
+                        fileType.setContent(IGFD::FileType::ContentType::File);
+                    } else if (pathStat.isDir) {
+                        fileType.setContent(IGFD::FileType::ContentType::Directory);
+                    }
+                }
+            }  // else invalid : devices, sockets, pipes
+            if (fileType.isValid()) {
+                IGFD::FileInfos _file;
+                _file.filePath    = aPath;
+                _file.fileNameExt = nameExt;
+                _file.fileType    = fileType;
+                res.push_back(_file);
+            }
+        }
+#ifdef _IGFD_WIN_
+        (void)_wclosedir(pDir);
+#else   // _IGFD_WIN_
+        (void)closedir(pDir);
+#endif  // _IGFD_WIN_
         return res;
     }
     bool isDirectory(const std::string& aFilePathName) override {
-        DIR* pDir = opendir(aFilePathName.c_str());
-        if (pDir) {
-            (void)closedir(pDir);
-            return true;
-        }
-        return false;
+        return m_canOpenDirectory(aFilePathName);
     }
     void getFileDateAndSize(const std::string& aFilePathName, const IGFD::FileType& aFileType, std::string& aoDate, size_t& aoSize) override {
         struct stat statInfos{};
@@ -894,7 +933,7 @@ public:
 #else
         result = stat(aFilePathName.c_str(), &statInfos);
 #endif
-        static char timebuf[100];
+        char timebuf[100] = {};  // per call : the function stays reentrant
         if (!result) {
             // date
             size_t len = 0;
