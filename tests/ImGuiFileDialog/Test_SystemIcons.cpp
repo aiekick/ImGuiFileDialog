@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cstdio>
 #include <memory>
 #include <string>
 #include <vector>
@@ -192,6 +193,208 @@ bool Test_IGFD_SystemIcons_TypeName_0() {
 
 #pragma endregion
 
+#pragma region Linux
+
+namespace {
+
+// a fake freedesktop tree under aRoot : a home, a system data dir, the shared mime database, three themes
+class FakeXdgTree {
+public:
+    std::string root;
+    IGFD::SystemIconProviderLinux::Environment environment;
+
+private:
+    IGFD::FileManager m_fileManager;
+
+public:
+    explicit FakeXdgTree(const std::string& aRoot) : root(aRoot) {
+        environment.home       = root + "/home";
+        environment.dataHome   = environment.home + "/.local/share";
+        environment.configHome = environment.home + "/.config";
+        environment.dataDirs.push_back(root + "/usr/share");
+    }
+
+    // writes a file, its folders created first
+    void write(const std::string& aPathFileName, const std::string& aContent) {
+        auto* fileSystemPtr = m_fileManager.getFileSystemInstance();
+        size_t slashPos     = aPathFileName.find('/');
+        while (slashPos != std::string::npos) {
+            fileSystemPtr->createDirectoryIfNotExist(aPathFileName.substr(0U, slashPos));
+            slashPos = aPathFileName.find('/', slashPos + 1U);
+        }
+        FILE* filePtr = std::fopen(aPathFileName.c_str(), "wb");
+        if (filePtr != nullptr) {
+            std::fwrite(aContent.data(), 1U, aContent.size(), filePtr);
+            std::fclose(filePtr);
+        }
+    }
+
+    // a binary ppm (stb reads an icon by its content, not by its extension), every pixel grey
+    static std::string ppm(int32_t aWidth, int32_t aHeight) {
+        std::string content = "P6\n" + std::to_string(aWidth) + " " + std::to_string(aHeight) + "\n255\n";
+        content.append(static_cast<size_t>(aWidth) * static_cast<size_t>(aHeight) * 3U, static_cast<char>(128));
+        return content;
+    }
+
+    // an svg filled with one color
+    static std::string svg(int32_t aWidth, int32_t aHeight, const std::string& aColor) {
+        const std::string width  = std::to_string(aWidth);
+        const std::string height = std::to_string(aHeight);
+        return "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + width + "\" height=\"" + height + "\"><rect x=\"0\" y=\"0\" width=\"" + width +
+               "\" height=\"" + height + "\" fill=\"" + aColor + "\"/></svg>";
+    }
+
+    void build() {
+        const std::string share = root + "/usr/share";
+        // the shared mime database
+        write(share + "/mime/globs2",
+              "# weight:type:glob\n"
+              "50:image/png:*.png\n"
+              "50:text/plain:*.txt\n"
+              "30:text/x-weak:*.txt\n"
+              "50:application/x-compressed-tar:*.tar.gz\n"
+              "50:application/gzip:*.gz\n"
+              "50:application/x-foo:*.foo\n"
+              "50:text/x-readme:README*\n");
+        write(share + "/mime/icons", "image/png:my-png-icon\n");
+        write(share + "/mime/generic-icons", "application/x-foo:package-x-generic\n");
+        write(share + "/mime/text/plain.xml",
+              "<?xml version=\"1.0\"?>\n<mime-type type=\"text/plain\"><comment>Text &amp; doc</comment><comment xml:lang=\"fr\">Texte</comment></mime-type>\n");
+        write(share + "/mime/application/x-compressed-tar.xml", "<mime-type type=\"application/x-compressed-tar\"><comment>Tar archive</comment></mime-type>\n");
+        write(share + "/mime/application/gzip.xml", "<mime-type type=\"application/gzip\"><comment>Gzip archive</comment></mime-type>\n");
+        write(share + "/mime/inode/directory.xml", "<mime-type type=\"inode/directory\"><comment>Folder</comment></mime-type>\n");
+        // the theme of the session, from the gtk settings
+        write(environment.configHome + "/gtk-3.0/settings.ini", "[Settings]\ngtk-theme-name=Other\ngtk-icon-theme-name=MyTheme\n");
+        write(share + "/icons/MyTheme/index.theme",
+              "[Icon Theme]\nName=MyTheme\nInherits=ParentTheme,hicolor\nDirectories=16x16/places,scalable/places\n"
+              "[16x16/places]\nSize=16\nType=Fixed\n"
+              "[scalable/places]\nSize=48\nMinSize=8\nMaxSize=512\nType=Scalable\n");
+        write(share + "/icons/MyTheme/16x16/places/folder.png", ppm(16, 16));
+        write(share + "/icons/MyTheme/scalable/places/folder.svg", svg(16, 16, "#ff0000"));
+        write(share + "/icons/MyTheme/scalable/places/folder-download.svg", svg(16, 16, "#ffff00"));
+        // inherited by MyTheme, and inheriting it back : a cycle
+        write(share + "/icons/ParentTheme/index.theme",
+              "[Icon Theme]\nName=ParentTheme\nInherits=MyTheme\nDirectories=32x32/mimetypes\n"
+              "[32x32/mimetypes]\nSize=32\nType=Threshold\nThreshold=2\n");
+        write(share + "/icons/ParentTheme/32x32/mimetypes/text-x-generic.svg", svg(32, 16, "#00ff00"));
+        write(share + "/icons/ParentTheme/32x32/mimetypes/package-x-generic.svg", svg(32, 32, "#0000ff"));
+        // hicolor, in the data home of the user
+        write(environment.dataHome + "/icons/hicolor/index.theme", "[Icon Theme]\nName=Hicolor\nDirectories=64x64/mimetypes\n[64x64/mimetypes]\nSize=64\nType=Fixed\n");
+        write(environment.dataHome + "/icons/hicolor/64x64/mimetypes/image-png.png", ppm(64, 64));
+        // the special folders of the user, a folder set to $HOME is disabled
+        write(environment.configHome + "/user-dirs.dirs", "# user dirs\nXDG_DOWNLOAD_DIR=\"$HOME/Downloads\"\nXDG_PUBLICSHARE_DIR=\"$HOME\"\n");
+    }
+};
+
+bool isNearValue(uint8_t aValue, uint8_t aExpected) {
+    return (aValue > aExpected) ? ((aValue - aExpected) < 8) : ((aExpected - aValue) < 8);
+}
+
+// the opaque color at the center of an icon
+bool isCenterColor(const IGFD::SystemIconImage& aImage, uint8_t aRed, uint8_t aGreen, uint8_t aBlue) {
+    if (aImage.pixels.size() != static_cast<size_t>(aImage.width) * static_cast<size_t>(aImage.height) * 4U) return false;
+    const size_t pixelIdx = (static_cast<size_t>(aImage.height / 2) * static_cast<size_t>(aImage.width) + static_cast<size_t>(aImage.width / 2)) * 4U;
+    return isNearValue(aImage.pixels[pixelIdx], aRed) && isNearValue(aImage.pixels[pixelIdx + 1U], aGreen) &&  //
+           isNearValue(aImage.pixels[pixelIdx + 2U], aBlue) && (aImage.pixels[pixelIdx + 3U] == 255U);
+}
+
+bool askIcon(IGFD::SystemIconProviderLinux& aProvider, const IGFD::SystemIconRequest& aRequest, IGFD::SystemIconImage& aoImage) {
+    aoImage = IGFD::SystemIconImage();
+    return aProvider.iconForFile(aRequest, aoImage);
+}
+
+IGFD::SystemIconRequest makeRequest(const std::string& aPathFileName, bool aIsDirectory, int32_t aSize) {
+    IGFD::SystemIconRequest request;
+    request.pathFileName = aPathFileName;
+    request.isDirectory  = aIsDirectory;
+    request.size         = aSize;
+    return request;
+}
+
+bool askTypeName(IGFD::SystemIconProviderLinux& aProvider, const std::string& aPathFileName, bool aIsDirectory, std::string& aoTypeName) {
+    aoTypeName.clear();
+    return aProvider.typeNameForFile(makeRequest(aPathFileName, aIsDirectory, 0), aoTypeName);
+}
+
+}  // namespace
+
+// the type name comes from the comment of the mime type : the strongest glob, the longest extension, the folder type
+bool Test_IGFD_SystemIcons_Linux_0() {
+    FakeXdgTree tree("igfd_xdg_linux_0");
+    tree.build();
+    IGFD::SystemIconProviderLinux provider;
+    provider.setEnvironment(tree.environment);
+    std::string typeName;
+    if (!askTypeName(provider, "/data/a.TXT", false, typeName) || (typeName != "Text & doc")) return false;
+    if (!askTypeName(provider, "/data/a.tar.gz", false, typeName) || (typeName != "Tar archive")) return false;
+    if (!askTypeName(provider, "/data/a.gz", false, typeName) || (typeName != "Gzip archive")) return false;
+    if (!askTypeName(provider, "/data/sub", true, typeName) || (typeName != "Folder")) return false;
+    if (askTypeName(provider, "/data/a.png", false, typeName)) return false;    // a type without comment
+    if (askTypeName(provider, "/data/README", false, typeName)) return false;   // only the *.ext globs
+    if (askTypeName(provider, "/data/a.unknown", false, typeName)) return false;
+    return true;
+}
+
+// the icon is searched along the theme of the session, its parents, then hicolor, in the directory serving the size best
+bool Test_IGFD_SystemIcons_Linux_1() {
+    FakeXdgTree tree("igfd_xdg_linux_1");
+    tree.build();
+    IGFD::SystemIconProviderLinux provider;
+    provider.setEnvironment(tree.environment);
+    IGFD::SystemIconImage image;
+    // the fixed 16 png for 16, the scalable svg for 32
+    if (!askIcon(provider, makeRequest("/data/sub", true, 16), image) || (image.width != 16) || (image.height != 16)) return false;
+    if (!isCenterColor(image, 128U, 128U, 128U)) return false;
+    if (!askIcon(provider, makeRequest("/data/sub", true, 32), image) || (image.width != 32) || (image.height != 32)) return false;
+    if (!isCenterColor(image, 255U, 0U, 0U)) return false;
+    // the generic icon of the mime type, in the parent theme
+    if (!askIcon(provider, makeRequest("/data/a.foo", false, 32), image) || !isCenterColor(image, 0U, 0U, 255U)) return false;
+    // the generic document, its ratio kept
+    if (!askIcon(provider, makeRequest("/data/a.txt", false, 32), image) || (image.width != 32) || (image.height != 16)) return false;
+    if (!isCenterColor(image, 0U, 255U, 0U)) return false;
+    if (!askIcon(provider, makeRequest("/data/a.unknown", false, 32), image) || !isCenterColor(image, 0U, 255U, 0U)) return false;
+    // the dashed mime name in hicolor (the own icon of the type is missing), brought down to the asked size
+    if (!askIcon(provider, makeRequest("/data/a.png", false, 32), image) || (image.width != 32) || (image.height != 32)) return false;
+    if (!isCenterColor(image, 128U, 128U, 128U)) return false;
+    return true;
+}
+
+// a special folder of the user gets its own icon, only when asked for its very path
+bool Test_IGFD_SystemIcons_Linux_2() {
+    FakeXdgTree tree("igfd_xdg_linux_2");
+    tree.build();
+    IGFD::SystemIconProviderLinux provider;
+    provider.setEnvironment(tree.environment);
+    IGFD::SystemIconImage image;
+    const std::string home = tree.environment.home;
+    auto request           = makeRequest(home + "/Downloads/", true, 32);
+    request.isSpecific     = true;
+    if (!askIcon(provider, request, image) || !isCenterColor(image, 255U, 255U, 0U)) return false;
+    request.isSpecific = false;  // the folder type
+    if (!askIcon(provider, request, image) || !isCenterColor(image, 255U, 0U, 0U)) return false;
+    request.isSpecific   = true;
+    request.pathFileName = home;  // no user-home icon in the themes
+    if (!askIcon(provider, request, image) || !isCenterColor(image, 255U, 0U, 0U)) return false;
+    request.pathFileName = home + "/Public";  // disabled
+    if (!askIcon(provider, request, image) || !isCenterColor(image, 255U, 0U, 0U)) return false;
+    return true;
+}
+
+// nothing installed : no icon, no type name, the font icons stay
+bool Test_IGFD_SystemIcons_Linux_3() {
+    FakeXdgTree tree("igfd_xdg_linux_missing");
+    IGFD::SystemIconProviderLinux provider;
+    provider.setEnvironment(tree.environment);
+    IGFD::SystemIconImage image;
+    std::string typeName;
+    if (askIcon(provider, makeRequest("/data/sub", true, 32), image)) return false;
+    if (askIcon(provider, makeRequest("/data/a.txt", false, 32), image)) return false;
+    if (askTypeName(provider, "/data/a.txt", false, typeName)) return false;
+    return true;
+}
+
+#pragma endregion
+
 #pragma region Windows
 
 #ifdef _WIN32
@@ -281,6 +484,10 @@ bool Test_SystemIcons(const std::string& aTest) {
     else IfTestExist(Test_IGFD_SystemIcons_Cache_3);
     else IfTestExist(Test_IGFD_SystemIcons_Cache_4);
     else IfTestExist(Test_IGFD_SystemIcons_TypeName_0);
+    else IfTestExist(Test_IGFD_SystemIcons_Linux_0);
+    else IfTestExist(Test_IGFD_SystemIcons_Linux_1);
+    else IfTestExist(Test_IGFD_SystemIcons_Linux_2);
+    else IfTestExist(Test_IGFD_SystemIcons_Linux_3);
 #ifdef _WIN32
     else IfTestExist(Test_IGFD_SystemIcons_Win_0);
     else IfTestExist(Test_IGFD_SystemIcons_Win_1);
