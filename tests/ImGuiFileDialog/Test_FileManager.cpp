@@ -120,6 +120,68 @@ public:
         fileManager.sortFields(m_fileDialogInternal);
         return fileManager.m_fileList.empty() ? std::string() : fileManager.m_fileList.front()->fileNameExt;
     }
+
+    // ---- selection : the entries are the displayed list (m_fileList and m_filteredFileList), in their display order ----
+    void setListedEntries(const std::vector<std::string>& aDirectories, const std::vector<std::string>& aFiles) {
+        auto& fileManager = m_fileDialogInternal.fileManager;
+        fileManager.m_fileList.clear();
+        fileManager.m_filteredFileList.clear();
+        for (const auto& name : aDirectories) {
+            auto infosPtr         = FileInfos::Create();
+            infosPtr->fileNameExt = name;
+            infosPtr->fileType    = FileType(FileType::ContentType::Directory, false);
+            fileManager.m_fileList.push_back(infosPtr);
+            fileManager.m_filteredFileList.push_back(infosPtr);
+        }
+        for (const auto& name : aFiles) {
+            auto infosPtr         = FileInfos::Create();
+            infosPtr->fileNameExt = name;
+            infosPtr->fileType    = FileType(FileType::ContentType::File, false);
+            infosPtr->finalizeFileTypeParsing(1U);
+            fileManager.m_fileList.push_back(infosPtr);
+            fileManager.m_filteredFileList.push_back(infosPtr);
+        }
+    }
+
+    // the entry leaves the displayed list (filtered out), it stays in the file list
+    void hideEntry(const std::string& aName) {
+        auto& filtered = m_fileDialogInternal.fileManager.m_filteredFileList;
+        for (auto it = filtered.begin(); it != filtered.end(); ++it) {
+            if ((*it)->fileNameExt == aName) {
+                filtered.erase(it);
+                return;
+            }
+        }
+    }
+
+    void setSelectionMax(int32_t aCountSelectionMax) {
+        m_fileDialogInternal.getDialogConfigRef().countSelectionMax = aCountSelectionMax;
+    }
+
+    void setDirectoryMode(bool aIsDirectoryMode) {
+        m_fileDialogInternal.fileManager.dialogDirectoryMode = aIsDirectoryMode;
+    }
+
+    void click(const std::string& aName, bool aIsCtrlDown, bool aIsShiftDown) {
+        for (const auto& infosPtr : m_fileDialogInternal.fileManager.m_fileList) {
+            if (infosPtr->fileNameExt == aName) {
+                m_fileDialogInternal.fileManager.selectOrDeselectFileName(m_fileDialogInternal, infosPtr, aIsCtrlDown, aIsShiftDown);
+                return;
+            }
+        }
+    }
+
+    void selectAll() {
+        m_fileDialogInternal.fileManager.selectAllFileNames(m_fileDialogInternal);
+    }
+
+    std::set<std::string> selection() const {
+        return m_fileDialogInternal.fileManager.m_selectedFileNames;
+    }
+
+    std::string fileNameField() const {
+        return std::string(m_fileDialogInternal.fileManager.fileNameBuffer);
+    }
 };
 }  // namespace IGFD
 
@@ -570,6 +632,132 @@ bool Test_IGFD_FileManager_ConfigureDialog_DefaultFilterIdx_7() {
 
 #pragma endregion
 
+#pragma region Selection
+
+namespace {
+typedef std::set<std::string> NameSet;
+}  // namespace
+
+// ctrl toggles : a selected entry can always be removed, even at the max, a new one is added below the max only
+bool Test_IGFD_FileManager_Selection_Ctrl_0() {
+    IGFD::TestFileManager mgr;
+    mgr.setListedEntries({}, {"a.txt", "b.txt", "c.txt"});
+    mgr.setSelectionMax(2);
+    mgr.click("a.txt", false, false);
+    mgr.click("b.txt", true, false);
+    if (mgr.selection() != NameSet({"a.txt", "b.txt"})) return false;
+    mgr.click("c.txt", true, false);  // at the max
+    if (mgr.selection() != NameSet({"a.txt", "b.txt"})) return false;
+    mgr.click("a.txt", true, false);  // removed at the max
+    if (mgr.selection() != NameSet({"b.txt"})) return false;
+    if (mgr.fileNameField() != "b.txt") return false;  // the field shows the remaining one
+    mgr.click("c.txt", true, false);
+    if (mgr.selection() != NameSet({"b.txt", "c.txt"})) return false;
+    mgr.click("b.txt", true, false);
+    mgr.click("c.txt", true, false);
+    if (!mgr.selection().empty() || !mgr.fileNameField().empty()) return false;
+    return true;
+}
+
+// with a single selection, ctrl and shift clicks are plain clicks
+bool Test_IGFD_FileManager_Selection_Ctrl_1() {
+    IGFD::TestFileManager mgr;
+    mgr.setListedEntries({}, {"a.txt", "b.txt", "c.txt"});
+    mgr.setSelectionMax(1);
+    mgr.click("a.txt", false, false);
+    mgr.click("b.txt", true, false);
+    if (mgr.selection() != NameSet({"b.txt"})) return false;
+    mgr.click("c.txt", false, true);
+    if (mgr.selection() != NameSet({"c.txt"})) return false;
+    return true;
+}
+
+// shift selects the displayed range from the anchor, which stays ; the directories stay out in file mode
+bool Test_IGFD_FileManager_Selection_Shift_0() {
+    IGFD::TestFileManager mgr;
+    mgr.setListedEntries({"..", "dir"}, {"a.txt", "b.txt", "c.txt", "d.txt"});
+    mgr.setSelectionMax(0);  // infinite
+    mgr.click("b.txt", false, false);
+    mgr.click("d.txt", false, true);
+    if (mgr.selection() != NameSet({"b.txt", "c.txt", "d.txt"})) return false;
+    mgr.click("a.txt", false, true);  // the anchor is still b
+    if (mgr.selection() != NameSet({"a.txt", "b.txt"})) return false;
+    mgr.click("..", false, true);  // up to the top : the directories are skipped
+    if (mgr.selection() != NameSet({"a.txt", "b.txt"})) return false;
+    if (mgr.fileNameField() != "2 files Selected") return false;
+    return true;
+}
+
+// in directory mode the range takes the directories, never . nor ..
+bool Test_IGFD_FileManager_Selection_Shift_1() {
+    IGFD::TestFileManager mgr;
+    mgr.setDirectoryMode(true);
+    mgr.setListedEntries({"..", "d1", "d2", "d3"}, {});
+    mgr.setSelectionMax(0);  // infinite
+    mgr.click("d1", false, false);
+    mgr.click("d3", false, true);
+    if (mgr.selection() != NameSet({"d1", "d2", "d3"})) return false;
+    mgr.click("..", false, true);
+    if (mgr.selection() != NameSet({"d1"})) return false;
+    return true;
+}
+
+// the max cuts the far end of the range, the anchor side is kept
+bool Test_IGFD_FileManager_Selection_Shift_2() {
+    IGFD::TestFileManager mgr;
+    mgr.setListedEntries({}, {"a.txt", "b.txt", "c.txt", "d.txt"});
+    mgr.setSelectionMax(2);
+    mgr.click("b.txt", false, false);
+    mgr.click("d.txt", false, true);
+    if (mgr.selection() != NameSet({"b.txt", "c.txt"})) return false;
+    mgr.click("d.txt", false, false);
+    mgr.click("a.txt", false, true);
+    if (mgr.selection() != NameSet({"c.txt", "d.txt"})) return false;
+    return true;
+}
+
+// the range only walks the displayed entries ; without the anchor in the view, it is a plain click
+bool Test_IGFD_FileManager_Selection_Shift_3() {
+    IGFD::TestFileManager mgr;
+    mgr.setListedEntries({}, {"a.txt", "hidden.h", "b.txt", "c.txt"});
+    mgr.setSelectionMax(0);  // infinite
+    mgr.hideEntry("hidden.h");
+    mgr.click("a.txt", false, false);
+    mgr.click("c.txt", false, true);
+    if (mgr.selection() != NameSet({"a.txt", "b.txt", "c.txt"})) return false;
+    mgr.hideEntry("a.txt");  // the anchor leaves the view
+    mgr.click("c.txt", false, true);
+    if (mgr.selection() != NameSet({"c.txt"})) return false;
+    return true;
+}
+
+// ctrl + A selects what the mouse can select among the displayed entries (the directories only in directory mode, never . nor ..), up to the max
+bool Test_IGFD_FileManager_Selection_All_0() {
+    IGFD::TestFileManager mgr;
+    mgr.setListedEntries({".", "..", "dir"}, {"a.txt", "b.txt", "c.txt"});
+    mgr.setSelectionMax(0);  // infinite
+    mgr.click("a.txt", false, false);
+    mgr.selectAll();
+    if (mgr.selection() != NameSet({"a.txt", "b.txt", "c.txt"})) return false;
+    mgr.setSelectionMax(2);
+    mgr.selectAll();
+    if (mgr.selection() != NameSet({"a.txt", "b.txt"})) return false;
+    mgr.setSelectionMax(1);
+    mgr.selectAll();
+    if (mgr.selection() != NameSet({"a.txt"})) return false;
+    if (mgr.fileNameField() != "a.txt") return false;
+    mgr.setDirectoryMode(true);
+    mgr.setSelectionMax(0);
+    mgr.selectAll();
+    if (mgr.selection() != NameSet({"dir", "a.txt", "b.txt", "c.txt"})) return false;
+    mgr.setSelectionMax(2);
+    mgr.selectAll();
+    if (mgr.selection() != NameSet({"dir", "a.txt"})) return false;
+    return true;
+}
+
+#pragma endregion
+
 #pragma region Entry Point
 
 #define IfTestExist(testName) \
@@ -609,6 +797,13 @@ bool Test_FileManager(const std::string& aTest) {
     IfTestExist(Test_IGFD_FileManager_ConfigureDialog_DefaultFilterIdx_5);
     IfTestExist(Test_IGFD_FileManager_ConfigureDialog_DefaultFilterIdx_6);
     IfTestExist(Test_IGFD_FileManager_ConfigureDialog_DefaultFilterIdx_7);
+    IfTestExist(Test_IGFD_FileManager_Selection_Ctrl_0);
+    IfTestExist(Test_IGFD_FileManager_Selection_Ctrl_1);
+    IfTestExist(Test_IGFD_FileManager_Selection_Shift_0);
+    IfTestExist(Test_IGFD_FileManager_Selection_Shift_1);
+    IfTestExist(Test_IGFD_FileManager_Selection_Shift_2);
+    IfTestExist(Test_IGFD_FileManager_Selection_Shift_3);
+    IfTestExist(Test_IGFD_FileManager_Selection_All_0);
     
     assert(0);
 
