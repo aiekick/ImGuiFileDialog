@@ -271,9 +271,6 @@ target_include_directories(ImGuiFileDialog PRIVATE
 if (USE_TESTS)
 	enable_testing()
 	add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/tests)
-	if (USE_DEMO_MCP)
-		add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/ImGuiMcp/tests)  # the logic tests of the imguiMcp component
-	endif()
 endif()
 
 set_target_properties(${PROJECT} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${FINAL_BIN_DIR}")
