@@ -188,7 +188,7 @@ target_compile_definitions(${PROJECT} PRIVATE -DCUSTOM_IMGUIFILEDIALOG_CONFIG="$
 
 if (USE_DEMO_MCP)
 	# the MCP server of the demo : the imguiMcp component, its capture reads the opengl framebuffer (OpenGLMcpGpuProvider.hpp)
-	add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/imguiMcp)
+	add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/ImGuiMcp)
 	target_compile_definitions(imguiMcp PRIVATE -DCUSTOM_IMGUI_MCP_GPU_PROVIDER_INCLUDE="${CMAKE_CURRENT_SOURCE_DIR}/OpenGLMcpGpuProvider.hpp")
 	target_link_libraries(imguiMcp PRIVATE ${GLAD_LIBRARIES})
 	# the own widgets of the lib (its file list selectable) give their label to the hooks only when it is built with the define too
@@ -272,7 +272,7 @@ if (USE_TESTS)
 	enable_testing()
 	add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/tests)
 	if (USE_DEMO_MCP)
-		add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/imguiMcp/tests)  # the logic tests of the imguiMcp component
+		add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/ImGuiMcp/tests)  # the logic tests of the imguiMcp component
 	endif()
 endif()
 
