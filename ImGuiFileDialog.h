@@ -1067,7 +1067,7 @@ private:
         ImGuiListClipper clipper;           // the list clipper of the grou
         std::string name;                   // the group name, will be displayed
         std::vector<PlaceStruct> places;    // the places (name + path)
-        bool addPlace(                      // add a place by code
+        bool addPlace(                      // add a place by code, a place with the same name and path is updated (no duplicate)
             const std::string& aPlaceName,  // place name
             const std::string& aPlacePath,  // place path
             const bool aCanBeSaved,        // prevent serialization
@@ -1075,11 +1075,16 @@ private:
         void addPlaceSeparator(const float& aThickness = 1.0f);
         bool removePlace(                    // remove a place by code, return true if succeed
             const std::string& aPlaceName);  // place name to remove
+        bool renamePlace(                    // rename a place, false when the name is empty or worn by another place of the same path
+            const size_t aPlaceIdx,          // the place index in places
+            const std::string& aNewName);    // the new name
     };
 
 private:
     std::unordered_map<std::string, std::shared_ptr<GroupStruct> > m_groups;
-    std::map<size_t, std::weak_ptr<GroupStruct> > m_orderedGroups;
+
+protected:
+    std::vector<std::weak_ptr<GroupStruct> > m_orderedGroups;  // by display order, the registration order for equal orders
 
 protected:
     float m_placesPaneWidth = 200.0f;
@@ -1095,13 +1100,13 @@ public:
         const bool aForceSerialisationForAll = true);              // for avoid serialization of places with flag 'canBeSaved to false'
     void deserializePlaces(                                         // deserialize place : load place buffer to load in the dialog (saved from
         const std::string& aPlaces);                                // previous use with serializePlaces()) place buffer to load
-    bool addPlacesGroup(                                            // add a group
+    bool addPlacesGroup(                                            // add a group, or update an existing one (its places are kept)
         const std::string& aGroupName,                              // the group name
         const size_t& aDisplayOrder,                                // the display roder of the group
         const bool aCanBeEdited     = false,                       // let the user add/remove place in the group
         const bool aOpenedByDefault = true);                       // hte group is opened by default
     bool removePlacesGroup(const std::string& aGroupName);          // remove the group
-    GroupStruct* getPlacesGroupPtr(const std::string& aGroupName);  // get the group, if not existed, will be created
+    GroupStruct* getPlacesGroupPtr(const std::string& aGroupName);  // get the group, nullptr if not existing
 #endif                                                              // USE_PLACES_FEATURE
 };
 

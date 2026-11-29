@@ -4344,6 +4344,10 @@ void IGFD::PlacesFeature::m_initPlaces(FileDialogInternal& aoFileDialogInternal)
 #ifdef USE_PLACES_DEVICES
     addPlacesGroup(placesDevicesGroupName, placesDevicesDisplayOrder, false, PLACES_DEVICES_DEFAULT_OPEPEND);
     auto devices_ptr = getPlacesGroupPtr(placesDevicesGroupName);
+    if (devices_ptr != nullptr) {
+        devices_ptr->places.clear();  // the devices list is read again at each opening
+        devices_ptr->selectedPlaceForEdition = -1;
+    }
     if (devices_ptr != nullptr && aoFileDialogInternal.fileManager.getFileSystemInstance() != nullptr) {
         const auto& devices = aoFileDialogInternal.fileManager.getFileSystemInstance()->getDevicesList();
         for (const auto& device : devices) {
@@ -4363,7 +4367,7 @@ bool IGFD::PlacesFeature::m_drawPlacesPane(FileDialogInternal& aoFileDialogInter
     bool res = false;
     ImGui::BeginChild("##placespane", aSize);
     for (const auto& group : m_orderedGroups) {
-        auto group_ptr = group.second.lock();
+        auto group_ptr = group.lock();
         if (group_ptr != nullptr) {
             if (ImGui::CollapsingHeader(group_ptr->name.c_str(), group_ptr->collapsingHeaderFlag)) {
                 ImGui::BeginChild(group_ptr->name.c_str(), ImVec2(0, 0), ImGuiChildFlags_AutoResizeY);
@@ -4384,16 +4388,15 @@ bool IGFD::PlacesFeature::m_drawPlacesPane(FileDialogInternal& aoFileDialogInter
                         }
                         if (group_ptr->selectedPlaceForEdition >= 0 && group_ptr->selectedPlaceForEdition < (int)group_ptr->places.size()) {
                             ImGui::SameLine();
-                            if (IMGUI_BUTTON(validatePlaceButtonString "##ImGuiFileDialogOkPlace")) {
-                                group_ptr->places[(size_t)group_ptr->selectedPlaceForEdition].name = std::string(group_ptr->editBuffer);
-                                group_ptr->selectedPlaceForEdition                                 = -1;
-                            }
+                            bool isValidated = IMGUI_BUTTON(validatePlaceButtonString "##ImGuiFileDialogOkPlace");
                             ImGui::SameLine();
                             ImGui::PushItemWidth(aSize.x - ImGui::GetCursorPosX());
-                            if (ImGui::InputText("##ImGuiFileDialogPlaceEdit", group_ptr->editBuffer, MAX_FILE_DIALOG_NAME_BUFFER)) {
-                                group_ptr->places[(size_t)group_ptr->selectedPlaceForEdition].name = std::string(group_ptr->editBuffer);
-                            }
+                            isValidated |= ImGui::InputText("##ImGuiFileDialogPlaceEdit", group_ptr->editBuffer, MAX_FILE_DIALOG_NAME_BUFFER, ImGuiInputTextFlags_EnterReturnsTrue);
                             ImGui::PopItemWidth();
+                            // the name changes on validation only, a refused name keeps the edition open
+                            if (isValidated && group_ptr->renamePlace(static_cast<size_t>(group_ptr->selectedPlaceForEdition), std::string(group_ptr->editBuffer))) {
+                                group_ptr->selectedPlaceForEdition = -1;
+                            }
                         }
                     }
                     ImGui::PopID();
@@ -4481,36 +4484,44 @@ bool IGFD::PlacesFeature::m_drawPlacesPane(FileDialogInternal& aoFileDialogInter
 
 std::string IGFD::PlacesFeature::serializePlaces(const bool /*aForceSerialisationForAll*/) {
     std::string res;
-    size_t idx = 0;
-    for (const auto& group : m_groups) {
-        if (group.second->canBeSaved) {
-            // ## is used because reserved by imgui, so an input text cannot have ##
-            res += "###" + group.first + "###";
-            for (const auto& place : group.second->places) {
-                if (place.canBeSaved) {
-                    if (idx++ != 0) res += "##";
-                    res += place.name + "##" + place.path;
+    for (const auto& group : m_orderedGroups) {
+        const auto group_ptr = group.lock();
+        if ((group_ptr == nullptr) || !group_ptr->canBeSaved) {
+            continue;
+        }
+        // ## is used because reserved by imgui, so an input text cannot have ##
+        std::string places;
+        for (const auto& place : group_ptr->places) {
+            if (place.canBeSaved && (place.thickness <= 0.0f)) {
+                if (!places.empty()) {
+                    places += "##";
                 }
+                places += place.name + "##" + place.path;
             }
+        }
+        if (!places.empty()) {  // an empty group would break the reading of the next one
+            res += "###" + group_ptr->name + "###" + places;
         }
     }
     return res;
 }
 
 void IGFD::PlacesFeature::deserializePlaces(const std::string& aPlaces) {
-    if (!aPlaces.empty()) {
-        const auto& groups = IGFD::Utils::SplitStringToVector(aPlaces, "###", false);
-        if (groups.size() > 1) {
-            for (size_t idx = 0; idx < groups.size(); idx += 2) {
-                auto group_ptr = getPlacesGroupPtr(groups[idx]);
-                if (group_ptr != nullptr) {
-                    const auto& places = IGFD::Utils::SplitStringToVector(groups[idx + 1], "##", false);
-                    if (places.size() > 1) {
-                        for (size_t placeIdx = 0; placeIdx < places.size(); placeIdx += 2) {
-                            group_ptr->addPlace(places[placeIdx], places[placeIdx + 1], true);  // was saved so we set canBeSaved to true
-                        }
-                    }
-                }
+    if (aPlaces.empty()) {
+        return;
+    }
+    const auto& groups = IGFD::Utils::SplitStringToVector(aPlaces, "###", false);
+    for (size_t idx = 0; (idx + 1U) < groups.size(); idx += 2U) {
+        // a saved group can be read before the app registers it (before the first opening) : it is created editable,
+        // the registration of the app updates it later and keeps its places
+        if (getPlacesGroupPtr(groups[idx]) == nullptr) {
+            addPlacesGroup(groups[idx], 0U, true, true);
+        }
+        auto group_ptr = getPlacesGroupPtr(groups[idx]);
+        if (group_ptr != nullptr) {
+            const auto& places = IGFD::Utils::SplitStringToVector(groups[idx + 1U], "##", false);
+            for (size_t placeIdx = 0; (placeIdx + 1U) < places.size(); placeIdx += 2U) {
+                group_ptr->addPlace(places[placeIdx], places[placeIdx + 1U], true);  // was saved so we set canBeSaved to true
             }
         }
     }
@@ -4520,27 +4531,51 @@ bool IGFD::PlacesFeature::addPlacesGroup(const std::string& aGroupName, const si
     if (aGroupName.empty()) {
         return false;
     }
-    auto group_ptr           = std::make_shared<GroupStruct>();
-    group_ptr->displayOrder  = aDisplayOrder;
-    group_ptr->name          = aGroupName;
-    group_ptr->defaultOpened = aOpenedByDefault;
-    if (group_ptr->defaultOpened) {
-        group_ptr->collapsingHeaderFlag = ImGuiTreeNodeFlags_DefaultOpen;
+    // an existing group is updated : its settings change, its places stay
+    auto group_ptr = (m_groups.find(aGroupName) != m_groups.end()) ? m_groups.at(aGroupName) : std::make_shared<GroupStruct>();
+    group_ptr->displayOrder         = aDisplayOrder;
+    group_ptr->name                 = aGroupName;
+    group_ptr->defaultOpened        = aOpenedByDefault;
+    group_ptr->collapsingHeaderFlag = group_ptr->defaultOpened ? ImGuiTreeNodeFlags_DefaultOpen : ImGuiTreeNodeFlags_None;
+    group_ptr->canBeEdited          = aCanBeEdited;
+    group_ptr->canBeSaved           = aCanBeEdited;  // can be user edited mean can be saved
+    for (const auto& place : group_ptr->places) {
+        group_ptr->canBeSaved |= place.canBeSaved;  // as addPlace does
     }
-    group_ptr->canBeSaved = group_ptr->canBeEdited = aCanBeEdited;  // can be user edited mean can be saved
-    m_groups[aGroupName]                           = group_ptr;
-    m_orderedGroups[group_ptr->displayOrder]       = group_ptr;  // an exisitng display order will be overwrote for code simplicity
+    m_groups[aGroupName] = group_ptr;
+    // its rank : after the groups of a lower or equal display order (the registration order is kept for equal orders)
+    for (auto it = m_orderedGroups.begin(); it != m_orderedGroups.end(); ++it) {
+        if (it->lock() == group_ptr) {
+            m_orderedGroups.erase(it);
+            break;
+        }
+    }
+    auto insert_it = m_orderedGroups.begin();
+    while (insert_it != m_orderedGroups.end()) {
+        const auto other_ptr = insert_it->lock();
+        if ((other_ptr != nullptr) && (other_ptr->displayOrder > aDisplayOrder)) {
+            break;
+        }
+        ++insert_it;
+    }
+    m_orderedGroups.insert(insert_it, group_ptr);
     return true;
 }
 
 bool IGFD::PlacesFeature::removePlacesGroup(const std::string& aGroupName) {
-    for (auto it = m_groups.begin(); it != m_groups.end(); ++it) {
-        if ((*it).second->name == aGroupName) {
-            m_groups.erase(it);
-            return true;
+    const auto it = m_groups.find(aGroupName);
+    if (it == m_groups.end()) {
+        return false;
+    }
+    const auto group_ptr = it->second;
+    for (auto ordered_it = m_orderedGroups.begin(); ordered_it != m_orderedGroups.end(); ++ordered_it) {
+        if (ordered_it->lock() == group_ptr) {
+            m_orderedGroups.erase(ordered_it);
+            break;
         }
     }
-    return false;
+    m_groups.erase(it);
+    return true;
 }
 
 IGFD::PlacesFeature::GroupStruct* IGFD::PlacesFeature::getPlacesGroupPtr(const std::string& aGroupName) {
@@ -4555,6 +4590,14 @@ bool IGFD::PlacesFeature::GroupStruct::addPlace(const std::string& aPlaceName, c
         return false;
     }
     canBeSaved |= aCanBeSaved;  // if one place must be saved so we mark the group to be saved
+    // a place is identified by its name and its path : the same one again is updated
+    for (auto& existing : places) {
+        if ((existing.thickness <= 0.0f) && (existing.name == aPlaceName) && (existing.path == aPlacePath)) {
+            existing.canBeSaved = existing.canBeSaved || aCanBeSaved;
+            existing.style      = aStyle;
+            return true;
+        }
+    }
     PlaceStruct place;
     place.name       = aPlaceName;
     place.path       = aPlacePath;
@@ -4568,6 +4611,20 @@ void IGFD::PlacesFeature::GroupStruct::addPlaceSeparator(const float& aThickness
     PlaceStruct place;
     place.thickness = aThickness;
     places.push_back(place);
+}
+
+bool IGFD::PlacesFeature::GroupStruct::renamePlace(const size_t aPlaceIdx, const std::string& aNewName) {
+    if ((aPlaceIdx >= places.size()) || aNewName.empty() || (places[aPlaceIdx].thickness > 0.0f)) {
+        return false;
+    }
+    const auto& path = places[aPlaceIdx].path;
+    for (size_t placeIdx = 0U; placeIdx < places.size(); ++placeIdx) {
+        if ((placeIdx != aPlaceIdx) && (places[placeIdx].name == aNewName) && (places[placeIdx].path == path)) {
+            return false;  // the name and the path are the identity of a place : never two alike
+        }
+    }
+    places[aPlaceIdx].name = aNewName;
+    return true;
 }
 
 bool IGFD::PlacesFeature::GroupStruct::removePlace(const std::string& aPlaceName) {
