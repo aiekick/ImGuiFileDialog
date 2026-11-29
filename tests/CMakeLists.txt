@@ -27,6 +27,9 @@ target_compile_definitions(${PROJECT} PRIVATE -DCUSTOM_GPU_PROVIDER_INCLUDE="${C
 target_compile_definitions(${PROJECT} PRIVATE USE_SYSTEM_ICONS)
 target_compile_definitions(${PROJECT} PRIVATE -DCUSTOM_SYSTEM_ICON_PROVIDER_INCLUDE="${CMAKE_CURRENT_SOURCE_DIR}/ImGuiFileDialog/FakeSystemIconProvider.hpp")
 
+# the places data (groups, order, rename, serialization), PlacesFeature being the first base of FileDialog
+target_compile_definitions(${PROJECT} PRIVATE USE_PLACES_FEATURE)
+
 #############################################################
 #############################################################
 #############################################################
@@ -252,3 +255,10 @@ if (WIN32)
 	SetTest(Test_IGFD_SystemIcons_Win_0)
 	SetTest(Test_IGFD_SystemIcons_Win_1)
 endif()
+SetTest(Test_IGFD_Places_Group_0)
+SetTest(Test_IGFD_Places_Order_0)
+SetTest(Test_IGFD_Places_Duplicate_0)
+SetTest(Test_IGFD_Places_Rename_0)
+SetTest(Test_IGFD_Places_Serialize_0)
+SetTest(Test_IGFD_Places_Serialize_1)
+SetTest(Test_IGFD_Places_Serialize_2)
