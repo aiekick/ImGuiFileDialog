@@ -2816,12 +2816,21 @@ void IGFD::FileManager::m_setCurrentPath(std::vector<std::string>::iterator aPat
     inputPathActivated = true;
 }
 
+void IGFD::FileManager::m_appendPathSegment(std::string& aoPath, const std::string& aSegment) {
+    // a path already ending with the separator (a root : / or C:\ ) does not get a second one
+    const auto& separator = IGFD::Utils::GetPathSeparator();
+    if (aoPath.empty() || (aoPath.back() != separator.back())) {
+        aoPath += separator;
+    }
+    aoPath += aSegment;
+}
+
 std::string IGFD::FileManager::getResultingPath() {
     if (dialogDirectoryMode && m_selectedFileNames.size() == 1) {  // if directory mode with selection 1
         std::string selectedDirectory = fileNameBuffer;
         std::string path              = m_currentPath;
         if (!selectedDirectory.empty() && selectedDirectory != ".") {
-            path += IGFD::Utils::GetPathSeparator() + selectedDirectory;
+            m_appendPathSegment(path, selectedDirectory);
         }
         return path;
     }
@@ -2845,13 +2854,7 @@ std::string IGFD::FileManager::getResultingFilePathName(FileDialogInternal& aoFi
                 mp_fileSystem->isFileExist(file_path_name)) {                                                             // do that only if filename is a path, not only a file name
                 result = file_path_name;                                                                                    // #144, exist file, so absolute, so return it (maybe set by user in inputText)
             } else {                                                                                                        // #144, else concate path with current filename
-#ifdef _IGFD_UNIX_
-                if (fsRoot != result)
-#endif  // _IGFD_UNIX_
-                {
-                    result += IGFD::Utils::GetPathSeparator();
-                }
-                result += file_path_name;
+                m_appendPathSegment(result, file_path_name);
             }
         }
 
@@ -2862,22 +2865,16 @@ std::string IGFD::FileManager::getResultingFilePathName(FileDialogInternal& aoFi
 
 std::map<std::string, std::string> IGFD::FileManager::getResultingSelection(FileDialogInternal& aoFileDialogInternal, IGFD_ResultMode aFlag) {
     std::map<std::string, std::string> res;
-    const auto& result_path = getResultingPath();
     if (!m_selectedFileNames.empty()) {
         for (const auto& selectedFileName : m_selectedFileNames) {
-            auto result = result_path;
-#ifdef _IGFD_UNIX_
-            if (fsRoot != result)
-#endif  // _IGFD_UNIX_
-            {
-                result += IGFD::Utils::GetPathSeparator();
-            }
-            result += aoFileDialogInternal.filterManager.replaceExtentionWithCurrentFilterIfNeeded(selectedFileName, aFlag);
+            // from the current path : getResultingPath already holds the selected directory in directory mode
+            auto result = m_currentPath;
+            m_appendPathSegment(result, aoFileDialogInternal.filterManager.replaceExtentionWithCurrentFilterIfNeeded(selectedFileName, aFlag));
             res[selectedFileName] = result;
         }
     } else {                                                     // opened directory with no selection
         if (aoFileDialogInternal.fileManager.dialogDirectoryMode) {  // directory mode
-            res["."] = result_path;
+            res["."] = getResultingPath();
         }
     }
     return res;
@@ -6314,6 +6311,9 @@ std::string IGFD::FileDialog::getOpenedKey() const {
 }
 
 std::string IGFD::FileDialog::getFilePathName(IGFD_ResultMode aFlag) {
+    if (m_fileDialogInternal.fileManager.dialogDirectoryMode) {
+        return m_fileDialogInternal.fileManager.getResultingPath();  // the chosen directory
+    }
     return m_fileDialogInternal.fileManager.getResultingFilePathName(m_fileDialogInternal, aFlag);
 }
 

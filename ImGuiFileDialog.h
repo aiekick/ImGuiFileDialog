@@ -642,6 +642,7 @@ private:
     void m_completeFileInfos(const std::shared_ptr<FileInfos>& apInfos);                    // set time and date infos of a file (detail view mode)
     void m_removeFileNameInSelection(const std::string& aFileName);                               // selection : remove a file name
     void m_addFileNameInSelection(const std::string& aFileName, bool aSetLastSelectionFileName);  // selection : add a file name
+    static void m_appendPathSegment(std::string& aoPath, const std::string& aSegment);            // the separator only when aoPath does not end with one (a root)
     void m_addFile(const FileDialogInternal& aFileDialogInternal, const std::string& aPath, const std::string& aFileName,
                    const FileType& aFileType);  // add file called by scandir
     void m_addPath(const FileDialogInternal& aFileDialogInternal, const std::string& aPath, const std::string& aFileName,
