@@ -33,4 +33,5 @@ public:
     void display(const ImVec4& aDisplayRect);
     void manageGPU();
     void unit();
+    std::vector<std::pair<std::string, ImGuiFileDialog*> > getDialogs();  // every dialog of the demo, by a name
 };

@@ -965,6 +965,17 @@ void DemoDialog::display(const ImVec4& aDisplayRect) {
     ImGui::End();
 }
 
+std::vector<std::pair<std::string, ImGuiFileDialog*> > DemoDialog::getDialogs() {
+    return {
+        {"singleton", ImGuiFileDialog::Instance()},
+        {"customSingleton", CustomDrawReadOnlyCheckBoxFileDialog::Instance()},
+        {"fileDialog2", &m_fileDialog2},
+        {"embedded3", &m_fileDialogEmbedded3},
+        {"customFileDialog", &m_customFileDialog},
+        {"cApi", m_cFileDialogPtr},
+    };
+}
+
 void DemoDialog::manageGPU() {
 #ifdef IGFD_USE_GPU_TEXTURES
     // every dialog of the demo : their thumbnails and system icons are made here

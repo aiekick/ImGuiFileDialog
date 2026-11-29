@@ -21,3 +21,6 @@
 [submodule "3rdparty/ezlibs"]
 	path = 3rdparty/ezlibs
 	url = https://github.com/aiekick/ezlibs.git
+[submodule "3rdparty/ImMcp"]
+	path = 3rdparty/ImMcp
+	url = https://github.com/aiekick/ImMcp.git

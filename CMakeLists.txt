@@ -14,6 +14,7 @@ option(USE_BOOST_FILESYSTEM "Enable the demo of custom filesystem here with boos
 
 option(USE_CXX_STANDARD_20 "Enable cxx standard 20 for test forward-compatibilty" OFF)
 
+option(USE_DEMO_MCP "Enable the MCP server of the demo (ezMcp of ezlibs) : an MCP client sees and drives the demo" OFF)
 option(USE_CODE_COVERAGE "Enable the LLVM code coverage of ImGuiFileDialog (clang only, ezlibs coverage module)" OFF)
 
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
@@ -184,6 +185,18 @@ endif()
 
 target_compile_definitions(ImGuiFileDialog PRIVATE -DCUSTOM_IMGUIFILEDIALOG_CONFIG="${CMAKE_CURRENT_SOURCE_DIR}/src/headers/CustomImGuiFileDialogConfig.h")
 target_compile_definitions(${PROJECT} PRIVATE -DCUSTOM_IMGUIFILEDIALOG_CONFIG="${CMAKE_CURRENT_SOURCE_DIR}/src/headers/CustomImGuiFileDialogConfig.h")
+
+if (USE_DEMO_MCP)
+	# the MCP server of the demo : the immcp component, its capture reads the opengl framebuffer (OpenGLMcpGpuProvider.hpp)
+	add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/ImMcp)
+	target_compile_definitions(immcp PRIVATE -DCUSTOM_IMMCP_GPU_PROVIDER_INCLUDE="${CMAKE_CURRENT_SOURCE_DIR}/OpenGLMcpGpuProvider.hpp")
+	target_link_libraries(immcp PRIVATE ${GLAD_LIBRARIES})
+	# the own widgets of the lib (its file list selectable) give their label to the hooks only when it is built with the define too
+	target_compile_definitions(ImGuiFileDialog PRIVATE IMGUI_ENABLE_TEST_ENGINE)
+	target_compile_definitions(${PROJECT} PRIVATE USE_DEMO_MCP)
+	target_include_directories(${PROJECT} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/ezlibs/include)  # ezArgs, for --mcp
+	target_link_libraries(${PROJECT} PRIVATE immcp)
+endif()
 
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)

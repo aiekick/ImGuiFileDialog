@@ -30,6 +30,11 @@ target_compile_definitions(${PROJECT} PRIVATE -DCUSTOM_SYSTEM_ICON_PROVIDER_INCL
 # the places data (groups, order, rename, serialization), PlacesFeature being the first base of FileDialog
 target_compile_definitions(${PROJECT} PRIVATE USE_PLACES_FEATURE)
 
+# with the MCP server of the demo, imgui calls the hooks of IMGUI_ENABLE_TEST_ENGINE : immcp gives them
+if (USE_DEMO_MCP)
+	target_link_libraries(${PROJECT} PRIVATE immcp)
+endif()
+
 #############################################################
 #############################################################
 #############################################################

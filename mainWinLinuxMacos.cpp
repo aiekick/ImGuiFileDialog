@@ -10,6 +10,11 @@
 #include "imgui_internal.h"
 
 #include <src/gui/DemoDialog.h>
+#ifdef USE_DEMO_MCP
+#include <ezlibs/ezArgs.hpp>
+#include <immcp.h>
+#include <immcp_cout_capture.h>
+#endif  // USE_DEMO_MCP
 
 #include "3rdparty/imgui/backends/imgui_impl_opengl3.h"
 #include "3rdparty/imgui/backends/imgui_impl_glfw.h"
@@ -44,11 +49,62 @@
 #pragma comment(lib, "legacy_stdio_definitions")
 #endif
 
+#ifdef USE_DEMO_MCP
+// the tool of the demo : the state of its file dialogs, one JSON object per line
+static void addDemoMcpTools(immcp::Server& aoServer, DemoDialog& aoDemoDialog) {
+    ez::mcp::Tool dialogStateTool;
+    dialogStateTool.name        = "dialog_state";
+    dialogStateTool.description = "The state of the file dialogs of the demo : opened, key, current path, file name, filter, selection, display mode and zoom.";
+    dialogStateTool.functor     = [&aoDemoDialog](const ez::mcp::JsonValue& aArguments, ez::mcp::ToolResult& aoResult) {
+        (void)aArguments;
+        static const char* const s_modeNames[] = {"ExtraLargeIcons", "LargeIcons", "MediumIcons", "SmallIcons", "List", "Tiles", "Content", "Thumbnails", "Details"};
+        std::string text;
+        for (const auto& namedDialog : aoDemoDialog.getDialogs()) {
+            auto* dialogPtr = namedDialog.second;
+            if (dialogPtr == nullptr) {
+                continue;
+            }
+            ez::mcp::JsonValue line = ez::mcp::JsonValue::makeObject();
+            line.set("dialog", ez::mcp::JsonValue::makeString(namedDialog.first));
+            line.set("opened", ez::mcp::JsonValue::makeBool(dialogPtr->isOpened()));
+            if (dialogPtr->isOpened()) {
+                ez::mcp::JsonValue selection = ez::mcp::JsonValue::makeArray();
+                for (const auto& selected : dialogPtr->getSelection()) {
+                    selection.push(ez::mcp::JsonValue::makeString(selected.second));
+                }
+                const auto mode = dialogPtr->getDisplayMode();
+                line.set("key", ez::mcp::JsonValue::makeString(dialogPtr->getOpenedKey()));
+                line.set("path", ez::mcp::JsonValue::makeString(dialogPtr->getCurrentPath()));
+                line.set("fileName", ez::mcp::JsonValue::makeString(dialogPtr->getCurrentFileName()));
+                line.set("filter", ez::mcp::JsonValue::makeString(dialogPtr->getCurrentFilter()));
+                line.set("selection", selection);
+                line.set("displayMode", ez::mcp::JsonValue::makeString(((mode >= 0) && (mode < IGFD_DisplayMode_Count)) ? s_modeNames[mode] : "?"));
+                line.set("displayZoom", ez::mcp::JsonValue::makeInteger(static_cast<int64_t>(dialogPtr->getDisplayZoom())));
+            }
+            text += line.dump() + "\n";
+        }
+        aoResult.addText(text);
+    };
+    aoServer.addTool(dialogStateTool);
+}
+#endif  // USE_DEMO_MCP
+
 static void glfwErrorCallback(int aError, const char* aDescription) {
     fprintf(stderr, "Glfw Error %d: %s\n", aError, aDescription);
 }
 
-int main(int, char**) {
+int main(int argc, char** argv) {
+#ifdef USE_DEMO_MCP
+    // the MCP server, started by the command line : --mcp <port> [--mcp-token <token|auto>]
+    ez::Args args("ImGuiFileDialog_DemoApp");
+    args.addOptional("--mcp").delimiter(' ').help("starts the MCP server on this port of 127.0.0.1", "port");
+    args.addOptional("--mcp-token").delimiter(' ').help("the bearer token of the MCP server (auto : a fresh one)", "token");
+    args.parse(static_cast<int32_t>(argc), argv);
+#else
+    (void)argc;
+    (void)argv;
+#endif  // USE_DEMO_MCP
+
 #ifdef _MSC_VER
     // active memory leak detector
     _CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF);
@@ -117,7 +173,28 @@ int main(int, char**) {
     ImGui_ImplOpenGL3_Init(glsl_version);
 
     DemoDialog demoDialog;
-    demoDialog.init(15.0f);   
+    demoDialog.init(15.0f);
+
+#ifdef USE_DEMO_MCP
+    immcp::Server mcpServer;
+    mcpServer.init("ImGuiFileDialogDemo");
+    addDemoMcpTools(mcpServer, demoDialog);
+    immcp::CoutCapture coutCapture;  // std::cout / std::cerr of the demo and IGFD_COUT of the lib reach the logs tool
+    coutCapture.start(mcpServer);
+    if (args.isPresent("--mcp")) {
+        const auto port = std::atoi(args.getValue<std::string>("--mcp").c_str());
+        if ((port > 0) && (port <= 65535)) {
+            if (mcpServer.start(static_cast<uint16_t>(port), args.isPresent("--mcp-token") ? args.getValue<std::string>("--mcp-token") : std::string("auto"))) {
+                std::cout << "MCP : listening on 127.0.0.1:" << mcpServer.getPort() << std::endl;
+            } else {
+                std::cout << "MCP : the server did not start : " << mcpServer.getLastError() << std::endl;
+            }
+        } else {
+            std::cout << "MCP : the port must be in [1, 65535]" << std::endl;
+        }
+    }
+#endif  // USE_DEMO_MCP
+   
 
     ImVec4 viewportRect;
 
@@ -137,6 +214,9 @@ int main(int, char**) {
         // Start the Dear ImGui frame
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
+#ifdef USE_DEMO_MCP
+        mcpServer.beginFrame();  // the calls of the clients run here, on the app thread ; its inputs come after the ones of the backend
+#endif  // USE_DEMO_MCP
         ImGui::NewFrame();
 
 #ifdef IMGUI_HAS_VIEWPORT
@@ -177,6 +257,10 @@ int main(int, char**) {
         glClear(GL_COLOR_BUFFER_BIT);
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
+#ifdef USE_DEMO_MCP
+        mcpServer.endFrame(display_w, display_h);  // the main window is rendered and not swapped yet : the captures read it
+#endif  // USE_DEMO_MCP
+
 #ifdef IMGUI_HAS_VIEWPORT
         // Update and Render additional Platform Windows
         // (Platform functions may change the current OpenGL context, so we save/restore it to make it easier to paste this code elsewhere.
@@ -190,6 +274,11 @@ int main(int, char**) {
 #endif
         glfwSwapBuffers(window);
     }
+
+#ifdef USE_DEMO_MCP
+    coutCapture.stop();
+    mcpServer.unit();
+#endif  // USE_DEMO_MCP
 
     demoDialog.unit();
 
