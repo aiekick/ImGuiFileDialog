@@ -32,7 +32,7 @@ solutions.
 - Directory manual entry (right click on any path element)
 - Optional 'Confirm to Overwrite" dialog if file exists
 - Thumbnails display (agnostic way for compatibility with any backend, sucessfully tested with OpenGl and Vulkan)
-- System icons in place of the font icons (native on windows, or your own provider)
+- System icons in place of the font icons (native on windows and linux, or your own provider)
 - The dialog can be embedded in another user frame than the standard or modal dialog
 - Can tune validation buttons (placements, widths, inversion)
 - Can quick select a parrallel directory of a path, in the path composer (when you clikc on a / you have a popup)
@@ -759,7 +759,15 @@ the list, the tiles and the content views. The tiles and content views show the 
 - the flag `ImGuiFileDialogFlags_DisableSystemIcons` keeps the font icons for a dialog
 
 The provider is chosen at compile time, like the Custom FileSystem :
-- by default, the native one of the platform : windows for now (`IGFD::SystemIconProviderWin`, the shell icons, links shell32 / gdi32 / user32)
+- by default, the native one of the platform :
+  - windows : `IGFD::SystemIconProviderWin`, the shell icons, links shell32 / gdi32 / user32
+  - linux : `IGFD::SystemIconProviderLinux`, the freedesktop way, files only, no link :
+    - the type of a file from the shared mime database (`mime/globs2`, `mime/icons`, `mime/generic-icons`),
+      its type name from the comment of `mime/<type>.xml`
+    - the icon from the theme of the session (`gtk-icon-theme-name` of the gtk 3/4 `settings.ini`, else `[Icons] Theme` of `kdeglobals`),
+      its `Inherits=` themes, then Adwaita / breeze / Papirus / gnome, then hicolor, in the folders of `XDG_DATA_HOME`, `~/.icons`, `XDG_DATA_DIRS`
+    - the special folders of `user-dirs.dirs` (Downloads, Documents, Music...) and the home get their own icon in the places
+    - png icons decoded with stb, svg icons with nanosvg (shipped in `nanosvg/`, see `DONT_DEFINE_AGAIN__NANOSVG_IMPLEMENTATION`)
 - or yours : a file defining your override of `IGFD::ISystemIconProvider` and `SYSTEM_ICON_PROVIDER_OVERRIDE`,
   given in the preprocessor var `CUSTOM_SYSTEM_ICON_PROVIDER_INCLUDE`
 

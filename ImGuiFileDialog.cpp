@@ -123,7 +123,7 @@ SOFTWARE.
 // STB IMAGE LIBS
 ///////////////////////////////
 
-#ifdef USE_THUMBNAILS
+#if defined(USE_THUMBNAILS) || defined(USE_SYSTEM_ICONS)
 #ifndef DONT_DEFINE_AGAIN__STB_IMAGE_IMPLEMENTATION
 #ifndef STB_IMAGE_IMPLEMENTATION
 #define STB_IMAGE_IMPLEMENTATION
@@ -136,7 +136,25 @@ SOFTWARE.
 #endif  // STB_IMAGE_RESIZE_IMPLEMENTATION
 #endif  // DONT_DEFINE_AGAIN__STB_IMAGE_RESIZE_IMPLEMENTATION
 #include "stb/stb_image_resize2.h"
-#endif  // USE_THUMBNAILS
+#endif  // defined(USE_THUMBNAILS) || defined(USE_SYSTEM_ICONS)
+
+///////////////////////////////
+// NANOSVG LIBS
+///////////////////////////////
+
+#ifdef USE_SYSTEM_ICONS
+// the svg icons of the linux themes
+#ifndef DONT_DEFINE_AGAIN__NANOSVG_IMPLEMENTATION
+#ifndef NANOSVG_IMPLEMENTATION
+#define NANOSVG_IMPLEMENTATION
+#endif  // NANOSVG_IMPLEMENTATION
+#ifndef NANOSVGRAST_IMPLEMENTATION
+#define NANOSVGRAST_IMPLEMENTATION
+#endif  // NANOSVGRAST_IMPLEMENTATION
+#endif  // DONT_DEFINE_AGAIN__NANOSVG_IMPLEMENTATION
+#include "nanosvg/nanosvg.h"
+#include "nanosvg/nanosvgrast.h"
+#endif  // USE_SYSTEM_ICONS
 
 ///////////////////////////////
 // FLOAT MACROS
@@ -940,6 +958,8 @@ public:
 #include CUSTOM_SYSTEM_ICON_PROVIDER_INCLUDE
 #elif defined(_WIN32)
 #define SYSTEM_ICON_PROVIDER_OVERRIDE IGFD::SystemIconProviderWin
+#elif defined(__linux__) && !defined(__EMSCRIPTEN__)
+#define SYSTEM_ICON_PROVIDER_OVERRIDE IGFD::SystemIconProviderLinux
 #endif  // CUSTOM_SYSTEM_ICON_PROVIDER_INCLUDE
 #endif  // USE_SYSTEM_ICONS
 
@@ -3740,6 +3760,572 @@ bool IGFD::SystemIconProviderWin::typeNameForFile(const SystemIconRequest& aRequ
     return !aoTypeName.empty();
 }
 #endif  // _WIN32
+
+////////////////////////////////////////////////////////////////////////////
+//// the linux provider : freedesktop icon themes + shared mime database ///
+////////////////////////////////////////////////////////////////////////////
+// it only reads files with '/' separators : compiled everywhere, the default provider on linux
+
+namespace {
+
+// the value of an environment variable, empty when it is not set
+std::string linuxReadEnv(const char* aName) {
+#ifdef _MSC_VER
+    char* valuePtr = nullptr;
+    size_t length  = 0U;
+    std::string value;
+    if ((_dupenv_s(&valuePtr, &length, aName) == 0) && (valuePtr != nullptr)) {
+        value = valuePtr;
+    }
+    free(valuePtr);
+    return value;
+#else
+    const char* valuePtr = std::getenv(aName);
+    return (valuePtr != nullptr) ? std::string(valuePtr) : std::string();
+#endif
+}
+
+bool linuxReadTextFile(const std::string& aPathFileName, std::string& aoText) {
+    std::ifstream file(aPathFileName.c_str(), std::ios::in | std::ios::binary);
+    if (!file.is_open()) {
+        return false;
+    }
+    aoText.assign((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    return true;
+}
+
+bool linuxFileExists(const std::string& aPathFileName) {
+    std::ifstream file(aPathFileName.c_str(), std::ios::in | std::ios::binary);
+    return file.is_open();
+}
+
+std::string linuxTrim(const std::string& aText) {
+    const auto first = aText.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos) {
+        return std::string();
+    }
+    const auto last = aText.find_last_not_of(" \t\r\n");
+    return aText.substr(first, last - first + 1U);
+}
+
+std::vector<std::string> linuxSplit(const std::string& aText, char aSeparator) {
+    std::vector<std::string> parts;
+    std::string part;
+    std::stringstream stream(aText);
+    while (std::getline(stream, part, aSeparator)) {
+        part = linuxTrim(part);
+        if (!part.empty()) {
+            parts.push_back(part);
+        }
+    }
+    return parts;
+}
+
+std::string linuxLower(const std::string& aText) {
+    std::string lowered = aText;
+    for (auto& character : lowered) {
+        if ((character >= 'A') && (character <= 'Z')) {
+            character = static_cast<char>(character - 'A' + 'a');
+        }
+    }
+    return lowered;
+}
+
+// an ini file (index.theme, settings.ini, kdeglobals) : section -> key -> value
+typedef std::map<std::string, std::map<std::string, std::string> > LinuxIniFile;
+
+bool linuxReadIniFile(const std::string& aPathFileName, LinuxIniFile& aoIni) {
+    std::string text;
+    if (!linuxReadTextFile(aPathFileName, text)) {
+        return false;
+    }
+    std::string section;
+    std::string line;
+    std::stringstream stream(text);
+    while (std::getline(stream, line)) {
+        line = linuxTrim(line);
+        if (line.empty() || (line[0] == '#') || (line[0] == ';')) {
+            continue;
+        }
+        if ((line[0] == '[') && (line.back() == ']')) {
+            section = line.substr(1U, line.size() - 2U);
+            continue;
+        }
+        const auto equalPos = line.find('=');
+        if (equalPos != std::string::npos) {
+            aoIni[section][linuxTrim(line.substr(0U, equalPos))] = linuxTrim(line.substr(equalPos + 1U));
+        }
+    }
+    return true;
+}
+
+std::string linuxIniValue(const LinuxIniFile& aIni, const std::string& aSection, const std::string& aKey) {
+    const auto sectionIt = aIni.find(aSection);
+    if (sectionIt == aIni.end()) {
+        return std::string();
+    }
+    const auto keyIt = sectionIt->second.find(aKey);
+    return (keyIt != sectionIt->second.end()) ? keyIt->second : std::string();
+}
+
+int32_t linuxToInt(const std::string& aText, int32_t aDefault) {
+    if (aText.empty()) {
+        return aDefault;
+    }
+    return static_cast<int32_t>(std::atoi(aText.c_str()));
+}
+
+// decodes a png (stb) or an svg (nanosvg) icon file into rgba8, its longest side brought down to aSize
+bool linuxLoadIcon(const std::string& aPathFileName, int32_t aSize, IGFD::SystemIconImage& aoImage) {
+    const std::string extension = linuxLower(aPathFileName.substr(aPathFileName.find_last_of('.') + 1U));
+    if (extension == "svg") {
+        NSVGimage* svgPtr = nsvgParseFromFile(aPathFileName.c_str(), "px", 96.0f);
+        if (svgPtr == nullptr) {
+            return false;
+        }
+        bool isLoaded = false;
+        if ((svgPtr->width > 0.0f) && (svgPtr->height > 0.0f)) {
+            const float scale = static_cast<float>(aSize) / ImMax(svgPtr->width, svgPtr->height);
+            aoImage.width     = ImMax(1, static_cast<int32_t>(svgPtr->width * scale + 0.5f));
+            aoImage.height    = ImMax(1, static_cast<int32_t>(svgPtr->height * scale + 0.5f));
+            aoImage.pixels.assign(static_cast<size_t>(aoImage.width) * static_cast<size_t>(aoImage.height) * 4U, 0U);
+            NSVGrasterizer* rasterizerPtr = nsvgCreateRasterizer();
+            if (rasterizerPtr != nullptr) {
+                nsvgRasterize(rasterizerPtr, svgPtr, 0.0f, 0.0f, scale, aoImage.pixels.data(), aoImage.width, aoImage.height, aoImage.width * 4);
+                nsvgDeleteRasterizer(rasterizerPtr);
+                isLoaded = true;
+            }
+        }
+        nsvgDelete(svgPtr);
+        return isLoaded;
+    }
+    int width          = 0;
+    int height         = 0;
+    int channels       = 0;
+    stbi_uc* pixelsPtr = stbi_load(aPathFileName.c_str(), &width, &height, &channels, STBI_rgb_alpha);
+    if (pixelsPtr == nullptr) {
+        return false;
+    }
+    bool isLoaded = false;
+    if ((width > 0) && (height > 0)) {
+        if (ImMax(width, height) > aSize) {
+            // a bigger icon than asked : brought down, its ratio kept
+            const float scale = static_cast<float>(aSize) / static_cast<float>(ImMax(width, height));
+            aoImage.width     = ImMax(1, static_cast<int32_t>(static_cast<float>(width) * scale + 0.5f));
+            aoImage.height    = ImMax(1, static_cast<int32_t>(static_cast<float>(height) * scale + 0.5f));
+            aoImage.pixels.assign(static_cast<size_t>(aoImage.width) * static_cast<size_t>(aoImage.height) * 4U, 0U);
+            isLoaded = (stbir_resize_uint8_linear(pixelsPtr, width, height, 0, aoImage.pixels.data(), aoImage.width, aoImage.height, 0, STBIR_RGBA) != nullptr);
+        } else {
+            aoImage.width  = width;
+            aoImage.height = height;
+            aoImage.pixels.assign(pixelsPtr, pixelsPtr + static_cast<size_t>(width) * static_cast<size_t>(height) * 4U);
+            isLoaded = true;
+        }
+    }
+    stbi_image_free(pixelsPtr);
+    return isLoaded;
+}
+
+// the xml text of a mime comment, its entities decoded
+std::string linuxDecodeXml(const std::string& aText) {
+    static const char* const s_entities[][2] = {{"&lt;", "<"}, {"&gt;", ">"}, {"&quot;", "\""}, {"&apos;", "'"}, {"&amp;", "&"}};
+    std::string text = aText;
+    for (const auto& entity : s_entities) {
+        size_t pos = 0U;
+        while ((pos = text.find(entity[0], pos)) != std::string::npos) {
+            text.replace(pos, std::strlen(entity[0]), entity[1]);
+            pos += std::strlen(entity[1]);
+        }
+    }
+    return text;
+}
+
+}  // namespace
+
+IGFD::SystemIconProviderLinux::Environment IGFD::SystemIconProviderLinux::GetProcessEnvironment() {
+    Environment environment;
+    environment.home     = linuxReadEnv("HOME");
+    environment.dataHome = linuxReadEnv("XDG_DATA_HOME");
+    if (environment.dataHome.empty() && !environment.home.empty()) {
+        environment.dataHome = environment.home + "/.local/share";
+    }
+    environment.dataDirs = linuxSplit(linuxReadEnv("XDG_DATA_DIRS"), ':');
+    if (environment.dataDirs.empty()) {
+        environment.dataDirs.push_back("/usr/local/share");
+        environment.dataDirs.push_back("/usr/share");
+    }
+    environment.configHome = linuxReadEnv("XDG_CONFIG_HOME");
+    if (environment.configHome.empty() && !environment.home.empty()) {
+        environment.configHome = environment.home + "/.config";
+    }
+    return environment;
+}
+
+IGFD::SystemIconProviderLinux::SystemIconProviderLinux() : m_environment(GetProcessEnvironment()) {
+}
+
+void IGFD::SystemIconProviderLinux::setEnvironment(const Environment& aEnvironment) {
+    m_environment = aEnvironment;
+    m_isLoaded    = false;
+    m_globs.clear();
+    m_mimeIcons.clear();
+    m_genericIcons.clear();
+    m_themes.clear();
+    m_specialFolders.clear();
+}
+
+std::vector<std::string> IGFD::SystemIconProviderLinux::m_getDataDirs() const {
+    std::vector<std::string> dataDirs;
+    if (!m_environment.dataHome.empty()) {
+        dataDirs.push_back(m_environment.dataHome);
+    }
+    dataDirs.insert(dataDirs.end(), m_environment.dataDirs.begin(), m_environment.dataDirs.end());
+    return dataDirs;
+}
+
+void IGFD::SystemIconProviderLinux::m_load() {
+    if (m_isLoaded) {
+        return;
+    }
+    m_isLoaded = true;
+    m_loadMimeDatabase();
+    m_loadThemes();
+    m_loadSpecialFolders();
+}
+
+void IGFD::SystemIconProviderLinux::m_loadMimeDatabase() {
+    // the first data dir wins : the data home before the system ones
+    std::map<std::string, int32_t> globWeights;
+    for (const auto& dataDir : m_getDataDirs()) {
+        std::string text;
+        if (linuxReadTextFile(dataDir + "/mime/globs2", text)) {
+            // weight:mime/type:glob[:flags] ; only the plain "*.ext" globs are kept
+            for (const auto& line : linuxSplit(text, '\n')) {
+                if (line[0] == '#') {
+                    continue;
+                }
+                const auto fields = linuxSplit(line, ':');
+                if ((fields.size() < 3U) || (fields[2].size() < 3U) || (fields[2].compare(0U, 2U, "*.") != 0) ||
+                    (fields[2].find_first_of("*?[", 2U) != std::string::npos)) {
+                    continue;
+                }
+                const std::string extension = linuxLower(fields[2].substr(2U));
+                const int32_t weight        = linuxToInt(fields[0], 50);
+                const auto known            = globWeights.find(extension);
+                if ((known == globWeights.end()) || (weight > known->second)) {
+                    globWeights[extension] = weight;
+                    m_globs[extension]     = fields[1];
+                }
+            }
+        }
+        // mime/type:icon-name
+        const char* const iconFiles[] = {"/mime/icons", "/mime/generic-icons"};
+        for (size_t fileIdx = 0U; fileIdx < 2U; ++fileIdx) {
+            if (!linuxReadTextFile(dataDir + iconFiles[fileIdx], text)) {
+                continue;
+            }
+            auto& icons = (fileIdx == 0U) ? m_mimeIcons : m_genericIcons;
+            for (const auto& line : linuxSplit(text, '\n')) {
+                const auto colonPos = line.find(':');
+                if ((colonPos != std::string::npos) && (icons.find(line.substr(0U, colonPos)) == icons.end())) {
+                    icons[line.substr(0U, colonPos)] = linuxTrim(line.substr(colonPos + 1U));
+                }
+            }
+        }
+    }
+}
+
+void IGFD::SystemIconProviderLinux::m_loadThemes() {
+    // the theme of the session (gtk, then kde), then the usual ones, then hicolor that every theme inherits
+    std::vector<std::string> names;
+    LinuxIniFile ini;
+    const char* const gtkFiles[] = {"/gtk-4.0/settings.ini", "/gtk-3.0/settings.ini"};
+    for (const auto* gtkFile : gtkFiles) {
+        ini.clear();
+        if (linuxReadIniFile(m_environment.configHome + gtkFile, ini)) {
+            const auto name = linuxIniValue(ini, "Settings", "gtk-icon-theme-name");
+            if (!name.empty()) {
+                names.push_back(name);
+            }
+        }
+    }
+    ini.clear();
+    if (linuxReadIniFile(m_environment.configHome + "/kdeglobals", ini)) {
+        const auto name = linuxIniValue(ini, "Icons", "Theme");
+        if (!name.empty()) {
+            names.push_back(name);
+        }
+    }
+    const char* const usualNames[] = {"Adwaita", "breeze", "Papirus", "gnome"};
+    for (const auto* usualName : usualNames) {
+        names.push_back(usualName);
+    }
+    for (const auto& name : names) {
+        m_loadTheme(name);
+    }
+    m_loadTheme("hicolor");
+}
+
+void IGFD::SystemIconProviderLinux::m_loadTheme(const std::string& aName) {
+    if (aName.empty() || (aName.find('/') != std::string::npos)) {
+        return;
+    }
+    for (const auto& theme : m_themes) {
+        if (theme.name == aName) {
+            return;  // once : a theme inherited by several ones, or a cycle
+        }
+    }
+    // the folders of the theme, in the freedesktop order : the user ones first
+    std::vector<std::string> bases;
+    if (!m_environment.dataHome.empty()) {
+        bases.push_back(m_environment.dataHome + "/icons");
+    }
+    if (!m_environment.home.empty()) {
+        bases.push_back(m_environment.home + "/.icons");
+    }
+    for (const auto& dataDir : m_environment.dataDirs) {
+        bases.push_back(dataDir + "/icons");
+    }
+    Theme theme;
+    theme.name = aName;
+    LinuxIniFile index;
+    bool hasIndex = false;
+    for (const auto& base : bases) {
+        const std::string folder = base + "/" + aName;
+        if (!hasIndex && linuxReadIniFile(folder + "/index.theme", index)) {
+            hasIndex = true;
+        }
+        if (linuxFileExists(folder + "/index.theme")) {
+            theme.folders.push_back(folder);
+        }
+    }
+    if (!hasIndex) {
+        return;  // not installed
+    }
+    for (const auto& directoryPath : linuxSplit(linuxIniValue(index, "Icon Theme", "Directories"), ',')) {
+        ThemeDirectory directory;
+        directory.path = directoryPath;
+        if (linuxToInt(linuxIniValue(index, directoryPath, "Scale"), 1) != 1) {
+            continue;  // the hidpi copies : the 1x ones are enough here
+        }
+        directory.size        = linuxToInt(linuxIniValue(index, directoryPath, "Size"), 0);
+        directory.minSize     = linuxToInt(linuxIniValue(index, directoryPath, "MinSize"), directory.size);
+        directory.maxSize     = linuxToInt(linuxIniValue(index, directoryPath, "MaxSize"), directory.size);
+        directory.threshold   = linuxToInt(linuxIniValue(index, directoryPath, "Threshold"), 2);
+        const auto type       = linuxIniValue(index, directoryPath, "Type");
+        directory.isScalable  = (type == "Scalable");
+        directory.isThreshold = (type.empty() || (type == "Threshold"));
+        if (directory.size > 0) {
+            theme.directories.push_back(directory);
+        }
+    }
+    theme.inherits = linuxSplit(linuxIniValue(index, "Icon Theme", "Inherits"), ',');
+    const auto inherits = theme.inherits;
+    m_themes.push_back(theme);
+    for (const auto& inherited : inherits) {
+        if (inherited != "hicolor") {  // hicolor comes last, after every theme
+            m_loadTheme(inherited);
+        }
+    }
+}
+
+void IGFD::SystemIconProviderLinux::m_loadSpecialFolders() {
+    // XDG_DOWNLOAD_DIR="$HOME/Downloads" ... : each special folder gets its own icon
+    static const char* const s_keys[][2] = {
+        {"XDG_DESKTOP_DIR", "user-desktop"},
+        {"XDG_DOWNLOAD_DIR", "folder-download"},
+        {"XDG_DOCUMENTS_DIR", "folder-documents"},
+        {"XDG_MUSIC_DIR", "folder-music"},
+        {"XDG_PICTURES_DIR", "folder-pictures"},
+        {"XDG_VIDEOS_DIR", "folder-videos"},
+        {"XDG_TEMPLATES_DIR", "folder-templates"},
+        {"XDG_PUBLICSHARE_DIR", "folder-publicshare"},
+    };
+    if (!m_environment.home.empty()) {
+        m_specialFolders[m_environment.home] = "user-home";
+    }
+    std::string text;
+    if (!linuxReadTextFile(m_environment.configHome + "/user-dirs.dirs", text)) {
+        return;
+    }
+    for (const auto& line : linuxSplit(text, '\n')) {
+        const auto equalPos = line.find('=');
+        if ((line[0] == '#') || (equalPos == std::string::npos)) {
+            continue;
+        }
+        const std::string key = linuxTrim(line.substr(0U, equalPos));
+        std::string path      = linuxTrim(line.substr(equalPos + 1U));
+        if ((path.size() >= 2U) && (path.front() == '"') && (path.back() == '"')) {
+            path = path.substr(1U, path.size() - 2U);
+        }
+        if (path.compare(0U, 5U, "$HOME") == 0) {
+            path = m_environment.home + path.substr(5U);
+        }
+        for (const auto& entry : s_keys) {
+            if ((key == entry[0]) && !path.empty() && (path != m_environment.home)) {  // a folder set to $HOME is disabled
+                m_specialFolders[path] = entry[1];
+            }
+        }
+    }
+}
+
+std::string IGFD::SystemIconProviderLinux::m_getMimeType(const std::string& aPathFileName, bool aIsDirectory) const {
+    if (aIsDirectory) {
+        return "inode/directory";
+    }
+    // the longest known extension : "a.tar.gz" tries "tar.gz", then "gz"
+    const auto slashPos       = aPathFileName.find_last_of("/\\");
+    const std::string name    = linuxLower((slashPos == std::string::npos) ? aPathFileName : aPathFileName.substr(slashPos + 1U));
+    size_t dotPos             = name.find('.', 1U);
+    while (dotPos != std::string::npos) {
+        const auto known = m_globs.find(name.substr(dotPos + 1U));
+        if (known != m_globs.end()) {
+            return known->second;
+        }
+        dotPos = name.find('.', dotPos + 1U);
+    }
+    return std::string();
+}
+
+std::vector<std::string> IGFD::SystemIconProviderLinux::m_getIconNames(const SystemIconRequest& aRequest) const {
+    std::vector<std::string> names;
+    if (aRequest.isDirectory) {
+        if (aRequest.isSpecific) {
+            std::string path = aRequest.pathFileName;
+            while ((path.size() > 1U) && ((path.back() == '/') || (path.back() == '\\'))) {
+                path.pop_back();
+            }
+            const auto special = m_specialFolders.find(path);
+            if (special != m_specialFolders.end()) {
+                names.push_back(special->second);
+            }
+        }
+        names.push_back("folder");
+        return names;
+    }
+    const std::string mimeType = m_getMimeType(aRequest.pathFileName, false);
+    if (!mimeType.empty()) {
+        const auto ownIcon = m_mimeIcons.find(mimeType);
+        if (ownIcon != m_mimeIcons.end()) {
+            names.push_back(ownIcon->second);
+        }
+        std::string dashed = mimeType;
+        std::replace(dashed.begin(), dashed.end(), '/', '-');
+        names.push_back(dashed);  // image/png -> image-png
+        const auto genericIcon = m_genericIcons.find(mimeType);
+        if (genericIcon != m_genericIcons.end()) {
+            names.push_back(genericIcon->second);
+        }
+        names.push_back(mimeType.substr(0U, mimeType.find('/')) + "-x-generic");  // image-x-generic
+    }
+    names.push_back("text-x-generic");  // the generic document
+    return names;
+}
+
+// the freedesktop distance between a directory and an asked size : 0 when the directory serves it
+int32_t IGFD::SystemIconProviderLinux::m_getSizeDistance(const ThemeDirectory& aDirectory, int32_t aSize) {
+    if (aDirectory.isScalable) {
+        if (aSize < aDirectory.minSize) {
+            return aDirectory.minSize - aSize;
+        }
+        if (aSize > aDirectory.maxSize) {
+            return aSize - aDirectory.maxSize;
+        }
+        return 0;
+    }
+    if (aDirectory.isThreshold) {
+        if (aSize < (aDirectory.size - aDirectory.threshold)) {
+            return aDirectory.minSize - aSize;
+        }
+        if (aSize > (aDirectory.size + aDirectory.threshold)) {
+            return aSize - aDirectory.maxSize;
+        }
+        return 0;
+    }
+    return (aDirectory.size > aSize) ? (aDirectory.size - aSize) : (aSize - aDirectory.size);
+}
+
+bool IGFD::SystemIconProviderLinux::m_findIconFile(const std::string& aIconName, int32_t aSize, std::string& aoPathFileName) const {
+    static const char* const s_extensions[] = {".png", ".svg"};
+    for (const auto& theme : m_themes) {
+        // the directory of the theme that serves the size best (freedesktop lookup), among the ones holding the icon
+        int32_t bestDistance = -1;
+        for (const auto& directory : theme.directories) {
+            const int32_t distance = m_getSizeDistance(directory, aSize);
+            if ((bestDistance >= 0) && (distance >= bestDistance)) {
+                continue;
+            }
+            for (const auto& folder : theme.folders) {
+                bool isFound = false;
+                for (const auto* extension : s_extensions) {
+                    const std::string candidate = folder + "/" + directory.path + "/" + aIconName + extension;
+                    if (linuxFileExists(candidate)) {
+                        aoPathFileName = candidate;
+                        bestDistance   = distance;
+                        isFound        = true;
+                        break;
+                    }
+                }
+                if (isFound) {
+                    break;
+                }
+            }
+            if (bestDistance == 0) {
+                return true;
+            }
+        }
+        if (bestDistance >= 0) {
+            return true;
+        }
+    }
+    // the flat legacy folders : <data dir>/pixmaps/<name>.png
+    for (const auto& dataDir : m_environment.dataDirs) {
+        for (const auto* extension : s_extensions) {
+            const std::string candidate = dataDir + "/pixmaps/" + aIconName + extension;
+            if (linuxFileExists(candidate)) {
+                aoPathFileName = candidate;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool IGFD::SystemIconProviderLinux::iconForFile(const SystemIconRequest& aRequest, SystemIconImage& aoImage) {
+    if (aRequest.size <= 0) {
+        return false;
+    }
+    m_load();
+    for (const auto& iconName : m_getIconNames(aRequest)) {
+        std::string pathFileName;
+        if (m_findIconFile(iconName, aRequest.size, pathFileName) && linuxLoadIcon(pathFileName, aRequest.size, aoImage)) {
+            return true;
+        }
+    }
+    return false;  // nothing on this system : the font icon stays
+}
+
+bool IGFD::SystemIconProviderLinux::typeNameForFile(const SystemIconRequest& aRequest, std::string& aoTypeName) {
+    m_load();
+    const std::string mimeType = m_getMimeType(aRequest.pathFileName, aRequest.isDirectory);
+    if (mimeType.empty()) {
+        return false;
+    }
+    // <data dir>/mime/image/png.xml : its first <comment> is the english type name
+    for (const auto& dataDir : m_getDataDirs()) {
+        std::string text;
+        if (!linuxReadTextFile(dataDir + "/mime/" + mimeType + ".xml", text)) {
+            continue;
+        }
+        const auto beginPos = text.find("<comment>");
+        const auto endPos   = text.find("</comment>", beginPos);
+        if ((beginPos != std::string::npos) && (endPos != std::string::npos)) {
+            aoTypeName = linuxDecodeXml(text.substr(beginPos + 9U, endPos - beginPos - 9U));
+            return !aoTypeName.empty();
+        }
+    }
+    return false;
+}
 #endif  // USE_SYSTEM_ICONS
 
 IGFD::PlacesFeature::PlacesFeature() {

@@ -823,6 +823,66 @@ public:
 };
 #endif  // _WIN32
 
+// the native provider of linux : the freedesktop icon themes (png and svg icons) and the shared mime database
+// (an extension gives its mime type, the mime type its icon names and its type name)
+// it only reads files : it is compiled on every platform (its tests run everywhere), and is the default provider on linux
+class IGFD_API SystemIconProviderLinux : public ISystemIconProvider {
+public:
+    // where the provider looks : the XDG directories, read from the process environment by default
+    struct Environment {
+        std::string home;                   // $HOME
+        std::string dataHome;               // $XDG_DATA_HOME, else ~/.local/share
+        std::vector<std::string> dataDirs;  // $XDG_DATA_DIRS, else /usr/local/share and /usr/share
+        std::string configHome;             // $XDG_CONFIG_HOME, else ~/.config
+    };
+    static Environment GetProcessEnvironment();
+
+private:
+    // a directory of a theme (index.theme) : the icons of one size, or scalable ones
+    struct ThemeDirectory {
+        std::string path;  // relative to the theme : "16x16/mimetypes", "scalable/places"...
+        int32_t size      = 0;
+        int32_t minSize   = 0;
+        int32_t maxSize   = 0;
+        int32_t threshold = 2;
+        bool isScalable   = false;
+        bool isThreshold  = false;
+    };
+    struct Theme {
+        std::string name;
+        std::vector<std::string> folders;  // the existing <base>/<name> folders, the first ones first
+        std::vector<ThemeDirectory> directories;
+        std::vector<std::string> inherits;
+    };
+
+private:
+    Environment m_environment;
+    bool m_isLoaded = false;
+    std::map<std::string, std::string> m_globs;          // a lowercase extension ("png", "tar.gz") -> its mime type
+    std::map<std::string, std::string> m_mimeIcons;      // a mime type -> its own icon name (mime/icons)
+    std::map<std::string, std::string> m_genericIcons;   // a mime type -> its generic icon name (mime/generic-icons)
+    std::vector<Theme> m_themes;                         // the session theme, the ones it inherits, the usual ones, hicolor
+    std::map<std::string, std::string> m_specialFolders;  // the path of a special folder (desktop, downloads...) -> its icon name
+
+public:
+    SystemIconProviderLinux();
+    void setEnvironment(const Environment& aEnvironment);  // the next lookup reads this one (the tests give a fake tree)
+    bool iconForFile(const SystemIconRequest& aRequest, SystemIconImage& aoImage) override;
+    bool typeNameForFile(const SystemIconRequest& aRequest, std::string& aoTypeName) override;
+
+private:
+    void m_load();  // once : the mime database, the theme chain, the special folders
+    void m_loadMimeDatabase();
+    void m_loadThemes();
+    void m_loadTheme(const std::string& aName);  // with the themes it inherits, once each
+    void m_loadSpecialFolders();
+    std::vector<std::string> m_getDataDirs() const;  // the data home first, then the data dirs
+    std::string m_getMimeType(const std::string& aPathFileName, bool aIsDirectory) const;  // empty when unknown
+    std::vector<std::string> m_getIconNames(const SystemIconRequest& aRequest) const;    // the names to look for, the best first
+    static int32_t m_getSizeDistance(const ThemeDirectory& aDirectory, int32_t aSize);
+    bool m_findIconFile(const std::string& aIconName, int32_t aSize, std::string& aoPathFileName) const;
+};
+
 // the system icons of a dialog : one texture per (type, size bucket), kept until the dialog is closed
 // a type is the extension, or a folder, a link, a file without extension
 class IGFD_API SystemIconCache {
