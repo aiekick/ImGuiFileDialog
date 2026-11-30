@@ -18,7 +18,7 @@ solutions.
 
 ## Possible Dialog Customization
 
-![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/demo_dialog.png)
+![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/demo_dialog.png)
 
 ## ImGui Supported Version
 
@@ -35,7 +35,7 @@ solutions.
 ## Structure
 
 * The library is in [Master branch](https://github.com/aiekick/ImGuiFileDialog/tree/master)
-* A demo app can be found in the [DemoApp branch](https://github.com/aiekick/ImGuiFileDialog/tree/DemoApp)
+* A demo app can be found in the [demo branch](https://github.com/aiekick/ImGuiFileDialog/tree/demo)
 
 This library is designed to be dropped into your source code rather than compiled separately.
 
@@ -67,7 +67,7 @@ all.
 ImguiFileDialog is agnostic about the filesystem api you can use.
 It provides a IFileSystem you can override for your needs.
 
-By default you can use dirent or std::filesystem. you have also a demo of using boost filesystem api in the DemoApp branch
+By default you can use dirent or std::filesystem. you have also a demo of using boost filesystem api in the demo branch
 
 Android Requirements : Api 21 mini
 
@@ -137,7 +137,7 @@ void drawGui() {
 }
 ```
 
-![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/dlg_simple.png)
+![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/dlg_simple.png)
 
 ### How to build the sample app
 

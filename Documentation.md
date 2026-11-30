@@ -133,7 +133,7 @@ void drawGui() {
 }
 ```
 
-![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/dlg_simple.png)
+![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/dlg_simple.png)
 
 </blockquote></details>
 
@@ -170,7 +170,7 @@ ImGuiFileDialog::Instance()->openDialog("ChooseDirDlgKey", "Choose a Directory",
 
 In this mode you can select any directory with one click and open a directory with a double-click.
 
-![directoryChooser](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/directoryChooser.png)
+![directoryChooser](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/directoryChooser.png)
 
 </blockquote></details>
 
@@ -244,7 +244,7 @@ void drawGui()
 }
 ```
 
-![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/dlg_with_pane.png)
+![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/dlg_with_pane.png)
 
 </blockquote></details>
 
@@ -356,7 +356,7 @@ ImGuiFileDialog::Instance()->setFileStyle([](const IGFD::FileInfos& vFile, IGFD:
 });
 ```
 
-this sample code of [master/main.cpp](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/main.cpp) produce the picture above :
+this sample code of [master/main.cpp](https://github.com/aiekick/ImGuiFileDialog/blob/demo/main.cpp) produce the picture above :
 
 ```cpp
 ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByExtention, ".cpp", ImVec4(1.0f, 1.0f, 0.0f, 0.9f));
@@ -372,7 +372,7 @@ ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByTypeDir | IGFD_FileSty
 ImGuiFileDialog::Instance()->setFileStyle(IGFD_FileStyleByTypeFile | IGFD_FileStyleByContainedInFullName, ".git", ImVec4(0.5f, 0.8f, 0.5f, 0.9f), ICON_IGFD_SAVE);
 ```
 
-![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/color_filter.png)
+![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/color_filter.png)
 
 </blockquote></details>
 
@@ -399,7 +399,7 @@ ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", ICON_IMFDLG_FOLDER_O
 ```
 
 will produce :
-![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/collectionFilters.png)
+![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/collectionFilters.png)
 
 </blockquote></details>
 
@@ -434,7 +434,7 @@ config.useDatas = UserDatas("SaveFile");
 ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", "Choose File", ".png,.jpg", config); // 1 file
 ```
 
-![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/multiSelection.png)
+![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/multiSelection.png)
 
 </blockquote></details>
 
@@ -448,7 +448,7 @@ ImVec2 minSize = maxSize * 0.5f;  // Half the display area
 ImGuiFileDialog::Instance()->display("ChooseFileDlgKey", ImGuiWindowFlags_NoCollapse, minSize, maxSize);
 ```
 
-![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/dialog_constraints.png)
+![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/dialog_constraints.png)
 
 </blockquote></details>
 
@@ -466,7 +466,7 @@ You can also uncomment the next lines to define navigation keys:
 
 You can also jump to a point in the file list by pressing the corresponding key of the first filename character.
 
-![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/explore_ny_keys.png)
+![alt text](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/explore_ny_keys.png)
 
 As you see the current item is flashed by default for 1 second. You can define the flashing lifetime with the function
 
@@ -498,7 +498,7 @@ for using it you need to
 see the config file for more customization
 
 you can also add your custom groups editable or not like what is done 
-the DemoApp branch with the "quick access" paths of win10
+the demo branch with the "quick access" paths of win10
 
 You must add a group first, then add a place to it :
 
@@ -523,7 +523,7 @@ for editable group :
 * You can select each place to edit the displayed name corresponding to a path
 * Double-click on the label to apply the place
 
-![places.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/places.png)
+![places.png](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/places.png)
 
 You can also serialize/deserialize groups and places (for example to load/save from/to a file):
 ```cpp
@@ -531,7 +531,7 @@ Load => ImGuiFileDialog::Instance()->deserializePlaces(placesString);
 Save => std::string placesString = ImGuiFileDialog::Instance()->serializePlaces();
 ```
 
-(please see DemoApp branch for details)
+(please see demo branch for details)
 
 </blockquote></details>
 
@@ -542,7 +542,7 @@ Pressing the completion key (GLFW uses `enter` by default) validates the new pat
 uses`escape` by default) cancels the manual entry and restores the original path.
 
 Here's the manual entry operation in action:
-![inputPathEdition.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/inputPathEdition.png)
+![inputPathEdition.png](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/inputPathEdition.png)
 
 </blockquote></details>
 
@@ -593,7 +593,7 @@ Uncomment these line for customization options:
 
 See the result :
 
-![ConfirmToOverWrite.gif](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/ConfirmToOverWrite.gif)
+![ConfirmToOverWrite.gif](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/ConfirmToOverWrite.gif)
 
 </blockquote></details>
 
@@ -653,31 +653,31 @@ ImGuiFileDialog::Instance()->openDialog("ChooseFileDlgKey", "Choose a File", ".p
 In the C API, `IGFD_FileDialog_Config.displayMode` does the same (`IGFD_FileDialog_Config_Get()` sets it to `IGFD_DisplayMode_Details`).
 
 `IGFD_DisplayMode_ExtraLargeIcons` :
-![view_extra_large_icons](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/view_extra_large_icons.png)
+![view_extra_large_icons](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/view_extra_large_icons.png)
 
 `IGFD_DisplayMode_LargeIcons` :
-![view_large_icons](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/view_large_icons.png)
+![view_large_icons](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/view_large_icons.png)
 
 `IGFD_DisplayMode_MediumIcons` :
-![view_medium_icons](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/view_medium_icons.png)
+![view_medium_icons](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/view_medium_icons.png)
 
 `IGFD_DisplayMode_SmallIcons` :
-![view_small_icons](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/view_small_icons.png)
+![view_small_icons](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/view_small_icons.png)
 
 `IGFD_DisplayMode_List` :
-![view_list](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/view_list.png)
+![view_list](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/view_list.png)
 
 `IGFD_DisplayMode_Tiles` :
-![view_tiles](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/view_tiles.png)
+![view_tiles](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/view_tiles.png)
 
 `IGFD_DisplayMode_Content` :
-![view_content](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/view_content.png)
+![view_content](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/view_content.png)
 
 `IGFD_DisplayMode_Thumbnails` :
-![view_thumbnails](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/view_thumbnails.png)
+![view_thumbnails](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/view_thumbnails.png)
 
 `IGFD_DisplayMode_Details` :
-![view_details](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/view_details.png)
+![view_details](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/view_details.png)
 
 </blockquote></details>
 
@@ -685,7 +685,7 @@ In the C API, `IGFD_FileDialog_Config.displayMode` does the same (`IGFD_FileDial
 
 You can now, display thumbnails of pictures. 
 
-![thumbnails.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/thumbnails.png)
+![thumbnails.png](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/thumbnails.png)
 
 The file resize use stb/image so the following files extentions are supported :
  * .png (tested sucessfully)
@@ -724,7 +724,7 @@ This feature is splitted in two zones :
 
 Each dialog creates its own instance. Without provider, no image is displayed.
 
-ex, for opengl (see OpenGLGpuProvider.hpp in the DemoApp) :
+ex, for opengl (see OpenGLGpuProvider.hpp in the demo branch) :
 
 ```cpp
 class OpenGLGpuProvider : public IGFD::IGpuProvider {
@@ -779,7 +779,7 @@ With `USE_SYSTEM_ICONS` defined, the icons of the system replace the font icons 
 `linkEntryString` and the icons of the file styles) in all the file views : the name column of the tables, the icon grids,
 the list, the tiles and the content views. The tiles and content views show the type name of the system too ("PNG File", "File folder").
 
-![system_icons](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/system_icons.png)
+![system_icons](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/system_icons.png)
 
 - one icon per type (extension, folder, link, file without extension) and per size (16, 32, 48 or 256 px), shared by all the entries of this type
 - when the system has no icon for a type, the font icon stays
@@ -843,7 +843,7 @@ fileDialog.display("embedded", ImGuiWindowFlags_NoCollapse, ImVec2(0,350)))
 ```
 the result :
 
-![Embedded.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/Embedded.png)
+![Embedded.png](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/Embedded.png)
 
 </blockquote></details>
 
@@ -859,7 +859,7 @@ you can also customize the spacing between path button's with and without this m
 you can do that by define the compiler flag : #define CUSTOM_PATH_SPACING 2
 if undefined the spacing is defined by the imgui theme
 
-![quick_composer_path_select.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/quick_composer_path_select.png)
+![quick_composer_path_select.png](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/quick_composer_path_select.png)
 
 </blockquote></details>
 
@@ -925,19 +925,19 @@ just see theses defines in the config file
 ```
 with Alignement 0.0 => left
 
-![alignement_0.0.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/alignement_0.0.png)
+![alignement_0.0.png](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/alignement_0.0.png)
 
 with Alignement 1.0 => right
 
-![alignement_1.0.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/alignement_1.0.png)
+![alignement_1.0.png](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/alignement_1.0.png)
 
 with Alignement 0.5 => middle
 
-![alignement_0.5.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/alignement_0.5.png)
+![alignement_0.5.png](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/alignement_0.5.png)
 
 ok and cancel buttons inverted (cancel on the left and ok on the right)
 
-![validation_buttons_inverted.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/validation_buttons_inverted.png)
+![validation_buttons_inverted.png](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/validation_buttons_inverted.png)
 
 </blockquote></details>
 
@@ -1090,7 +1090,7 @@ by ex for android, emscripten, or boost
 2) define your file system include file path in the preprocessor var "CUSTOM_FILESYSTEM_INCLUDE"
    ex : #define CUSTOM_FILESYSTEM_INCLUDE "src/FileSystemBoost.hpp"
 
-you can check the DemoApp who is using an override for the Boost::filesystem
+you can check the demo branch who is using an override for the Boost::filesystem
 
 the thumbnails read the image files with `readFileBytes(aPathFileName, aoBytes)`, override it to give the file bytes (the default returns false, so no image is shown)
 
@@ -1107,7 +1107,7 @@ bool (IGFD::FileInfos* vFileInfosPtr, IGFD::UserDatas vUserDatas)
 ```
 if the callback is returning false, the file is ignored, so not displayed by the dialog
 
-example : with the gltf separated files : (see the branch DemoApp for example use)
+example : with the gltf separated files : (see the demo branch for example use)
 
 A gltf file can have data description and datas files separated.
 in this case only the file with description will be shown in the dialog, so with not the full size of all attached datas
@@ -1140,18 +1140,18 @@ config.userFileAttributes = [](IGFD::FileInfos* vFileInfosPtr, IGFD::UserDatas v
 
 Before the User of the userAttribute callback :
 
-![user_files_attributes_before.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/user_files_attributes_before.png)
+![user_files_attributes_before.png](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/user_files_attributes_before.png)
 
 After :
 
-![user_files_attributes_after.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/user_files_attributes_after.png)
+![user_files_attributes_after.png](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/user_files_attributes_after.png)
 
 You can also display a tootlip for a file displayed when the mouse is over a dedicated column
 
 you juste need to set your message for the FileDialogConfig.tooltipMessage
 and specify the column in FileDialogConfig.tooltipColumn
 
-ex code from the DemoApp branch for display the decomposition of gltf total size
+ex code from the demo branch for display the decomposition of gltf total size
 
 syntax :
 ```cpp
@@ -1162,7 +1162,7 @@ vFileInfosPtr->tooltipMessage = toStr("%s : %s\n%s : %s",             //
     IGFD::Utils::FormatFileSize((size_t)statInfos.st_size).c_str());  //
 vFileInfosPtr->tooltipColumn  = 1; // column of file size
 ```
-![file_tooltip_message.png](https://github.com/aiekick/ImGuiFileDialog/blob/DemoApp/doc/file_tooltip_message.png)
+![file_tooltip_message.png](https://github.com/aiekick/ImGuiFileDialog/blob/demo/doc/file_tooltip_message.png)
 
 </blockquote></details>
 
