@@ -3,7 +3,7 @@ name: Linux Gcc
 on:
   push:
     branches:
-    - DemoApp
+    - demo
     paths-ignore:
     - 'cmake/**'
     - '.github/**'
@@ -20,7 +20,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
       with:
-        ref: DemoApp
+        ref: demo
     - name: checkout submodules
       run : git submodule update --init --recursive 
     - name: Install OpenGL lib  / Requirement for Glfw3
